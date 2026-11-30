@@ -5,7 +5,9 @@
  */
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { CalendarDays, CalendarPlus, LogOut, MapPin, Plug, RefreshCw, Smartphone, Unplug, UserPlus, Users } from "lucide-react";
+import { CalendarDays, CalendarPlus, LogOut, MapPin, Plug, RefreshCw, Smartphone, Trash2, Unplug, UserPlus, Users } from "lucide-react";
+import { QuickAdd } from "./QuickAdd.tsx";
+import { announceChange, deleteEvent, deleteTask, setTaskDone, useTasks, type Task } from "../../lib/live/entries.ts";
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { berlinDate, byDay, dayLabel, disconnectGoogle, sinceText, startGoogle, syncGoogle, timeOf, useConnections, useEvents, type CalEvent, type Connection } from "../../lib/live/google-client.ts";
 import { CONNECTIONS, STATUS_LABEL } from "../../lib/live/connections.ts";
@@ -29,11 +31,12 @@ export function LiveCommand({ state, signOut }: { state: LiveState; signOut: () 
     return <Gate title="Noch keine Familie eingerichtet." text="Leg in wenigen Schritten eure Familie an." href="/einrichten" cta="Familie einrichten" />;
   }
   const { family, email } = state;
-  if (path.endsWith("/verbindungen")) return <Connections google={<GoogleLive />} />;
-  if (path.endsWith("/kalender")) return <LiveCalendar family={family} />;
-  if (path.endsWith("/planung")) return <LivePlanning family={family} />;
-  if (path.endsWith("/profil")) return <LiveProfile family={family} email={email} signOut={signOut} />;
-  return <LiveHome family={family} />;
+  const view = path.endsWith("/verbindungen") ? <Connections google={<GoogleLive />} />
+    : path.endsWith("/kalender") ? <LiveCalendar family={family} />
+    : path.endsWith("/planung") ? <LivePlanning family={family} />
+    : path.endsWith("/profil") ? <LiveProfile family={family} email={email} signOut={signOut} />
+    : <LiveHome family={family} />;
+  return <>{view}<QuickAdd family={family} /></>;
 }
 
 function Gate({ title, text, href, cta }: { title: string; text: string; href?: string; cta?: string }) {
@@ -78,12 +81,13 @@ function LiveHome({ family }: { family: LiveFamily }) {
       <section aria-labelledby="live-today">
         <SectionHeading id="live-today" title="Heute" />
         {ev.loading ? <Skeleton lines={2} label="Termine werden geladen" />
-          : todayEvents.length ? <EventList events={todayEvents} />
+          : todayEvents.length ? <EventList events={todayEvents} family={family} />
           : connected ? <EmptyState title="Heute steht nichts an.">Dein Google Kalender ist verbunden. Neue Termine erscheinen hier automatisch.</EmptyState>
           : <EmptyState title="Noch keine Termine." action={<Link className="fo-button fo-button--secondary" href="/command/verbindungen"><Plug size={16} aria-hidden="true" />Google Kalender verbinden</Link>}>
               Verbinde deinen Google Kalender, dann steht hier, was heute ansteht.
             </EmptyState>}
       </section>
+      <OpenTasks family={family} />
       <section aria-labelledby="live-start">
         <SectionHeading id="live-start" title="So geht es weiter" />
         <ol className="fo-live-steps">
@@ -113,32 +117,79 @@ function LiveCalendar({ family }: { family: LiveFamily }) {
       <Head eyebrow="Kalender" title="Die nächsten 7 Tage" text={family.familyName} />
       {ev.loading ? <Skeleton lines={4} label="Termine werden geladen" />
         : google.items.length === 0 && ev.events.length === 0
-          ? <EmptyState title="Der Kalender ist noch leer." action={<Link className="fo-button fo-button--primary" href="/command/verbindungen"><CalendarPlus size={16} aria-hidden="true" />Google Kalender verbinden</Link>}>
-              Verbinde deinen Google Kalender, dann erscheinen hier deine Termine.
+          ? <EmptyState title="Der Kalender ist noch leer." action={<Link className="fo-button fo-button--secondary" href="/command/verbindungen"><CalendarPlus size={16} aria-hidden="true" />Google Kalender verbinden</Link>}>
+              Tippe unten auf „Eintragen“ und schreib zum Beispiel „Freitag 15 Uhr Schwimmen“. Oder verbinde deinen Google Kalender.
             </EmptyState>
           : days.map(d => (
             <section key={d.day} aria-label={dayLabel(d.day)}>
               <SectionHeading level={3} title={d.day === range.day ? `Heute, ${dayLabel(d.day)}` : dayLabel(d.day)} />
-              {d.events.length ? <EventList events={d.events} /> : <p className="fo-live-small">Keine Termine.</p>}
+              {d.events.length ? <EventList events={d.events} family={family} /> : <p className="fo-live-small">Keine Termine.</p>}
             </section>
           ))}
-      {google.items.length > 0 && <p className="fo-live-small">Nur du siehst deine Google-Termine. Gemeinsame Familientermine kommen in einem nächsten Schritt.</p>}
+      {google.items.length > 0 && <p className="fo-live-small">Deine Google-Termine siehst nur du. Termine „für die ganze Familie“ sehen alle.</p>}
     </div>
   );
 }
 
-function EventList({ events }: { events: CalEvent[] }) {
+function EventList({ events, family }: { events: CalEvent[]; family: LiveFamily }) {
+  const name = (e: CalEvent) => e.visibility === "family" ? "Familie" : family.members.find(m => m.personId === e.ownerId && !m.isMe)?.name;
   return (
     <ul className="fo-live-events">
       {events.map(e => (
         <li key={e.id}>
           <span className="fo-live-events__time">{e.allDay ? "Ganztägig" : `${timeOf(e.startsAt!)}–${timeOf(e.endsAt!)}`}</span>
-          <span><strong>{e.title}</strong>{e.location && <small><MapPin size={12} aria-hidden="true" /> {e.location}</small>}</span>
+          <span>
+            <strong>{e.title}</strong>
+            {name(e) && <small className="fo-live-who">{name(e)}</small>}
+            {e.location && <small><MapPin size={12} aria-hidden="true" /> {e.location}</small>}
+          </span>
+          {e.source === "manual" && (
+            <button type="button" className="fo-live-icon" aria-label={`${e.title} löschen`}
+              onClick={() => { if (window.confirm(`„${e.title}“ löschen?`)) void deleteEvent(e.id).then(announceChange); }}>
+              <Trash2 size={16} aria-hidden="true" />
+            </button>
+          )}
         </li>
       ))}
     </ul>
   );
 }
+
+const dueText = (t: Task, today: string) => !t.dueOn ? "ohne Frist" : t.dueOn < today ? `überfällig (${dayLabel(t.dueOn)})` : t.dueOn === today ? "bis heute" : `bis ${dayLabel(t.dueOn)}`;
+
+function TaskList({ tasks, family }: { tasks: Task[]; family: LiveFamily }) {
+  const today = berlinDate(new Date());
+  return (
+    <ul className="fo-live-tasks">
+      {tasks.map(t => (
+        <li key={t.id} data-done={t.done}>
+          <label>
+            <input type="checkbox" checked={t.done} onChange={e => void setTaskDone(t.id, e.target.checked).then(announceChange)} />
+            <span><strong>{t.title}</strong><small>{family.members.find(m => m.personId === t.childId)?.name} · {t.done ? "erledigt" : dueText(t, today)}</small></span>
+          </label>
+          <button type="button" className="fo-live-icon" aria-label={`${t.title} löschen`}
+            onClick={() => { if (window.confirm(`Aufgabe „${t.title}“ löschen?`)) void deleteTask(t.id).then(announceChange); }}>
+            <Trash2 size={16} aria-hidden="true" />
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function OpenTasks({ family }: { family: LiveFamily }) {
+  const { loading, tasks } = useTasks();
+  const today = berlinDate(new Date());
+  const soon = tasks.filter(t => !t.done && (!t.dueOn || t.dueOn <= addDaysYmd(today, 2))).slice(0, 5);
+  if (loading || soon.length === 0) return null;
+  return (
+    <section aria-labelledby="live-tasks">
+      <SectionHeading id="live-tasks" title="Aufgaben der Kinder" action={<Link className="fo-live-link" href="/command/planung">Alle</Link>} />
+      <TaskList tasks={soon} family={family} />
+    </section>
+  );
+}
+const addDaysYmd = (ymd: string, n: number) => new Date(Date.parse(`${ymd}T12:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
 
 /** Today (Berlin) and a window of n days as ISO bounds. Stable for the life of the component. */
 function useRange(days: number) {
@@ -207,17 +258,23 @@ function GoogleLive() {
 
 function LivePlanning({ family }: { family: LiveFamily }) {
   const children = kids(family);
+  const { loading, tasks } = useTasks();
   return (
     <div className="fo-live">
-      <Head eyebrow="Planung" title="Lernen & Aufgaben" />
+      <Head eyebrow="Planung" title="Aufgaben" text="Die Kinder haken ab, ihr seht es sofort." />
       {children.length === 0
         ? <EmptyState title="Noch keine Kinder eingetragen." action={<Link className="fo-button fo-button--primary" href="/einrichten">Kinder eintragen</Link>} />
-        : children.map(c => (
-          <SurfaceCard key={c.personId} aria-label={c.name}>
-            <SectionHeading level={3} title={c.name} />
-            <EmptyState title="Noch keine Aufgaben.">Aufgaben und Lernpläne für {c.name} kommen mit dem nächsten Ausbauschritt.</EmptyState>
-          </SurfaceCard>
-        ))}
+        : loading ? <Skeleton lines={3} label="Aufgaben werden geladen" />
+        : children.map(c => {
+          const own = tasks.filter(t => t.childId === c.personId).sort((a, b) => Number(a.done) - Number(b.done));
+          return (
+            <SurfaceCard key={c.personId} aria-label={c.name}>
+              <SectionHeading level={3} title={c.name} />
+              {own.length ? <TaskList tasks={own} family={family} />
+                : <p className="fo-live-small">Noch keine Aufgaben. Tippe auf „Eintragen“, zum Beispiel „{c.name} Mathe-Hausaufgabe bis Donnerstag“.</p>}
+            </SurfaceCard>
+          );
+        })}
     </div>
   );
 }

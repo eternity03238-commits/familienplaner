@@ -70,3 +70,9 @@ Siehe `SETUP_KONTEN.md`: zwei Konten anlegen (erledigt), Supabase einstellen (ca
   - In der App: „Mit Google verbinden“ unter Verbindungen. Termine erscheinen in „Heute“ und im Kalender (7 Tage). Dazu gibt es „Jetzt aktualisieren“ und „Trennen“.
   - Tests: DB 55/55 mit Vault-Nachbildung lokal, in der CI gegen echtes Supabase. Unit-Tests 112/112, Build, Bundle-Check, `design:check` 156/0, Smoke-Test.
   - Die echte Google-Anmeldung kann erst nach der Einrichtung durch die Inhaberin getestet werden.
+- **Schnell eintragen (30.11.2026):** Migration 0006 mit Rollback.
+  - Neue Funktionen `add_event`, `delete_event`, `add_task`, `set_task_done`, `delete_task`, alle validiert und protokolliert. Neue Sichtbarkeit `family`.
+  - Satzerkennung `lib/quick/parse.ts`: deutsch, feste Regeln, ohne KI. Ergebnis ist immer eine bearbeitbare Vorschau, gespeichert wird erst nach Bestätigung, danach ist „Rückgängig“ möglich.
+  - Kalender und Planung: Namensschilder, Abhaken, Löschen nur bei selbst eingetragenen Terminen.
+  - Tests: DB 58/58 (`tests/db/quick-entry.test.ts`). Satzerkennung 6 Fälle, Unit-Tests 120/120. Live-Ablauf im Browser geprüft (simulierte Supabase-Antworten).
+  - **Noch nicht** im Supabase-Projekt, das Einspielen wartet auf die Freigabe.

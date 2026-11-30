@@ -1,0 +1,125 @@
+/** Migration 0006: parents enter events and tasks; children only tick off their own tasks. Synthetic data only. */
+import test, { after } from "node:test";
+import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
+import { pool, closePool } from "./helpers.ts";
+
+after(closePool);
+type Q = (sql: string, p?: unknown[]) => Promise<Record<string, unknown>[]>;
+type Who = "super" | "service" | { sub: string };
+
+async function tx(fn: (q: Q, as: (w: Who) => Promise<void>, fails: (sql: string, p?: unknown[]) => Promise<string | undefined>) => Promise<void>) {
+  const c = await pool.connect(); let n = 0;
+  const q: Q = async (sql, p = []) => (await c.query(sql, p)).rows;
+  const as = async (w: Who) => {
+    await c.query("reset role");
+    if (w === "super") return;
+    await c.query(`set local role ${w === "service" ? "service_role" : "authenticated"}`);
+    await c.query("select set_config('request.jwt.claims', $1, true)", [JSON.stringify(w === "service" ? { role: "service_role" } : { sub: w.sub, role: "authenticated" })]);
+  };
+  const fails = async (sql: string, p: unknown[] = []) => {
+    const sp = `s${n++}`; await c.query(`savepoint ${sp}`);
+    try { await c.query(sql, p); } catch (e) { await c.query(`rollback to savepoint ${sp}`); return (e as { code?: string }).code; }
+    throw new Error(`expected failure: ${sql}`);
+  };
+  try { await c.query("begin"); await fn(q, as, fails); } finally { await c.query("rollback").catch(() => undefined); c.release(); }
+}
+
+async function account(q: Q, as: (w: Who) => Promise<void>) {
+  const sub = randomUUID();
+  await as("super");
+  await q("insert into auth.users(id, email) values ($1, $2)", [sub, `${sub.slice(0, 8)}@familyos.test`]);
+  return { sub };
+}
+
+/** Two parents, two children, one child device; plus a stranger family. */
+async function world(q: Q, as: (w: Who) => Promise<void>) {
+  const p1 = await account(q, as), p2 = await account(q, as), dev = await account(q, as), stranger = await account(q, as);
+  await as(p1);
+  const fam = (await q("select public.create_family('Testfamilie', 'Eins') f"))[0].f as string;
+  const a = (await q("select public.add_child($1, 'Alpha') c", [fam]))[0].c as string;
+  const b = (await q("select public.add_child($1, 'Beta') c", [fam]))[0].c as string;
+  const token = (await q("select public.create_family_invite($1) t", [fam]))[0].t as string;
+  const code = (await q("select public.create_child_pairing_code($1) c", [a]))[0].c as string;
+  await as(p2); await q("select public.accept_family_invite($1, 'Zwei')", [token]);
+  await as("service"); await q("select app_private.redeem_child_pairing($1, $2, 'iPad')", [code, dev.sub]);
+  await as(stranger); await q("select public.create_family('Andere', 'Fremd')");
+  await as("super");
+  const me1 = (await q("select person_id from public.users where auth_user_id = $1", [p1.sub]))[0].person_id as string;
+  return { p1, p2, dev, stranger, fam, a, b, me1 };
+}
+const T1 = "2026-12-04T14:00:00Z", T2 = "2026-12-04T15:00:00Z";
+
+test("parent adds own private, own family-wide and child events; visibility follows the choice", async () => {
+  await tx(async (q, as) => {
+    const w = await world(q, as);
+    await as(w.p1);
+    await q("select public.add_event($1, 'Zahnarzt', false, null, $2, $3, 'Praxis', false)", [w.me1, T1, T2]);
+    await q("select public.add_event($1, 'Oma kommt', true, '2026-12-06', null, null, null, true)", [w.me1]);
+    await q("select public.add_event($1, 'Schwimmen', false, null, $2, $3)", [w.a, T1, T2]);
+    const titles = async () => (await q("select title from public.calendar_events order by title")).map(r => r.title);
+    assert.deepEqual(await titles(), ["Oma kommt", "Schwimmen", "Zahnarzt"]);
+    await as(w.p2);
+    assert.deepEqual(await titles(), ["Oma kommt", "Schwimmen"], "partner: family event + child event, not the private one");
+    await as(w.dev);
+    assert.deepEqual(await titles(), ["Oma kommt", "Schwimmen"], "child A: own event + family event");
+    await as(w.stranger);
+    assert.deepEqual(await titles(), [], "other family sees nothing");
+    await as("super");
+    assert.deepEqual((await q("select visibility from public.calendar_events where title in ('Oma kommt', 'Schwimmen', 'Zahnarzt') order by title")).map(r => r.visibility), ["family", "private", "private"]);
+  });
+});
+
+test("events: validation, no writes for strangers or children, only manual events can be deleted", async () => {
+  await tx(async (q, as, fails) => {
+    const w = await world(q, as);
+    await as(w.p1);
+    assert.equal(await fails("select public.add_event($1, '', false, null, $2, $3)", [w.me1, T1, T2]), "22023", "empty title");
+    assert.equal(await fails("select public.add_event($1, 'x', false, null, $2, $2)", [w.me1, T1]), "22023", "end must be after start");
+    assert.equal(await fails("select public.add_event($1, 'x', true, null, null, null)", [w.me1]), "22023", "all-day needs a date");
+    assert.equal(await fails("select public.add_event($1, 'x', false, null, $2, '2026-12-30T00:00:00Z')", [w.me1, T1]), "22023", "max 14 days");
+    await as(w.stranger);
+    assert.equal(await fails("select public.add_event($1, 'x', false, null, $2, $3)", [w.a, T1, T2]), "42501", "stranger cannot write into a child's calendar");
+    await as(w.dev);
+    assert.equal(await fails("select public.add_event($1, 'x', false, null, $2, $3)", [w.a, T1, T2]), "42501", "children cannot add events yet");
+    await as(w.p1);
+    const ev = (await q("select public.add_event($1, 'Weg damit', false, null, $2, $3) id", [w.a, T1, T2]))[0].id;
+    await as(w.stranger);
+    assert.equal(await fails("select public.delete_event($1)", [ev]), "42501");
+    await as(w.p2);
+    await q("select public.delete_event($1)", [ev]);
+    await as("super");
+    await q("insert into public.calendar_events(owner_person_id, title, all_day, event_date, visibility, source) values ($1, 'Import', true, '2026-12-01', 'private', 'google_calendar')", [w.me1]);
+    const imported = (await q("select id from public.calendar_events where source = 'google_calendar'"))[0].id;
+    await as(w.p1);
+    assert.equal(await fails("select public.delete_event($1)", [imported]), "42501", "imported Google events are not deleted here");
+    assert.equal(await fails("insert into public.calendar_events(owner_person_id, title) values ($1, 'direkt')", [w.me1]), "42501", "no direct table writes");
+  });
+});
+
+test("tasks: guardians add and delete, the child only ticks its own task off, siblings and strangers see nothing", async () => {
+  await tx(async (q, as, fails) => {
+    const w = await world(q, as);
+    await as(w.p1);
+    const t = (await q("select public.add_task($1, 'Mathe S. 42', current_date + 2) id", [w.a]))[0].id;
+    await q("select public.add_task($1, 'Vokabeln Unit 3', null)", [w.b]);
+    assert.equal(await fails("select public.add_task($1, 'x', current_date + 400)", [w.a]), "22023", "due date range");
+    await as(w.dev);
+    assert.deepEqual((await q("select title from public.tasks")).map(r => r.title), ["Mathe S. 42"], "child sees only its own task");
+    await q("select public.set_task_done($1, true)", [t]);
+    assert.equal(await fails("select public.add_task($1, 'x', null)", [w.a]), "42501", "child cannot add tasks");
+    assert.equal(await fails("select public.delete_task($1)", [t]), "42501", "child cannot delete");
+    assert.equal(await fails("update public.tasks set due_on = current_date + 30 where id = $1", [t]), "42501", "child cannot move the deadline");
+    await as(w.p2);
+    assert.equal((await q("select status from public.tasks where id = $1", [t]))[0].status, "done", "parent sees the tick immediately");
+    await q("select public.set_task_done($1, false)", [t]);
+    await as(w.stranger);
+    assert.equal(await fails("select public.set_task_done($1, true)", [t]), "42501");
+    assert.deepEqual(await q("select 1 from public.tasks"), []);
+    await as(w.p2);
+    await q("select public.delete_task($1)", [t]);
+    await as("super");
+    const actions = (await q("select action from public.audit_events where action like 'task.%' order by occurred_at, action")).map(r => r.action);
+    assert.deepEqual(actions.sort(), ["task.added", "task.added", "task.deleted", "task.done", "task.reopened"]);
+  });
+});

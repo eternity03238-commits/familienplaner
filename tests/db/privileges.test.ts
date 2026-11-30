@@ -68,11 +68,11 @@ test("all SECURITY DEFINER functions pin search_path (CLAUDE.md rule 14) and hav
   });
 });
 
-test("only the three permission helpers are executable by authenticated; guard/trigger functions are internal", async () => {
+test("only the permission helpers are executable by authenticated; guard/trigger functions are internal", async () => {
   await asBackend(async q => {
     const rows = await q.rows<{ name: string }>(`select p.proname name from pg_proc p join pg_namespace n on n.oid = p.pronamespace
       where n.nspname = 'app_private' and has_function_privilege('authenticated', p.oid, 'EXECUTE') order by 1`);
-    assert.deepEqual(rows.map(r => r.name), ["can_access_child", "current_person_id", "is_my_child"]);
+    assert.deepEqual(rows.map(r => r.name), ["can_access_child", "current_person_id", "is_my_child", "shares_family"]);
   });
 });
 
@@ -101,8 +101,8 @@ test("public RPCs: end-user functions for authenticated only, srv_* for the serv
         has_function_privilege('anon', p.oid, 'EXECUTE') anon
       from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' order by 1`);
     const user = rows.filter(r => !r.name.startsWith("srv_")), server = rows.filter(r => r.name.startsWith("srv_"));
-    assert.deepEqual(user.map(r => r.name), ["accept_family_invite", "add_child", "create_child_pairing_code", "create_family",
-      "create_family_invite", "my_family", "rename_family", "rename_person", "revoke_child_device"]);
+    assert.deepEqual(user.map(r => r.name), ["accept_family_invite", "add_child", "add_event", "add_task", "create_child_pairing_code", "create_family",
+      "create_family_invite", "delete_event", "delete_task", "my_family", "rename_family", "rename_person", "revoke_child_device", "set_task_done"]);
     assert.deepEqual(server.map(r => r.name), ["srv_apply_google_events", "srv_consume_oauth_state", "srv_create_oauth_state",
       "srv_disconnect_google", "srv_google_connections", "srv_mark_sync_failed", "srv_parent_person", "srv_save_google_connection"]);
     for (const r of rows) assert.equal(r.anon, false, `${r.name}: anon must not execute`);

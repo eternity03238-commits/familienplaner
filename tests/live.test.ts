@@ -44,3 +44,12 @@ test("calendar grouping by Berlin day: all-day first, multi-day timed events on 
   assert.equal(sinceText(null), "noch nie");
   assert.equal(sinceText(new Date(Date.now() - 5 * 60000).toISOString()), "vor 5 Min.");
 });
+
+test("quick entry: writes only through the 0006 RPCs, never direct table writes from the browser", () => {
+  const src = readFileSync(new URL("../apps/web/lib/live/entries.ts", import.meta.url), "utf8");
+  for (const fn of ["add_event", "add_task", "delete_event", "delete_task", "set_task_done"]) assert.match(src, new RegExp(`"${fn}"`));
+  assert.doesNotMatch(src, /\.(insert|update|upsert|delete)\(/, "no direct table writes");
+  const ui = readFileSync(new URL("../apps/web/components/live/QuickAdd.tsx", import.meta.url), "utf8");
+  assert.match(ui, /disabled=\{!!problems\.length \|\| busy\}/, "nothing is saved while the preview has open problems");
+  assert.match(ui, /Rückgängig/, "every quick entry can be undone right away");
+});

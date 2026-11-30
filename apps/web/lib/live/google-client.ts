@@ -7,7 +7,7 @@ import { useCallback, useEffect, useState } from "react";
 import { getSupabase } from "../supabase/browser.ts";
 
 export interface Connection { id: string; account: string; status: string; lastSyncedAt: string | null; lastError: string | null }
-export interface CalEvent { id: string; title: string; location: string | null; allDay: boolean; date: string | null; startsAt: string | null; endsAt: string | null; source: string }
+export interface CalEvent { id: string; title: string; location: string | null; allDay: boolean; date: string | null; startsAt: string | null; endsAt: string | null; source: string; ownerId?: string; visibility?: string }
 
 type ApiBody = { error?: string; url?: string; results?: { ok: boolean; reconnect?: boolean }[] };
 async function authed(path: string, body?: unknown): Promise<{ ok: boolean; data: ApiBody }> {
@@ -55,17 +55,19 @@ export function useConnections() {
 export function useEvents(from: string, to: string) {
   const [state, setState] = useState<{ loading: boolean; events: CalEvent[] }>({ loading: true, events: [] });
   const [tick, setTick] = useState(0);
+  const bump = useCallback(() => setTick(t => t + 1), []);
+  useEffect(() => { window.addEventListener("familyos:changed", bump); return () => window.removeEventListener("familyos:changed", bump); }, [bump]);
   useEffect(() => {
     let alive = true;
     void (async () => {
       const sb = getSupabase();
       if (!sb) return;
       const [timed, allDay] = await Promise.all([
-        sb.from("calendar_events").select("id, title, location, all_day, event_date, starts_at, ends_at, source").eq("all_day", false).lt("starts_at", to).gt("ends_at", from).order("starts_at").limit(500),
-        sb.from("calendar_events").select("id, title, location, all_day, event_date, starts_at, ends_at, source").eq("all_day", true).gte("event_date", from.slice(0, 10)).lt("event_date", to.slice(0, 10)).order("event_date").limit(500)
+        sb.from("calendar_events").select("id, title, location, all_day, event_date, starts_at, ends_at, source, owner_person_id, visibility").eq("all_day", false).lt("starts_at", to).gt("ends_at", from).order("starts_at").limit(500),
+        sb.from("calendar_events").select("id, title, location, all_day, event_date, starts_at, ends_at, source, owner_person_id, visibility").eq("all_day", true).gte("event_date", from.slice(0, 10)).lt("event_date", to.slice(0, 10)).order("event_date").limit(500)
       ]);
       const rows = [...(allDay.data ?? []), ...(timed.data ?? [])];
-      if (alive) setState({ loading: false, events: rows.map(e => ({ id: e.id, title: e.title, location: e.location, allDay: e.all_day, date: e.event_date, startsAt: e.starts_at, endsAt: e.ends_at, source: e.source })) });
+      if (alive) setState({ loading: false, events: rows.map(e => ({ id: e.id, title: e.title, location: e.location, allDay: e.all_day, date: e.event_date, startsAt: e.starts_at, endsAt: e.ends_at, source: e.source, ownerId: e.owner_person_id, visibility: e.visibility })) });
     })();
     return () => { alive = false; };
   }, [from, to, tick]);
