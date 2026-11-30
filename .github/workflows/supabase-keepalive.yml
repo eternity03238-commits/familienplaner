@@ -1,0 +1,30 @@
+# Keeps the free Supabase project from pausing (it pauses after about 7 days without activity).
+# Runs a single read-only "select 1" twice a week. If it fails, GitHub sends the usual failed-run e-mail.
+# Uses the existing repository secret SUPABASE_DB_URL; nothing is written, no data is read.
+name: Supabase wach halten
+
+on:
+  schedule:
+    - cron: "17 6 * * 1,4"   # Montag und Donnerstag, ca. 07:17/08:17 Uhr deutscher Zeit
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: supabase-keepalive
+  cancel-in-progress: false
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Datenbank kurz ansprechen
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          if [ -z "$SUPABASE_DB_URL" ]; then echo "::error::Secret SUPABASE_DB_URL fehlt."; exit 1; fi
+          sudo apt-get install -y -qq postgresql-client >/dev/null
+          psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -At -c "select 1" >/dev/null
+          echo "Supabase hat geantwortet."
