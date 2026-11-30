@@ -166,3 +166,32 @@ test("task series: guardians only, deleting removes open future occurrences and 
     assert.deepEqual((await q("select status from public.tasks where series_id = $1", [sid])).map(r => r.status), ["done"], "done tasks remain as a record");
   });
 });
+
+test("google family share (0009): owner shares one calendar; partner and child device see it, the other stays private", async () => {
+  await tx(async (q, as, fails) => {
+    const w = await world(q, as);
+    await as("service");
+    const con = (await q("select public.srv_save_google_connection($1, 'eltern@example.com', 'refresh-x') id", [w.me1]))[0].id as string;
+    await q("select public.srv_save_google_calendars($1, $2::jsonb)", [con, JSON.stringify([{ id: "home@x", name: "Familie", primary: false }, { id: "me@x", name: "Arbeit", primary: true }])]);
+    const g = (id: string, cal: string, title: string) => ({ external_id: `${cal}:${id}`, calendar_id: cal, version: "v1", title, location: "", all_day: false, event_date: null, starts_at: T1, ends_at: T2 });
+    const evs = JSON.stringify([g("1", "home@x", "Elternabend"), g("2", "me@x", "Meeting")]);
+    await q("select public.srv_apply_google_events($1, '2026-11-01', '2027-01-01', $2::jsonb)", [con, evs]);
+    const seen = async () => (await q("select title from public.calendar_events where source = 'google_calendar' order by title")).map(r => r.title);
+    await as(w.p2); assert.deepEqual(await seen(), [], "default: partner sees nothing");
+    assert.equal((await q("select 1 from public.connection_calendars")).length, 0, "partner cannot read the other's calendar list");
+    assert.equal(await fails("select public.set_calendar_family_visible($1, 'home@x', true)", [con]), "42501", "only the owner decides");
+    await as(w.p1);
+    assert.deepEqual((await q("select name, share_with_family s from public.connection_calendars order by name")).map(r => `${r.name}:${r.s}`), ["Arbeit:false", "Familie:false"]);
+    assert.equal((await q("select public.set_calendar_family_visible($1, 'home@x', true) n", [con]))[0].n, 1);
+    await as(w.p2); assert.deepEqual(await seen(), ["Elternabend"], "partner sees the shared calendar only");
+    await as(w.dev); assert.deepEqual(await seen(), ["Elternabend"], "child device sees family events");
+    await as(w.stranger); assert.deepEqual(await seen(), [], "other families see nothing");
+    await as("service");
+    await q("select public.srv_apply_google_events($1, '2026-11-01', '2027-01-01', $2::jsonb)", [con, evs]);
+    await q("select public.srv_save_google_calendars($1, $2::jsonb)", [con, JSON.stringify([{ id: "home@x", name: "Familie (neu)" }, { id: "me@x", name: "Arbeit" }])]);
+    await as(w.p2); assert.deepEqual(await seen(), ["Elternabend"], "next sync keeps the choice");
+    await as(w.p1); await q("select public.set_calendar_family_visible($1, 'home@x', false)", [con]);
+    await as(w.p2); assert.deepEqual(await seen(), [], "switching back hides it again");
+    await as(w.p1); assert.equal(await fails("select public.srv_save_google_calendars($1, '[]'::jsonb)", [con]), "42501", "srv_* not for end users");
+  });
+});

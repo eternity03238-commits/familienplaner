@@ -95,3 +95,33 @@ export function byDay(events: CalEvent[], fromDay: string, days: number) {
   }
   return out;
 }
+
+/** Calendars of one Google connection with the owner's "Familie sieht das" choice (RLS: owner only). */
+export interface SharedCalendar { id: string; name: string; primary: boolean; shared: boolean }
+export function useCalendars(connectionId: string) {
+  const [state, setState] = useState<{ loading: boolean; items: SharedCalendar[] }>({ loading: true, items: [] });
+  const [tick, setTick] = useState(0);
+  const reload = useCallback(() => setTick(t => t + 1), []);
+  useEffect(() => {
+    let alive = true;
+    void (async () => {
+      const sb = getSupabase();
+      if (!sb) return;
+      const { data } = await sb.from("connection_calendars").select("external_calendar_id, name, is_primary, share_with_family")
+        .eq("connection_id", connectionId).order("is_primary", { ascending: false }).order("name");
+      if (alive) setState({ loading: false, items: (data ?? []).map(c => ({ id: c.external_calendar_id, name: c.name || "Kalender ohne Namen", primary: c.is_primary, shared: c.share_with_family })) });
+    })();
+    return () => { alive = false; };
+  }, [connectionId, tick]);
+  return { ...state, reload };
+}
+
+/** Switches one calendar between "nur ich" and "die Familie sieht es"; imported events follow immediately. */
+export async function setCalendarShared(connectionId: string, calendarId: string, shared: boolean): Promise<string | null> {
+  const sb = getSupabase();
+  if (!sb) return "Nicht verbunden.";
+  const { error } = await sb.rpc("set_calendar_family_visible", { p_connection: connectionId, p_calendar: calendarId, p_visible: shared });
+  if (error) return "Das hat nicht geklappt. Bitte gleich noch einmal versuchen.";
+  window.dispatchEvent(new Event("familyos:changed"));
+  return null;
+}

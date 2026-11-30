@@ -18,7 +18,7 @@ export const GoogleEvent = z.object({
 export type GoogleEvent = z.infer<typeof GoogleEvent>;
 
 export interface EventRow {
-  external_id: string; version: string | null; title: string; location: string;
+  external_id: string; calendar_id: string; version: string | null; title: string; location: string;
   all_day: boolean; event_date: string | null; starts_at: string | null; ends_at: string | null;
 }
 
@@ -30,7 +30,7 @@ export function mapGoogleEvent(calendarId: string, raw: unknown): EventRow[] {
   if (!parsed.success) return [];
   const e = parsed.data;
   if (e.status === "cancelled" || !e.start) return [];
-  const base = { version: e.etag ?? null, title: (e.summary?.trim() || "(Ohne Titel)").slice(0, 500), location: (e.location ?? "").slice(0, 500) };
+  const base = { calendar_id: calendarId, version: e.etag ?? null, title: (e.summary?.trim() || "(Ohne Titel)").slice(0, 500), location: (e.location ?? "").slice(0, 500) };
   const id = `${calendarId}:${e.id}`;
   if (e.start.date) {
     const endExclusive = e.end?.date && e.end.date > e.start.date ? e.end.date : addDays(e.start.date, 1);

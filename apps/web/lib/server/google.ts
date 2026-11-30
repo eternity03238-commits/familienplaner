@@ -64,10 +64,13 @@ async function api(accessToken: string, path: string, params: Record<string, str
 }
 
 /** All events of the visible calendars in [from, to), mapped to FamilyOS rows (at most 2000). */
-export async function fetchEvents(accessToken: string, from: Date, to: Date): Promise<EventRow[]> {
+export interface SyncedCalendar { id: string; name: string; primary: boolean }
+export async function fetchEvents(accessToken: string, from: Date, to: Date): Promise<{ events: EventRow[]; calendars: SyncedCalendar[] }> {
   const list = await api(accessToken, "users/me/calendarList", { maxResults: "250", minAccessRole: "reader" });
   const rows: EventRow[] = [];
-  for (const cal of calendarsToSync(list.items ?? [])) {
+  const cals = calendarsToSync(list.items ?? []);
+  const calendars = cals.map(c => ({ id: c.id, name: (c.summary ?? "").slice(0, 200), primary: !!c.primary }));
+  for (const cal of cals) {
     let pageToken: string | undefined;
     do {
       const page = await api(accessToken, `calendars/${encodeURIComponent(cal.id)}/events`, {
@@ -80,7 +83,7 @@ export async function fetchEvents(accessToken: string, from: Date, to: Date): Pr
     if (rows.length >= 2000) break;
   }
   const unique = new Map(rows.map(r => [r.external_id, r]));
-  return [...unique.values()].slice(0, 2000);
+  return { events: [...unique.values()].slice(0, 2000), calendars };
 }
 
 export const syncWindow = (now = new Date()) => ({ from: new Date(now.getTime() - 86_400_000), to: new Date(now.getTime() + 60 * 86_400_000) });

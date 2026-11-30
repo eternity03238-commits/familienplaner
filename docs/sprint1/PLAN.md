@@ -90,3 +90,9 @@ Siehe `SETUP_KONTEN.md`: zwei Konten anlegen (erledigt), Supabase einstellen (ca
 - Löschen: „Nur diesen“ oder „Alle ab heute“; vergangene und erledigte Einträge bleiben erhalten. Rückgängig im Hinweis entfernt die ganze Serie.
 - Tests: DB 61/61, Unit 123/123, Typecheck, Lint, Build, Bundle-Check grün; 0008 down/up lokal geprüft. Screenshots 375 px: `wiederholen-vorschau.webp`, `wiederholen-loeschen.webp`.
 - Offen: 0008 im gehosteten Projekt einspielen (Freigabe nötig).
+
+### 30.11. — 0008 eingespielt, Wach-halten-Job aktiv, Google-Kalender für die Familie (0009)
+- 0008 im gehosteten Projekt eingespielt (Workflow „Supabase: Migrationen anwenden“, RLS-Prüfung grün).
+- PR #7 gemergt: „Supabase wach halten“ läuft Mo/Do; erster manueller Lauf erfolgreich.
+- 0009: Schalter „Wer sieht welchen Kalender?“ unter Verbindungen; Standard „Nur du“. DB 62/62, Unit 123/123, Typecheck, Lint, Build, Bundle-Check grün; 0009 down/up lokal geprüft. Screenshot `kalender-familie-freigeben.webp` (375 px).
+- Offen: 0009 einspielen (Freigabe), Vercel Authentication für Previews abschalten (Nutzerin).

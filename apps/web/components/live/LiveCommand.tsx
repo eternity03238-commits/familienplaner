@@ -11,7 +11,7 @@ import { DeviceTickets } from "./DeviceTickets.tsx";
 import { announceChange, deleteEvent, deleteEventSeries, deleteTask, deleteTaskSeries, setTaskDone, useTasks, type Task } from "../../lib/live/entries.ts";
 import { REPEAT_LABEL, type Repeat } from "../../lib/quick/parse.ts";
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
-import { berlinDate, byDay, dayLabel, disconnectGoogle, sinceText, startGoogle, syncGoogle, timeOf, useConnections, useEvents, type CalEvent, type Connection } from "../../lib/live/google-client.ts";
+import { setCalendarShared, useCalendars, berlinDate, byDay, dayLabel, disconnectGoogle, sinceText, startGoogle, syncGoogle, timeOf, useConnections, useEvents, type CalEvent, type Connection } from "../../lib/live/google-client.ts";
 import { CONNECTIONS, STATUS_LABEL } from "../../lib/live/connections.ts";
 import type { LiveFamily, LiveState } from "../../lib/live/session.ts";
 import { EmptyState, Skeleton } from "../EmptyState.tsx";
@@ -254,6 +254,33 @@ const noSubscribe = () => () => {};
 /** Result of the Google redirect, captured once at page load (the address bar is cleaned right after). */
 const GOOGLE_RESULT = typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("google");
 
+/** Per Google calendar: a switch "Familie sieht das". Default off; the change applies to existing entries at once. */
+function CalendarShares({ connectionId }: { connectionId: string }) {
+  const cals = useCalendars(connectionId);
+  const [pending, setPending] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  if (cals.loading) return null;
+  if (cals.items.length === 0) return <p className="fo-live-small">Nach dem nächsten Aktualisieren kannst du hier wählen, welche Kalender die Familie sieht.</p>;
+  const toggle = async (id: string, shared: boolean) => {
+    setPending(id); setError(null);
+    const m = await setCalendarShared(connectionId, id, shared);
+    setPending(null); if (m) setError(m); cals.reload();
+  };
+  return (
+    <fieldset className="fo-live-shares">
+      <legend>Wer sieht welchen Kalender?</legend>
+      {cals.items.map(cal => (
+        <label key={cal.id} className="fo-live-share">
+          <span><strong>{cal.name}</strong><small>{cal.shared ? "Die ganze Familie sieht diese Termine" : "Nur du siehst diese Termine"}</small></span>
+          <input type="checkbox" role="switch" checked={cal.shared} disabled={pending === cal.id} aria-busy={pending === cal.id}
+            onChange={e => void toggle(cal.id, e.target.checked)} />
+        </label>
+      ))}
+      {error && <p className="fo-status fo-status--warning" role="alert">{error}</p>}
+    </fieldset>
+  );
+}
+
 function GoogleLive() {
   const google = useConnections();
   const result = useSyncExternalStore(noSubscribe, () => GOOGLE_RESULT, () => null);
@@ -277,10 +304,11 @@ function GoogleLive() {
                 : <ActionButton tone="secondary" disabled={busy} onClick={() => void act(async () => { const r = await syncGoogle(); return r.ok ? null : r.message ?? (r.reconnect ? "Zugriff abgelaufen. Bitte neu verbinden." : "Aktualisieren hat nicht geklappt."); })}><RefreshCw size={16} aria-hidden="true" />Jetzt aktualisieren</ActionButton>}
               <ActionButton tone="quiet" disabled={busy} onClick={() => { if (window.confirm(`${c.account} trennen? Die Google-Termine werden aus FamilyOS gelöscht. In Google bleibt alles erhalten.`)) void act(() => disconnectGoogle(c.id)); }}><Unplug size={16} aria-hidden="true" />Trennen</ActionButton>
             </div>
+            {c.status === "connected" && <CalendarShares connectionId={c.id} />}
           </div>
         ))}
       {message && <p className="fo-status fo-status--warning" role="alert">{message}</p>}
-      <p className="fo-live-small">FamilyOS liest nur. Es ändert nichts in deinem Google Kalender. Die Termine siehst nur du.</p>
+      <p className="fo-live-small">FamilyOS liest nur. Es ändert nichts in deinem Google Kalender. Neue Kalender siehst zuerst nur du.</p>
     </div>
   );
 }

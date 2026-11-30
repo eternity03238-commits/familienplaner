@@ -10,7 +10,10 @@ export async function syncConnection(admin: SupabaseClient, g: GoogleEnv, c: { c
   const { from, to } = syncWindow();
   try {
     const token = accessToken ?? await refreshAccess(g, c.refresh_token);
-    const rows = await fetchEvents(token, from, to);
+    const { events: rows, calendars } = await fetchEvents(token, from, to);
+    // Calendar list first: it carries the owner's "Familie sieht das" choice the event import applies.
+    const saved = await admin.rpc("srv_save_google_calendars", { p_connection: c.connection_id, p_calendars: calendars });
+    if (saved.error) throw new GoogleError("db_write_failed");
     const { data, error } = await admin.rpc("srv_apply_google_events", { p_connection: c.connection_id, p_from: from.toISOString(), p_to: to.toISOString(), p_events: rows });
     if (error) throw new GoogleError("db_write_failed");
     return { account: c.account, ok: true, events: Number(data) };

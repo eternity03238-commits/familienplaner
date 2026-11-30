@@ -19,3 +19,10 @@ Status: angenommen (Inhaberin, 23.11.2026, Wahl „Mit Google anmelden (OAuth)�
 - Migration `0005_google_calendar.sql` mit Rollback. DB-Tests: `tests/db/google.test.ts`.
 - Einrichtung durch die Inhaberin: Google-Cloud-Projekt im Testing-Modus mit Testnutzern. Vercel-Variablen `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` und `SUPABASE_SECRET_KEY`, optional `GOOGLE_REDIRECT_URI`.
 - Im Testing-Modus laufen Google-Refresh-Tokens nach 7 Tagen ab. Die App zeigt dann „Neu verbinden“. Für dauerhaften Betrieb muss die App bei Google veröffentlicht werden. Für `calendar.readonly` gilt eine Verifizierung als sensibler Bereich, das ist offen.
+
+## Nachtrag 30.11. — Freigabe pro Kalender (Migration 0009)
+- Neue Tabelle `connection_calendars` (RLS erzwungen, nur das verbindende Elternteil liest) speichert die beim Sync gesehenen Kalender und den Schalter `share_with_family` (Standard: aus).
+- `srv_apply_google_events` setzt `visibility = 'family'` für Termine freigegebener Kalender, sonst `'private'`; jeder Sync übernimmt die Wahl erneut.
+- `set_calendar_family_visible` (nur Besitzer, mit Audit) schaltet um und ändert bestehende importierte Termine sofort.
+- Lesen regelt weiter die Policy `calendar_owner_read` (0006): Familien-Termine sehen alle Familienmitglieder inklusive Kindergeräte, andere Familien nichts.
+- FamilyOS schreibt weiterhin nichts nach Google.

@@ -4,7 +4,7 @@ import { calendarsToSync, mapGoogleEvent, needsReconnect } from "../apps/web/lib
 
 test("timed events keep UTC instants; zero-length events get 15 minutes", () => {
   const [r] = mapGoogleEvent("cal", { id: "e1", etag: "\"1\"", summary: " Zahnarzt ", location: "Praxis", start: { dateTime: "2026-11-24T11:00:00+01:00" }, end: { dateTime: "2026-11-24T11:45:00+01:00" } });
-  assert.deepEqual(r, { external_id: "cal:e1", version: "\"1\"", title: "Zahnarzt", location: "Praxis", all_day: false, event_date: null, starts_at: "2026-11-24T10:00:00.000Z", ends_at: "2026-11-24T10:45:00.000Z" });
+  assert.deepEqual(r, { external_id: "cal:e1", calendar_id: "cal", version: "\"1\"", title: "Zahnarzt", location: "Praxis", all_day: false, event_date: null, starts_at: "2026-11-24T10:00:00.000Z", ends_at: "2026-11-24T10:45:00.000Z" });
   const [z] = mapGoogleEvent("cal", { id: "e2", start: { dateTime: "2026-11-24T10:00:00Z" }, end: { dateTime: "2026-11-24T10:00:00Z" } });
   assert.equal(z.ends_at, "2026-11-24T10:15:00.000Z");
   assert.equal(z.title, "(Ohne Titel)");
