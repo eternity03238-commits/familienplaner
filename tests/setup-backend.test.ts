@@ -53,3 +53,14 @@ test("Google sign-in return: code accepted strictly, errors become German next s
   assert.equal(readOAuthReturn(""), null);
   assert.match(explain({ code: "provider_disabled" }), /Google ist in Supabase/);
 });
+
+test("Google sign-in checks the Supabase provider switch first (no raw JSON error page)", async () => {
+  const { googleEnabled } = await import("../apps/web/lib/setup/backend.ts");
+  const sb = { supabaseUrl: "https://abcdefghijklmnopqrst.supabase.co", supabaseKey: "sb_publishable_x" } as never;
+  let asked = "";
+  const fake = (body: unknown, ok = true) => (async (url: string) => { asked = url; return { ok, json: async () => body }; }) as unknown as typeof fetch;
+  assert.equal(await googleEnabled(sb, fake({ external: { google: true } })), true);
+  assert.equal(asked, "https://abcdefghijklmnopqrst.supabase.co/auth/v1/settings");
+  assert.equal(await googleEnabled(sb, fake({ external: { google: false } })), false);
+  assert.equal(await googleEnabled(sb, fake({}, false)), null, "unknown on errors: then the normal flow decides");
+});

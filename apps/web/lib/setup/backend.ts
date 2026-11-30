@@ -75,6 +75,18 @@ async function call<T>(p: PromiseLike<{ data: unknown; error: unknown }>): Promi
   return res.data as T;
 }
 
+/** Public auth settings of the Supabase project: is the Google provider enabled? null = unknown (network). */
+export async function googleEnabled(sb: SupabaseClient, fetchImpl: typeof fetch = fetch): Promise<boolean | null> {
+  const s = sb as unknown as { supabaseUrl?: string; supabaseKey?: string };
+  if (!s.supabaseUrl || !s.supabaseKey) return null;
+  try {
+    const res = await fetchImpl(`${s.supabaseUrl}/auth/v1/settings`, { headers: { apikey: s.supabaseKey } });
+    if (!res.ok) return null;
+    const body = await res.json() as { external?: { google?: boolean } };
+    return body.external?.google === true;
+  } catch { return null; }
+}
+
 export function liveBackend(sb: SupabaseClient): SetupBackend {
   return {
     mode: "live",
@@ -85,6 +97,9 @@ export function liveBackend(sb: SupabaseClient): SetupBackend {
     },
     async signIn(email, password) { await call(sb.auth.signInWithPassword({ email: email.trim(), password })); },
     async signInWithGoogle(returnUrl) {
+      // Ask Supabase first whether Google is switched on, so nobody lands on a raw JSON error page.
+      const enabled = await googleEnabled(sb);
+      if (enabled === false) throw new SetupError("Die Anmeldung mit Google ist in Supabase noch nicht eingeschaltet. Bitte vorerst „Lieber mit E-Mail und Passwort“ nutzen.");
       await call(sb.auth.signInWithOAuth({ provider: "google", options: { redirectTo: returnUrl, queryParams: { prompt: "select_account" } } }));
       return "redirected";
     },
