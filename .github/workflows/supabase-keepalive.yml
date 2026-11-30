@@ -25,6 +25,6 @@ jobs:
           SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
         run: |
           if [ -z "$SUPABASE_DB_URL" ]; then echo "::error::Secret SUPABASE_DB_URL fehlt."; exit 1; fi
-          sudo apt-get install -y -qq postgresql-client >/dev/null
+          command -v psql >/dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client >/dev/null; }
           psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -At -c "select 1" >/dev/null
           echo "Supabase hat geantwortet."
