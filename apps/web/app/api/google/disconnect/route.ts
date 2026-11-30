@@ -1,7 +1,7 @@
 /** POST /api/google/disconnect {connectionId} — deletes token and imported events, revokes access at Google. */
 import { z } from "zod";
 import { serverEnv } from "../../../../lib/server/env.ts";
-import { adminClient, json, parentFromRequest } from "../../../../lib/server/admin.ts";
+import { adminClient, authFailure, isParent, json, parentFromRequest } from "../../../../lib/server/admin.ts";
 import { revoke } from "../../../../lib/server/google.ts";
 
 export const runtime = "nodejs";
@@ -13,7 +13,7 @@ export async function POST(req: Request) {
   if (!env) return json(503, { error: "Der Server ist noch nicht eingerichtet." });
   const admin = adminClient(env);
   const parent = await parentFromRequest(req, admin);
-  if (!parent) return json(401, { error: "Bitte neu anmelden." });
+  if (!isParent(parent)) return authFailure(parent.failure);
   const body = Body.safeParse(await req.json().catch(() => null));
   if (!body.success) return json(400, { error: "Ungültige Anfrage." });
   const { data, error } = await admin.rpc("srv_disconnect_google", { p_person: parent.person, p_connection: body.data.connectionId });

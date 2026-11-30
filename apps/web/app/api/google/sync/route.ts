@@ -1,6 +1,6 @@
 /** POST /api/google/sync — refreshes the signed-in parent's Google calendars into FamilyOS. */
 import { serverEnv } from "../../../../lib/server/env.ts";
-import { adminClient, json, parentFromRequest } from "../../../../lib/server/admin.ts";
+import { adminClient, authFailure, isParent, json, parentFromRequest } from "../../../../lib/server/admin.ts";
 import { syncConnection } from "../../../../lib/server/sync.ts";
 
 export const runtime = "nodejs";
@@ -12,7 +12,7 @@ export async function POST(req: Request) {
   if (!env?.google) return json(503, { error: "Google ist auf dem Server noch nicht eingerichtet." });
   const admin = adminClient(env);
   const parent = await parentFromRequest(req, admin);
-  if (!parent) return json(401, { error: "Bitte neu anmelden." });
+  if (!isParent(parent)) return authFailure(parent.failure);
   const { data, error } = await admin.rpc("srv_google_connections", { p_person: parent.person });
   if (error) return json(500, { error: "Das hat nicht geklappt. Bitte noch einmal versuchen." });
   const results = [];
