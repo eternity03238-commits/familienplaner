@@ -95,4 +95,4 @@ Siehe `SETUP_KONTEN.md`: zwei Konten anlegen (erledigt), Supabase einstellen (ca
 - 0008 im gehosteten Projekt eingespielt (Workflow „Supabase: Migrationen anwenden“, RLS-Prüfung grün).
 - PR #7 gemergt: „Supabase wach halten“ läuft Mo/Do; erster manueller Lauf erfolgreich.
 - 0009: Schalter „Wer sieht welchen Kalender?“ unter Verbindungen; Standard „Nur du“. DB 62/62, Unit 123/123, Typecheck, Lint, Build, Bundle-Check grün; 0009 down/up lokal geprüft. Screenshot `kalender-familie-freigeben.webp` (375 px).
-- Offen: 0009 einspielen (Freigabe), Vercel Authentication für Previews abschalten (Nutzerin).
+- 30.11. abends: 0009 eingespielt (29 Tabellen, 0 ohne RLS, 0 anon-Funktionen); Vercel Authentication für Previews abgeschaltet (Nutzerin).
