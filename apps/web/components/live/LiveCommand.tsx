@@ -7,6 +7,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { CalendarDays, CalendarPlus, LogOut, MapPin, Plug, RefreshCw, Smartphone, Trash2, Unplug, UserPlus, Users } from "lucide-react";
 import { QuickAdd } from "./QuickAdd.tsx";
+import { DeviceTickets } from "./DeviceTickets.tsx";
 import { announceChange, deleteEvent, deleteTask, setTaskDone, useTasks, type Task } from "../../lib/live/entries.ts";
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { berlinDate, byDay, dayLabel, disconnectGoogle, sinceText, startGoogle, syncGoogle, timeOf, useConnections, useEvents, type CalEvent, type Connection } from "../../lib/live/google-client.ts";
@@ -31,6 +32,9 @@ export function LiveCommand({ state, signOut }: { state: LiveState; signOut: () 
     return <Gate title="Noch keine Familie eingerichtet." text="Leg in wenigen Schritten eure Familie an." href="/einrichten" cta="Familie einrichten" />;
   }
   const { family, email } = state;
+  if (family.members.find(m => m.isMe)?.role === "child") {
+    return <Gate title="Das ist die Ansicht für Eltern." text="Auf diesem Gerät findest du deinen Tag in der Kinderansicht." href="/explore" cta="Zu meinem Tag" />;
+  }
   const view = path.endsWith("/verbindungen") ? <Connections google={<GoogleLive />} />
     : path.endsWith("/kalender") ? <LiveCalendar family={family} />
     : path.endsWith("/planung") ? <LivePlanning family={family} />
@@ -73,7 +77,7 @@ function LiveHome({ family }: { family: LiveFamily }) {
     { done: children.length > 0, title: "Kinder eintragen", text: children.length ? children.map(c => c.name).join(", ") : "Noch keine Kinder.", href: "/einrichten", Icon: Users },
     { done: adults(family).length > 1, title: "Partner einladen", text: adults(family).length > 1 ? "Ihr plant zu zweit." : "Teile einen Einladungslink.", href: "/einrichten", Icon: UserPlus },
     { done: connected, title: "Google Kalender verbinden", text: connected ? `Verbunden: ${google.items.map(c => c.account).join(", ")}` : "Dann erscheinen deine Termine hier.", href: "/command/verbindungen", Icon: CalendarDays },
-    { done: false, title: "Kindergeräte verbinden", text: "Kommt bald: QR-Code scannen, PIN wählen, fertig.", href: "/command/verbindungen", Icon: Smartphone }
+    { done: false, title: "Kindergeräte verbinden", text: "Ticket zeigen, Kind scannt, PIN wählen, fertig.", href: "/command/profil", Icon: Smartphone }
   ];
   return (
     <div className="fo-live">
@@ -291,6 +295,7 @@ function LiveProfile({ family, email, signOut }: { family: LiveFamily; email: st
           ))}
         </ul>
       </section>
+      <DeviceTickets family={family} />
       <Link className="fo-button fo-button--secondary" href="/command/verbindungen"><Plug size={16} aria-hidden="true" />Verbindungen</Link>
       <ActionButton tone="quiet" onClick={() => void signOut()}><LogOut size={16} aria-hidden="true" />Abmelden</ActionButton>
     </div>

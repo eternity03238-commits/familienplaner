@@ -53,3 +53,12 @@ test("quick entry: writes only through the 0006 RPCs, never direct table writes 
   assert.match(ui, /disabled=\{!!problems\.length \|\| busy\}/, "nothing is saved while the preview has open problems");
   assert.match(ui, /Rückgängig/, "every quick entry can be undone right away");
 });
+
+test("pairing links carry the one-time code only in the URL fragment and are parsed strictly", async () => {
+  const { pairingLink, readPairingCode } = await import("../apps/web/lib/live/pairing-client.ts");
+  const link = pairingLink("https://familyos.example", "", "AbC_def-1234567890123456789012");
+  assert.equal(link, "https://familyos.example/verbinden/#code=AbC_def-1234567890123456789012");
+  assert.equal(readPairingCode(new URL(link).hash), "AbC_def-1234567890123456789012");
+  assert.equal(readPairingCode("#code=<x>"), null);
+  assert.equal(readPairingCode("#code=kurz"), null);
+});

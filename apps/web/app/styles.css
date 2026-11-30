@@ -391,3 +391,57 @@ button, input { font: inherit; color: inherit; }
 .fo-live-tasks li[data-done="true"] strong { color: var(--fo-ink-muted); text-decoration: line-through; }
 @media (prefers-reduced-motion: no-preference) { .fo-quick[open] { animation: fo-quick-in 220ms var(--fo-ease); } }
 @keyframes fo-quick-in { from { opacity: 0; transform: translateY(12px) scale(.98); } }
+
+/* Child devices: tickets (parents), pairing + PIN + missions (children) */
+.fo-live-devices { display: grid; gap: var(--fo-space-3); margin: 0; padding: 0; list-style: none; }
+.fo-live-devices > li { display: grid; gap: var(--fo-space-2); padding: var(--fo-space-3) 0; border-bottom: 1px solid var(--fo-stroke); }
+.fo-live-devices__head { display: flex; align-items: center; justify-content: space-between; gap: var(--fo-space-3); flex-wrap: wrap; }
+.fo-live-devices__head .fo-button { display: inline-flex; align-items: center; gap: 8px; }
+.fo-live-devices ul { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.fo-live-devices ul li { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 8px; }
+.fo-live-devices ul small { color: var(--fo-ink-muted); }
+.fo-ticket__body { display: grid; gap: var(--fo-space-3); padding: var(--fo-space-5); justify-items: center; text-align: center; }
+.fo-ticket__body > header { justify-self: stretch; }
+.fo-ticket__steps { margin: 0; padding-inline-start: 1.3em; display: grid; gap: 4px; text-align: start; justify-self: stretch; }
+.fo-ticket__qr { width: min(260px, 70vw); height: auto; border-radius: var(--fo-radius-md); box-shadow: 0 0 0 6px var(--fo-interactive-tint, var(--fo-surface-raised)); }
+.fo-ticket__timer { margin: 0; font-variant-numeric: tabular-nums; font-weight: 700; }
+.fo-ticket__done { display: grid; gap: var(--fo-space-3); justify-items: center; padding-block: var(--fo-space-4); }
+.fo-ticket__burst { display: grid; place-items: center; width: 84px; height: 84px; border-radius: 50%; background: var(--fo-success); color: var(--fo-canvas); }
+@media (prefers-reduced-motion: no-preference) { .fo-ticket__burst { animation: fo-burst 600ms var(--fo-ease); } }
+@keyframes fo-burst { 0% { transform: scale(.4); opacity: 0; } 70% { transform: scale(1.12); opacity: 1; } 100% { transform: scale(1); } }
+.fo-pair { min-height: 100svh; background: var(--fo-canvas); color: var(--fo-ink); }
+.fo-pair__hero { min-height: 100svh; display: grid; align-content: end; padding: max(24px, env(safe-area-inset-top)) 20px max(28px, env(safe-area-inset-bottom)); }
+.fo-pair__card { box-sizing: border-box; overflow-wrap: anywhere; position: relative; display: grid; gap: var(--fo-space-3); max-width: 440px; width: 100%; margin-inline: auto; padding: var(--fo-space-5); border-radius: var(--fo-radius-xl); background: var(--fo-art-scrim); color: var(--fo-on-art); }
+.fo-pair__card h1 { margin: 0; font-size: clamp(30px, 8vw, 40px); line-height: 1.05; }
+.fo-pair__card p { margin: 0; }
+.fo-pair__go { min-height: 56px; font-size: 18px; }
+.fo-pin { display: grid; gap: var(--fo-space-3); justify-items: center; text-align: center; }
+.fo-pin h1 { margin: 0; }
+.fo-pin__dots { display: flex; gap: 14px; padding: 6px; }
+.fo-pin__dots span { width: 18px; height: 18px; border-radius: 50%; border: 2px solid currentColor; }
+.fo-pin__dots span[data-filled="true"] { background: currentColor; }
+.fo-pin__error { color: var(--fo-warning, var(--fo-danger)); font-weight: 700; }
+.fo-pin__pad { display: grid; grid-template-columns: repeat(3, 72px); gap: 12px; }
+.fo-pin__pad button { width: 72px; height: 72px; border-radius: 50%; border: 1px solid var(--fo-stroke); background: var(--fo-surface-raised); color: var(--fo-ink); font: inherit; font-size: 26px; font-weight: 700; cursor: pointer; display: grid; place-items: center; }
+.fo-pair__card .fo-pin__pad button { background: var(--fo-art-scrim); color: var(--fo-on-art); border-color: var(--fo-on-art); }
+.fo-live--pin { min-height: 70svh; align-content: center; }
+.fo-kid-progress { height: 12px; border-radius: 999px; background: var(--fo-stroke); overflow: hidden; }
+.fo-kid-progress span { display: block; height: 100%; background: var(--fo-success); border-radius: inherit; transition: inline-size 500ms var(--fo-ease); }
+.fo-kid-missions { display: grid; gap: var(--fo-space-2); margin: 0; padding: 0; list-style: none; }
+.fo-kid-missions button { position: relative; display: grid; grid-template-columns: auto 1fr; align-items: center; gap: var(--fo-space-3); width: 100%; min-height: 64px; padding: var(--fo-space-3) var(--fo-space-4); border: 1px solid var(--fo-stroke); border-radius: var(--fo-radius-lg); background: var(--fo-surface); color: var(--fo-ink); font: inherit; text-align: start; cursor: pointer; }
+.fo-kid-missions button > span { display: grid; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
+.fo-kid-missions small { color: var(--fo-ink-muted); }
+.fo-kid-missions li[data-done="true"] button { border-color: var(--fo-success); }
+.fo-kid-missions li[data-done="true"] svg:first-child { color: var(--fo-success); }
+.fo-kid-sparkle { position: absolute; inset-inline-end: 16px; color: var(--fo-warning, var(--fo-success)); }
+@media (prefers-reduced-motion: no-preference) {
+  .fo-kid-missions li[data-party="true"] button { animation: fo-burst 600ms var(--fo-ease); }
+  .fo-kid-sparkle { animation: fo-sparkle 1.2s var(--fo-ease) forwards; }
+}
+@keyframes fo-sparkle { 0% { transform: scale(.3) rotate(0); opacity: 0; } 40% { transform: scale(1.3) rotate(25deg); opacity: 1; } 100% { transform: scale(1) rotate(0); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .fo-kid-progress span { transition: none; } }
+/* Pairing screen: the original art fills the whole screen (overrides the Explore hero box from art-v3.css). */
+.fo-art-enabled.fo-hero.fo-pair__hero { aspect-ratio: auto; align-content: end; padding: max(24px, env(safe-area-inset-top)) 20px max(28px, env(safe-area-inset-bottom)); max-block-size: none; min-block-size: 100svh; margin: 0; border-radius: 0; position: relative; isolation: isolate; overflow: hidden; }
+.fo-art-enabled.fo-hero.fo-pair__hero::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(0deg, var(--fo-art-scrim) 0%, transparent 70%); pointer-events: none; }
+/* The phone full-bleed rule of art-v3 (negative margins inside the app frame) does not apply on the standalone pairing page. */
+main.fo-pair .fo-art-enabled.fo-hero.fo-pair__hero { margin-inline: 0; inline-size: 100%; box-sizing: border-box; }

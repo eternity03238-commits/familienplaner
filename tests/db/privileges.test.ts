@@ -103,8 +103,8 @@ test("public RPCs: end-user functions for authenticated only, srv_* for the serv
     const user = rows.filter(r => !r.name.startsWith("srv_")), server = rows.filter(r => r.name.startsWith("srv_"));
     assert.deepEqual(user.map(r => r.name), ["accept_family_invite", "add_child", "add_event", "add_task", "create_child_pairing_code", "create_family",
       "create_family_invite", "delete_event", "delete_task", "my_family", "rename_family", "rename_person", "revoke_child_device", "set_task_done"]);
-    assert.deepEqual(server.map(r => r.name), ["srv_apply_google_events", "srv_consume_oauth_state", "srv_create_oauth_state",
-      "srv_disconnect_google", "srv_google_connections", "srv_mark_sync_failed", "srv_parent_person", "srv_save_google_connection"]);
+    assert.deepEqual(server.map(r => r.name), ["srv_apply_google_events", "srv_check_pairing_code", "srv_consume_oauth_state", "srv_create_oauth_state",
+      "srv_disconnect_google", "srv_google_connections", "srv_mark_sync_failed", "srv_parent_person", "srv_redeem_child_pairing", "srv_save_google_connection"]);
     for (const r of rows) assert.equal(r.anon, false, `${r.name}: anon must not execute`);
     for (const r of user) { assert.equal(r.auth, true, r.name); assert.equal(r.svc, false, `${r.name}: service_role has no business calling end-user RPCs`); }
     for (const r of server) { assert.equal(r.auth, false, `${r.name}: end users must never reach token functions`); assert.equal(r.svc, true, r.name); }

@@ -12,10 +12,12 @@ export interface NavItem { href: string; label: string; Icon: LucideIcon }
  * App frame for both perspectives: one world, two characters (V2). Full-screen on phones (no device mock),
  * centred column on larger screens. Role is a display preference; the link to the other perspective is not a permission.
  */
-export function AppFrame({ role, nav, children, demoNote = "Erfundene Beispieldaten. Nichts wird gespeichert oder verbunden." }: {
+export function AppFrame({ role, nav, children, hideSwitch = false, demoNote = "Erfundene Beispieldaten. Nichts wird gespeichert oder verbunden." }: {
   role: "child" | "parent"; nav: NavItem[]; children: ReactNode;
   /** Text of the demo banner; null hides it (live mode with real family data). */
   demoNote?: string | null;
+  /** Hide the parent/child switch (a paired child device has no business in the parent view). */
+  hideSwitch?: boolean;
 }) {
   const path = usePathname();
   const { theme, look } = usePrefs();
@@ -28,9 +30,9 @@ export function AppFrame({ role, nav, children, demoNote = "Erfundene Beispielda
         <Link href="/" className="fo-logo">
           <span className="fo-logo__mark" aria-hidden="true">◭</span> FamilyOS <span className="fo-logo__mode">{role === "child" ? "Explore" : "Command"}</span><span className="fo-sr-only">, zur Startseite</span>
         </Link>
-        <Link className="fo-appbar__switch" href={role === "child" ? "/command" : "/explore"}>
+        {!hideSwitch && <Link className="fo-appbar__switch" href={role === "child" ? "/command" : "/explore"}>
           <ArrowLeftRight size={15} aria-hidden="true" />{role === "child" ? "Elternansicht" : "Kinderansicht"}
-        </Link>
+        </Link>}
       </header>
       <main id="inhalt" className="fo-view" tabIndex={-1}>{children}</main>
       <nav className="fo-tabbar" aria-label={role === "child" ? "Explore-Navigation" : "Command-Navigation"}>

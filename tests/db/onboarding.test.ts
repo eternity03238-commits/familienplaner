@@ -237,3 +237,22 @@ test("anon cannot call any onboarding function", async () => {
       assert.equal(await s.fails(sql), "42501", sql);
   });
 });
+
+test("server wrappers (0007): check does not consume, redeem returns the child, end users cannot call either", async () => {
+  await scenario(async s => {
+    const { p1, a } = await family(s);
+    await s.as(p1);
+    const { code } = await s.one<{ code: string }>("select public.create_child_pairing_code($1) code", [a]);
+    assert.equal(await s.fails("select public.srv_check_pairing_code($1)", [code]), "42501", "parents cannot probe codes");
+    await s.as("service");
+    assert.equal((await s.one<{ n: string }>("select public.srv_check_pairing_code($1) n", [code])).n, "Kind Alpha");
+    assert.equal((await s.one<{ n: string | null }>("select public.srv_check_pairing_code('falsch') n")).n, null);
+    const device = await s.account();
+    await s.as("service");
+    const r = await s.one<{ child_person_id: string; child_name: string }>("select * from public.srv_redeem_child_pairing($1, $2, 'iPad')", [code, device.sub]);
+    assert.deepEqual([r.child_person_id, r.child_name], [a, "Kind Alpha"]);
+    assert.equal((await s.one<{ n: string | null }>("select public.srv_check_pairing_code($1) n", [code])).n, null, "used code is no longer valid");
+    await s.as(device);
+    assert.equal(await s.fails("select * from public.srv_redeem_child_pairing('x', $1, 'y')", [device.sub]), "42501");
+  });
+});

@@ -83,6 +83,7 @@ jobs:
       - name: Live setup flow end-to-end (email + password, RPCs, RLS)
         run: |
           export SUPABASE_ANON_KEY="$(supabase status -o env | sed -n 's/^ANON_KEY="\(.*\)"$/\1/p')"
+          export SUPABASE_SERVICE_ROLE_KEY="$(supabase status -o env | sed -n 's/^SERVICE_ROLE_KEY="\(.*\)"$/\1/p')"
           npm run test:e2e:live
       - if: always()
         run: supabase stop --no-backup

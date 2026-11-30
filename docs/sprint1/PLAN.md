@@ -76,3 +76,9 @@ Siehe `SETUP_KONTEN.md`: zwei Konten anlegen (erledigt), Supabase einstellen (ca
   - Kalender und Planung: Namensschilder, Abhaken, Löschen nur bei selbst eingetragenen Terminen.
   - Tests: DB 58/58 (`tests/db/quick-entry.test.ts`). Satzerkennung 6 Fälle, Unit-Tests 120/120. Live-Ablauf im Browser geprüft (simulierte Supabase-Antworten).
   - **Noch nicht** im Supabase-Projekt, das Einspielen wartet auf die Freigabe.
+- **Kindergerät verbinden und echte Kinderansicht (30.11.2026):** Migration 0007 mit Rollback: `srv_check_pairing_code` und `srv_redeem_child_pairing`, nur für den Server.
+  - Eltern: Profil → „Geräte der Kinder“ → „Gerät verbinden“ zeigt ein Ticket mit QR-Code. Es gilt 10 Minuten, ist einmal nutzbar, und die Kopplung wird automatisch erkannt. „Abmelden“ beendet den Zugriff des Geräts sofort.
+  - Kind: Den QR-Code mit der Kamera scannen, `/verbinden` öffnet sich, dort „Gerät verbinden“ und eine 4-stellige PIN wählen. Danach öffnet sich der eigene Tag: Missionen zum Abhaken mit Fortschritt, die Termine von heute, Woche, Profil mit „Sperren“.
+  - Server: `/api/pairing/redeem` legt ein eigenes Gerätekonto an. Das zufällige Passwort existiert nur im Server-Speicher. Ist der Code ungültig, entsteht kein Konto.
+  - Die PIN ist eine Gerätesperre, gespeichert als PBKDF2-Hash nur auf dem Gerät. Nach 5 Fehlversuchen gibt es 30 Sekunden Wartezeit. Berechtigungen regeln weiterhin Sitzung und RLS.
+  - Tests: DB 59/59. Der E2E-Test in der CI prüft Kopplung, Kindersicht, Abhaken, das Verbot neuer Aufgaben für Kinder und das Abmelden. Unit-Tests 121/121. Beide Seiten im Browser durchgespielt.
