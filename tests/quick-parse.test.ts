@@ -8,7 +8,7 @@ const p = (s: string) => parseQuick(s, ctx);
 
 test("child event with weekday and time, default one hour", () => {
   const d = p("Mia Freitag 15 Uhr Schwimmen");
-  assert.deepEqual({ ...d }, { kind: "event", personId: "mia", forFamily: false, title: "Schwimmen", date: "2026-12-04", start: "15:00", end: "16:00", allDay: false, missing: [] });
+  assert.deepEqual({ ...d }, { kind: "event", personId: "mia", forFamily: false, title: "Schwimmen", date: "2026-12-04", start: "15:00", end: "16:00", allDay: false, repeat: null, until: null, missing: [] });
 });
 
 test("time ranges in several spellings", () => {
@@ -50,4 +50,18 @@ test("Berlin wall clock → UTC across daylight saving time", () => {
   assert.equal(berlinToUtc("2026-12-04", "15:00"), "2026-12-04T14:00:00.000Z");
   assert.equal(berlinToUtc("2026-07-04", "15:00"), "2026-07-04T13:00:00.000Z");
   assert.equal(berlinToUtc("2027-03-28", "12:00"), "2027-03-28T10:00:00.000Z", "day of the spring change");
+});
+
+test("repetitions: every weekday, plural weekdays, two-weekly, monthly, 'bis' ends the series", () => {
+  const a = p("Mia jeden Dienstag 16 Uhr Schwimmen");
+  assert.deepEqual([a.repeat, a.date, a.start, a.title], ["weekly", "2026-12-01", "16:00", "Schwimmen"]);
+  const b = p("Ben montags 17:30 Fußball bis 20.12.");
+  assert.deepEqual([b.repeat, b.date, b.until, b.start, b.title, b.kind], ["weekly", "2026-11-30", "2026-12-20", "17:30", "Fußball", "event"]);
+  const c = p("Wir alle zwei Wochen Samstag Oma besuchen");
+  assert.deepEqual([c.repeat, c.forFamily, c.date, c.title], ["biweekly", true, "2026-12-05", "Oma besuchen"]);
+  assert.equal(p("Miete überweisen monatlich am 1.12.").repeat, "monthly");
+  const d = p("Mia täglich Vokabeln üben");
+  assert.deepEqual([d.repeat, d.kind, d.date, d.title], ["daily", "task", "2026-11-30", "Vokabeln üben"], "a series without a first day starts today");
+  assert.equal(p("Mia Freitag 15 Uhr Schwimmen").repeat, null, "no repetition unless asked");
+  assert.equal(p("Ben Mathe bis Donnerstag").kind, "task", "'bis' without repetition stays a deadline");
 });

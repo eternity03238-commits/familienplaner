@@ -5,10 +5,11 @@
  */
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { CalendarDays, CalendarPlus, LogOut, MapPin, Plug, RefreshCw, Smartphone, Trash2, Unplug, UserPlus, Users } from "lucide-react";
+import { CalendarDays, CalendarPlus, LogOut, MapPin, Plug, RefreshCw, Repeat2, Smartphone, Trash2, Unplug, UserPlus, Users, X } from "lucide-react";
 import { QuickAdd } from "./QuickAdd.tsx";
 import { DeviceTickets } from "./DeviceTickets.tsx";
-import { announceChange, deleteEvent, deleteTask, setTaskDone, useTasks, type Task } from "../../lib/live/entries.ts";
+import { announceChange, deleteEvent, deleteEventSeries, deleteTask, deleteTaskSeries, setTaskDone, useTasks, type Task } from "../../lib/live/entries.ts";
+import { REPEAT_LABEL, type Repeat } from "../../lib/quick/parse.ts";
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { berlinDate, byDay, dayLabel, disconnectGoogle, sinceText, startGoogle, syncGoogle, timeOf, useConnections, useEvents, type CalEvent, type Connection } from "../../lib/live/google-client.ts";
 import { CONNECTIONS, STATUS_LABEL } from "../../lib/live/connections.ts";
@@ -135,6 +136,33 @@ function LiveCalendar({ family }: { family: LiveFamily }) {
   );
 }
 
+/** Trash button; for a series it first asks inline whether to remove only this entry or the series from today on. */
+function DeleteButton({ title, series, one, all }: { title: string; series: boolean; one: () => Promise<unknown>; all: () => Promise<unknown> }) {
+  const [asking, setAsking] = useState(false);
+  if (!series) {
+    return (
+      <button type="button" className="fo-live-icon" aria-label={`${title} löschen`}
+        onClick={() => { if (window.confirm(`„${title}“ löschen?`)) void one().then(announceChange); }}>
+        <Trash2 size={16} aria-hidden="true" />
+      </button>
+    );
+  }
+  if (!asking) {
+    return (
+      <button type="button" className="fo-live-icon" aria-label={`${title} löschen`} aria-expanded={false} onClick={() => setAsking(true)}>
+        <Trash2 size={16} aria-hidden="true" />
+      </button>
+    );
+  }
+  return (
+    <span className="fo-live-delete" role="group" aria-label={`„${title}“ löschen`}>
+      <button type="button" onClick={() => void one().then(announceChange)}>Nur diesen</button>
+      <button type="button" onClick={() => void all().then(announceChange)}>Alle ab heute</button>
+      <button type="button" aria-label="Nicht löschen" onClick={() => setAsking(false)}><X size={14} aria-hidden="true" /></button>
+    </span>
+  );
+}
+
 function EventList({ events, family }: { events: CalEvent[]; family: LiveFamily }) {
   const name = (e: CalEvent) => e.visibility === "family" ? "Familie" : family.members.find(m => m.personId === e.ownerId && !m.isMe)?.name;
   return (
@@ -145,13 +173,12 @@ function EventList({ events, family }: { events: CalEvent[]; family: LiveFamily 
           <span>
             <strong>{e.title}</strong>
             {name(e) && <small className="fo-live-who">{name(e)}</small>}
+            {e.recurrence && <small className="fo-live-repeat"><Repeat2 size={12} aria-hidden="true" /> {REPEAT_LABEL[e.recurrence as Repeat]}</small>}
             {e.location && <small><MapPin size={12} aria-hidden="true" /> {e.location}</small>}
           </span>
           {e.source === "manual" && (
-            <button type="button" className="fo-live-icon" aria-label={`${e.title} löschen`}
-              onClick={() => { if (window.confirm(`„${e.title}“ löschen?`)) void deleteEvent(e.id).then(announceChange); }}>
-              <Trash2 size={16} aria-hidden="true" />
-            </button>
+            <DeleteButton title={e.title} series={!!e.seriesId}
+              one={() => deleteEvent(e.id)} all={() => deleteEventSeries(e.seriesId!)} />
           )}
         </li>
       ))}
@@ -169,12 +196,10 @@ function TaskList({ tasks, family }: { tasks: Task[]; family: LiveFamily }) {
         <li key={t.id} data-done={t.done}>
           <label>
             <input type="checkbox" checked={t.done} onChange={e => void setTaskDone(t.id, e.target.checked).then(announceChange)} />
-            <span><strong>{t.title}</strong><small>{family.members.find(m => m.personId === t.childId)?.name} · {t.done ? "erledigt" : dueText(t, today)}</small></span>
+            <span><strong>{t.title}</strong><small>{family.members.find(m => m.personId === t.childId)?.name} · {t.done ? "erledigt" : dueText(t, today)}{t.recurrence ? ` · ${REPEAT_LABEL[t.recurrence as Repeat].toLowerCase()}` : ""}</small></span>
           </label>
-          <button type="button" className="fo-live-icon" aria-label={`${t.title} löschen`}
-            onClick={() => { if (window.confirm(`Aufgabe „${t.title}“ löschen?`)) void deleteTask(t.id).then(announceChange); }}>
-            <Trash2 size={16} aria-hidden="true" />
-          </button>
+          <DeleteButton title={t.title} series={!!t.seriesId}
+            one={() => deleteTask(t.id)} all={() => deleteTaskSeries(t.seriesId!)} />
         </li>
       ))}
     </ul>

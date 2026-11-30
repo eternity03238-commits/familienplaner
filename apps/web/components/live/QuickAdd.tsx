@@ -6,8 +6,8 @@
  */
 import { CalendarDays, CheckSquare, Plus, Sparkles, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { addMinutes, berlinToday, parseQuick, type Draft } from "../../lib/quick/parse.ts";
-import { announceChange, deleteEvent, deleteTask, saveDraft } from "../../lib/live/entries.ts";
+import { addMinutes, berlinToday, parseQuick, REPEAT_LABEL, type Draft, type Repeat } from "../../lib/quick/parse.ts";
+import { announceChange, defaultUntil, deleteEvent, deleteEventSeries, deleteTask, deleteTaskSeries, saveDraft } from "../../lib/live/entries.ts";
 import type { LiveFamily } from "../../lib/live/session.ts";
 
 const EXAMPLES = (kid?: string) => kid
@@ -15,6 +15,12 @@ const EXAMPLES = (kid?: string) => kid
   : ["Freitag 15 Uhr Zahnarzt", "Wir Samstag Oma besuchen", "Elternabend am 10.12. um 19 Uhr"];
 
 const fmtDay = (ymd: string) => new Intl.DateTimeFormat("de-DE", { timeZone: "UTC", weekday: "short", day: "numeric", month: "numeric" }).format(new Date(`${ymd}T12:00:00Z`));
+
+/** Latest allowed series end: 366 days after the first day (server limit). */
+function maxUntil(first: string): string {
+  const d = new Date(`${first}T12:00:00Z`); d.setUTCDate(d.getUTCDate() + 366);
+  return d.toISOString().slice(0, 10);
+}
 
 export function QuickAdd({ family }: { family: LiveFamily }) {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -30,6 +36,7 @@ export function QuickAdd({ family }: { family: LiveFamily }) {
   const parsed = useMemo(() => parseQuick(text, { children: children.map(c => ({ id: c.personId, name: c.name })), meId: me.personId, now: new Date() }),
     [text, children, me.personId]);
   const draft: Draft = { ...parsed, ...edits };
+  const untilDay = draft.repeat && draft.date ? (draft.until ?? defaultUntil(draft.date)) : null;
   const isChild = children.some(c => c.personId === draft.personId);
   if (!isChild && draft.kind === "task") draft.kind = "event";
   if (draft.kind === "event" && !draft.allDay && draft.start && (!draft.end || draft.end <= draft.start)) draft.end = addMinutes(draft.start, 60);
@@ -38,7 +45,9 @@ export function QuickAdd({ family }: { family: LiveFamily }) {
     !text.trim() && !edits.title ? "Schreib kurz, was ansteht." : null,
     draft.kind === "event" && !draft.date ? "Bitte einen Tag wählen." : null,
     draft.kind === "event" && !draft.allDay && !draft.start ? "Bitte eine Uhrzeit wählen oder „Ganztägig“." : null,
-    draft.title.trim().length === 0 || draft.title.length > 200 ? "Bitte einen Titel mit bis zu 200 Zeichen." : null
+    draft.title.trim().length === 0 || draft.title.length > 200 ? "Bitte einen Titel mit bis zu 200 Zeichen." : null,
+    draft.repeat && !draft.date ? "Für eine Wiederholung bitte den ersten Tag wählen." : null,
+    draft.repeat && draft.date && untilDay && (untilDay < draft.date || untilDay > maxUntil(draft.date)) ? "„Wiederholen bis“ muss innerhalb eines Jahres nach dem ersten Tag liegen." : null
   ].filter(Boolean) as string[];
 
   const open = () => { setText(""); setEdits({}); setError(null); dialog.current?.showModal(); requestAnimationFrame(() => input.current?.focus()); };
@@ -56,9 +65,13 @@ export function QuickAdd({ family }: { family: LiveFamily }) {
     if (!res.ok) { setError(res.message); return; }
     close(); announceChange();
     const when = draft.date ? `${fmtDay(draft.date)}${!draft.allDay && draft.start ? `, ${draft.start}–${draft.end} Uhr` : ""}` : "ohne Datum";
-    const id = res.id, kind = draft.kind;
-    setToast({ text: `${kind === "task" ? "Aufgabe" : "Termin"} für ${who(draft.personId, draft.forFamily)}: ${draft.title} (${when})`,
-      undo: () => { void (kind === "task" ? deleteTask(id) : deleteEvent(id)).then(() => { announceChange(); setToast(null); }); } });
+    const id = res.id, kind = draft.kind, series = !!draft.repeat;
+    const repeatText = draft.repeat ? `, ${REPEAT_LABEL[draft.repeat].toLowerCase()} bis ${fmtDay(untilDay!)}` : "";
+    setToast({ text: `${kind === "task" ? "Aufgabe" : "Termin"} für ${who(draft.personId, draft.forFamily)}: ${draft.title} (${when}${repeatText})`,
+      undo: () => {
+        const run = series ? (kind === "task" ? deleteTaskSeries : deleteEventSeries) : (kind === "task" ? deleteTask : deleteEvent);
+        void run(id).then(() => { announceChange(); setToast(null); });
+      } });
   };
 
   return (
@@ -103,6 +116,19 @@ export function QuickAdd({ family }: { family: LiveFamily }) {
                 <label htmlFor="quick-date">{draft.kind === "task" ? "Fällig bis" : "Tag"}</label>
                 <input id="quick-date" type="date" value={draft.date ?? ""} min={berlinToday(new Date())} onChange={e => set({ date: e.target.value || null })} />
               </div>
+              <div className="fo-quick__row">
+                <label htmlFor="quick-repeat">Wiederholen</label>
+                <select id="quick-repeat" value={draft.repeat ?? ""} onChange={e => set({ repeat: (e.target.value || null) as Repeat | null })}>
+                  <option value="">Nicht wiederholen</option>
+                  {(Object.keys(REPEAT_LABEL) as Repeat[]).map(r => <option key={r} value={r}>{REPEAT_LABEL[r]}</option>)}
+                </select>
+              </div>
+              {draft.repeat && draft.date && (
+                <div className="fo-quick__row">
+                  <label htmlFor="quick-until">Wiederholen bis</label>
+                  <input id="quick-until" type="date" value={untilDay ?? ""} min={draft.date} max={maxUntil(draft.date)} onChange={e => set({ until: e.target.value || null })} />
+                </div>
+              )}
               {draft.kind === "event" && <>
                 <label className="fo-quick__check"><input type="checkbox" checked={draft.allDay} onChange={e => set({ allDay: e.target.checked, start: e.target.checked ? null : draft.start ?? "15:00", end: e.target.checked ? null : draft.end })} />Ganztägig</label>
                 {!draft.allDay && (

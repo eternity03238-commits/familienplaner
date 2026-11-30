@@ -82,3 +82,11 @@ Siehe `SETUP_KONTEN.md`: zwei Konten anlegen (erledigt), Supabase einstellen (ca
   - Server: `/api/pairing/redeem` legt ein eigenes Gerätekonto an. Das zufällige Passwort existiert nur im Server-Speicher. Ist der Code ungültig, entsteht kein Konto.
   - Die PIN ist eine Gerätesperre, gespeichert als PBKDF2-Hash nur auf dem Gerät. Nach 5 Fehlversuchen gibt es 30 Sekunden Wartezeit. Berechtigungen regeln weiterhin Sitzung und RLS.
   - Tests: DB 59/59. Der E2E-Test in der CI prüft Kopplung, Kindersicht, Abhaken, das Verbot neuer Aufgaben für Kinder und das Abmelden. Unit-Tests 121/121. Beide Seiten im Browser durchgespielt.
+
+### 30.11. — Wiederholungen (Migration 0008)
+- Termine und Aufgaben wiederholen: täglich, wöchentlich, alle 2 Wochen, monatlich; bis höchstens 12 Monate, maximal 120 Einträge.
+- Serien werden als einzelne Einträge mit gemeinsamer `series_id` gespeichert (gleiche RLS wie Einzeleinträge). Uhrzeiten bleiben über die Zeitumstellung hinweg gleich (Europe/Berlin), Monatsenden werden auf den letzten Tag gekürzt.
+- Satzerkennung: „jeden Dienstag“, „montags“, „alle zwei Wochen“, „14-tägig“, „monatlich“, „täglich“; „bis 20.12.“ beendet die Serie.
+- Löschen: „Nur diesen“ oder „Alle ab heute“; vergangene und erledigte Einträge bleiben erhalten. Rückgängig im Hinweis entfernt die ganze Serie.
+- Tests: DB 61/61, Unit 123/123, Typecheck, Lint, Build, Bundle-Check grün; 0008 down/up lokal geprüft. Screenshots 375 px: `wiederholen-vorschau.webp`, `wiederholen-loeschen.webp`.
+- Offen: 0008 im gehosteten Projekt einspielen (Freigabe nötig).

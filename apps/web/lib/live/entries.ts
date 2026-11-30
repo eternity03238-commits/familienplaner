@@ -3,6 +3,14 @@
 import { useCallback, useEffect, useState } from "react";
 import { getSupabase } from "../supabase/browser.ts";
 import { berlinToUtc, type Draft } from "../quick/parse.ts";
+
+/** Default end of a series: three months after the first day (the server allows up to twelve). */
+export function defaultUntil(first: string): string {
+  const [y, m, d] = first.split("-").map(Number);
+  const t = new Date(Date.UTC(y, m - 1 + 3, 1));
+  const last = new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth() + 1, 0)).getUTCDate();
+  return `${t.getUTCFullYear()}-${String(t.getUTCMonth() + 1).padStart(2, "0")}-${String(Math.min(d, last)).padStart(2, "0")}`;
+}
 import { explain } from "../setup/backend.ts";
 
 /** Tells every list on the page to reload after a change. */
@@ -24,20 +32,28 @@ async function rpc(name: string, args: Record<string, unknown>): Promise<Result>
 }
 
 export function saveDraft(d: Draft): Promise<Result> {
-  if (d.kind === "task") return rpc("add_task", { p_child: d.personId, p_title: d.title, p_due_on: d.date });
-  return rpc("add_event", {
+  const until = d.repeat && d.date ? (d.until ?? defaultUntil(d.date)) : null;
+  if (d.kind === "task") {
+    if (d.repeat && d.date) return rpc("add_task_series", { p_child: d.personId, p_title: d.title, p_first_due: d.date, p_repeat: d.repeat, p_until: until });
+    return rpc("add_task", { p_child: d.personId, p_title: d.title, p_due_on: d.date });
+  }
+  const args = {
     p_owner: d.personId, p_title: d.title, p_all_day: d.allDay,
     p_date: d.allDay ? d.date : null,
     p_starts_at: d.allDay ? null : berlinToUtc(d.date!, d.start!),
     p_ends_at: d.allDay ? null : berlinToUtc(d.date!, d.end!),
     p_location: null, p_for_family: d.forFamily
-  });
+  };
+  return d.repeat ? rpc("add_event_series", { ...args, p_repeat: d.repeat, p_until: until }) : rpc("add_event", args);
 }
 export const deleteEvent = (id: string) => rpc("delete_event", { p_event: id });
 export const deleteTask = (id: string) => rpc("delete_task", { p_task: id });
+/** Deletes the series from today on; past and completed occurrences stay. */
+export const deleteEventSeries = (series: string) => rpc("delete_event_series", { p_series: series });
+export const deleteTaskSeries = (series: string) => rpc("delete_task_series", { p_series: series });
 export const setTaskDone = (id: string, done: boolean) => rpc("set_task_done", { p_task: id, p_done: done });
 
-export interface Task { id: string; childId: string; title: string; dueOn: string | null; done: boolean }
+export interface Task { id: string; childId: string; title: string; dueOn: string | null; done: boolean; seriesId: string | null; recurrence: string | null }
 export function useTasks() {
   const [state, setState] = useState<{ loading: boolean; tasks: Task[] }>({ loading: true, tasks: [] });
   const [tick, setTick] = useState(0);
@@ -48,8 +64,8 @@ export function useTasks() {
     void (async () => {
       const sb = getSupabase();
       if (!sb) return;
-      const { data } = await sb.from("tasks").select("id, child_person_id, title, due_on, status").neq("status", "cancelled").order("due_on", { ascending: true, nullsFirst: false }).limit(300);
-      if (alive) setState({ loading: false, tasks: (data ?? []).map(t => ({ id: t.id, childId: t.child_person_id, title: t.title, dueOn: t.due_on, done: t.status === "done" })) });
+      const { data } = await sb.from("tasks").select("id, child_person_id, title, due_on, status, series_id, recurrence").neq("status", "cancelled").order("due_on", { ascending: true, nullsFirst: false }).limit(300);
+      if (alive) setState({ loading: false, tasks: (data ?? []).map(t => ({ id: t.id, childId: t.child_person_id, title: t.title, dueOn: t.due_on, done: t.status === "done", seriesId: t.series_id, recurrence: t.recurrence })) });
     })();
     return () => { alive = false; };
   }, [tick]);

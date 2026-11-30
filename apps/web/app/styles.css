@@ -445,3 +445,13 @@ button, input { font: inherit; color: inherit; }
 .fo-art-enabled.fo-hero.fo-pair__hero::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(0deg, var(--fo-art-scrim) 0%, transparent 70%); pointer-events: none; }
 /* The phone full-bleed rule of art-v3 (negative margins inside the app frame) does not apply on the standalone pairing page. */
 main.fo-pair .fo-art-enabled.fo-hero.fo-pair__hero { margin-inline: 0; inline-size: 100%; box-sizing: border-box; }
+
+/* Wiederholungen (0008): Serienhinweis und Löschauswahl */
+.fo-live-repeat { display: inline-flex; align-items: center; gap: 4px; color: var(--fo-ink-muted); }
+.fo-live-delete { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; padding: 0 0 12px; }
+.fo-live-delete button {
+  min-height: var(--fo-touch); padding: 0 12px; border-radius: 999px; cursor: pointer;
+  border: 1px solid var(--fo-ink-subtle); background: var(--fo-surface-raised); color: var(--fo-ink); font: inherit; font-size: var(--fo-type-small);
+}
+.fo-live-delete button:nth-child(2) { border-color: var(--fo-danger); border-width: 2px; }
+.fo-live-delete button:focus-visible { outline: 3px solid var(--fo-focus); outline-offset: 2px; }

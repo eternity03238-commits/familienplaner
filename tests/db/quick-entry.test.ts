@@ -123,3 +123,46 @@ test("tasks: guardians add and delete, the child only ticks its own task off, si
     assert.deepEqual(actions.sort(), ["task.added", "task.added", "task.deleted", "task.done", "task.reopened"]);
   });
 });
+
+test("series (0008): weekly events keep Berlin wall-clock time across DST; monthly clamps; limits enforced", async () => {
+  await tx(async (q, as, fails) => {
+    const w = await world(q, as);
+    await as(w.p1);
+    // Mondays 16:00 Berlin from 2027-03-15 (CET) across the switch on 2027-03-28 (CEST).
+    const sid = (await q("select public.add_event_series($1, 'Training', false, null, '2027-03-15T15:00:00Z', '2027-03-15T16:30:00Z', null, false, 'weekly', '2027-04-05') s", [w.a]))[0].s;
+    const rows = await q("select to_char(starts_at at time zone 'Europe/Berlin', 'YYYY-MM-DD HH24:MI') l, ends_at - starts_at d from public.calendar_events where series_id = $1 order by starts_at", [sid]);
+    assert.deepEqual(rows.map(r => r.l), ["2027-03-15 16:00", "2027-03-22 16:00", "2027-03-29 16:00", "2027-04-05 16:00"]);
+    const m = (await q("select public.add_event_series($1, 'Monatsende', true, '2027-01-31', null, null, null, true, 'monthly', '2027-04-30') s", [w.me1]))[0].s;
+    assert.deepEqual((await q("select event_date::text d from public.calendar_events where series_id = $1 order by event_date", [m])).map(r => r.d),
+      ["2027-01-31", "2027-02-28", "2027-03-31", "2027-04-30"], "month ends clamp instead of skipping");
+    await as(w.p2);
+    assert.equal((await q("select 1 from public.calendar_events where series_id = $1", [m])).length, 4, "family series visible to the partner");
+    await as(w.p1);
+    assert.equal(await fails("select public.add_event_series($1, 'x', true, '2027-01-01', null, null, null, false, 'yearly', '2027-02-01')", [w.me1]), "22023");
+    assert.equal(await fails("select public.add_event_series($1, 'x', true, '2027-01-01', null, null, null, false, 'daily', '2028-06-01')", [w.me1]), "22023", "max 12 months");
+    const daily = (await q("select public.add_event_series($1, 'Täglich', true, '2027-01-01', null, null, null, false, 'daily', '2027-12-31') s", [w.me1]))[0].s;
+    assert.equal((await q("select count(*)::int n from public.calendar_events where series_id = $1", [daily]))[0].n, 120, "capped at 120");
+    await as(w.stranger);
+    assert.equal(await fails("select public.add_event_series($1, 'x', true, '2027-01-01', null, null, null, false, 'weekly', '2027-02-01')", [w.a]), "42501");
+    assert.equal(await fails("select public.delete_event_series($1)", [sid]), "42501");
+    await as(w.dev);
+    assert.equal(await fails("select public.add_event_series($1, 'x', true, '2027-01-01', null, null, null, false, 'weekly', '2027-02-01')", [w.a]), "42501");
+  });
+});
+
+test("task series: guardians only, deleting removes open future occurrences and keeps done ones", async () => {
+  await tx(async (q, as, fails) => {
+    const w = await world(q, as);
+    await as(w.p1);
+    const sid = (await q("select public.add_task_series($1, 'Vokabeln', current_date, 'weekly', current_date + 27) s", [w.a]))[0].s;
+    await as(w.dev);
+    const mine = await q("select id, due_on from public.tasks where series_id = $1 order by due_on", [sid]);
+    assert.equal(mine.length, 4, "child sees its 4 weekly tasks");
+    await q("select public.set_task_done($1, true)", [mine[0].id]);
+    assert.equal(await fails("select public.delete_task_series($1)", [sid]), "42501", "child cannot delete a series");
+    await as(w.p2);
+    assert.equal((await q("select public.delete_task_series($1) n", [sid]))[0].n, 3);
+    await as(w.p1);
+    assert.deepEqual((await q("select status from public.tasks where series_id = $1", [sid])).map(r => r.status), ["done"], "done tasks remain as a record");
+  });
+});
