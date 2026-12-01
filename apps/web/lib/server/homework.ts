@@ -1,0 +1,37 @@
+import "server-only";
+/**
+ * Calls the vision model for ADR-0009 (photo → homework proposals). Sends only the photo and today's date.
+ * Never logs the image, the model text or any token; only status codes.
+ */
+import { prompt, TOOL } from "@familyos/ai/homework";
+import type { AnthropicEnv } from "./env.ts";
+
+export class ModelError extends Error { constructor(public readonly code: "timeout" | "upstream" | "no_tool") { super(code); } }
+
+export async function readHomework(env: AnthropicEnv, dataUrl: string, today: string, weekday: string): Promise<unknown> {
+  const [, mediaType, data] = /^data:(image\/(?:jpeg|png|webp));base64,(.+)$/.exec(dataUrl)!;
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 25_000);
+  try {
+    const res = await fetch("https://api.anthropic.com/v1/messages", {
+      method: "POST", signal: ctrl.signal,
+      headers: { "content-type": "application/json", "x-api-key": env.apiKey, "anthropic-version": "2023-06-01" },
+      body: JSON.stringify({
+        model: env.model, max_tokens: 1500,
+        tools: [TOOL], tool_choice: { type: "tool", name: TOOL.name },
+        messages: [{ role: "user", content: [
+          { type: "image", source: { type: "base64", media_type: mediaType, data } },
+          { type: "text", text: prompt(today, weekday) }
+        ] }]
+      })
+    });
+    if (!res.ok) { console.error("[familyos] model call failed", { status: res.status }); throw new ModelError("upstream"); }
+    const body = await res.json() as { content?: { type: string; input?: unknown }[] };
+    const tool = body.content?.find(c => c.type === "tool_use");
+    if (!tool) throw new ModelError("no_tool");
+    return tool.input;
+  } catch (e) {
+    if (e instanceof ModelError) throw e;
+    throw new ModelError((e as Error).name === "AbortError" ? "timeout" : "upstream");
+  } finally { clearTimeout(timer); }
+}

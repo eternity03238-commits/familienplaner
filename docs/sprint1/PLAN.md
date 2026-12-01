@@ -103,3 +103,10 @@ Siehe `SETUP_KONTEN.md`: zwei Konten anlegen (erledigt), Supabase einstellen (ca
 - **Kinder tragen selbst ein:** `add_task_by_child` — für sich (z. B. Hausaufgaben) oder als Bitte an einen Elternteil, mit Datum (Heute/Morgen/Übermorgen/Tag wählen/egal). Herkunft `provenance = 'child'` + `created_by_person_id`; Eltern sehen „selbst eingetragen“ bzw. „Bitte von … an dich“ (oben auf der Startseite). Regel 11 bleibt: Kinder ändern keine bestehenden Aufgaben/Fristen, löschen nur eigene Einträge; max. 40 neue pro Tag.
 - Tests: DB 64/64, Unit 123/123, Typecheck, Lint, Build grün; 0010 down/up lokal geprüft. Screenshots 375 px: `kalender-wer-sieht-was`, `kind-aufgabe-eintragen`, `eltern-aufgaben-herkunft`, `profil-partner-einladen`.
 - Offen: 0010 einspielen (Freigabe). Bis dahin: App läuft wie bisher, „Eltern“-Stufe und Kinder-Eintragen melden „wird gerade eingerichtet“.
+
+### 01.12. abends — 0010 eingespielt; Bearbeiten, Sichtbarkeit für eigene Termine, Foto → Aufgaben (0011, ADR-0009)
+- 0010 im gehosteten Projekt (29 Tabellen, 0 ohne RLS, 0 anon-Funktionen).
+- 0011: `update_event` (Titel, Tag, Zeit, Ort, Wer sieht es), `set_event_audience` (auch ganze Serie), `update_task` (nur Eltern; Kinder ändern keine Fristen), `use_ai_photo_quota`.
+- Bearbeiten-Stift an eigenen Terminen und an Aufgaben der Kinder; Vorschau „Mich (Eltern sehen es)“.
+- Foto vom Hausaufgabenheft → geprüfte Vorschläge → ein Tipp trägt ein (ADR-0009). Braucht `ANTHROPIC_API_KEY` in Vercel (SETUP_KONTEN §9).
+- Tests: DB 66/66, Unit 126/126, Typecheck, Lint, Build, Bundle-Check grün; 0011 down/up lokal. Screenshots `termin-bearbeiten`, `foto-hausaufgaben-vorschlaege` (375 px; Datumsformat im Testbrowser US).

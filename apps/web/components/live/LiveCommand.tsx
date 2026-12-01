@@ -8,6 +8,7 @@ import { usePathname } from "next/navigation";
 import { CalendarDays, Check, Copy, Share2, CalendarPlus, LogOut, MapPin, Plug, RefreshCw, Repeat2, Smartphone, Trash2, Unplug, UserPlus, Users, X } from "lucide-react";
 import { QuickAdd } from "./QuickAdd.tsx";
 import { DeviceTickets } from "./DeviceTickets.tsx";
+import { EditEventButton, EditTaskButton } from "./EditEntry.tsx";
 import { announceChange, deleteEvent, deleteEventSeries, deleteTask, deleteTaskSeries, setTaskDone, useTasks, type Task } from "../../lib/live/entries.ts";
 import { REPEAT_LABEL, type Repeat } from "../../lib/quick/parse.ts";
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
@@ -165,7 +166,9 @@ function DeleteButton({ title, series, one, all }: { title: string; series: bool
 }
 
 function EventList({ events, family }: { events: CalEvent[]; family: LiveFamily }) {
-  const name = (e: CalEvent) => e.visibility === "family" ? "Familie" : family.members.find(m => m.personId === e.ownerId && !m.isMe)?.name;
+  const meId = family.members.find(m => m.isMe)?.personId;
+  const name = (e: CalEvent) => e.visibility === "family" ? "Familie" : e.visibility === "adults" ? "Eltern" : family.members.find(m => m.personId === e.ownerId && !m.isMe)?.name;
+  const editable = (e: CalEvent) => e.source === "manual" && (e.ownerId === meId || family.members.some(m => m.personId === e.ownerId && m.role === "child"));
   return (
     <ul className="fo-live-events">
       {events.map(e => (
@@ -177,10 +180,13 @@ function EventList({ events, family }: { events: CalEvent[]; family: LiveFamily 
             {e.recurrence && <small className="fo-live-repeat"><Repeat2 size={12} aria-hidden="true" /> {REPEAT_LABEL[e.recurrence as Repeat]}</small>}
             {e.location && <small><MapPin size={12} aria-hidden="true" /> {e.location}</small>}
           </span>
-          {e.source === "manual" && (
-            <DeleteButton title={e.title} series={!!e.seriesId}
-              one={() => deleteEvent(e.id)} all={() => deleteEventSeries(e.seriesId!)} />
-          )}
+          {editable(e) ? (
+            <span className="fo-live-actions">
+              <EditEventButton event={e} mine={e.ownerId === meId} />
+              <DeleteButton title={e.title} series={!!e.seriesId}
+                one={() => deleteEvent(e.id)} all={() => deleteEventSeries(e.seriesId!)} />
+            </span>
+          ) : <span />}
         </li>
       ))}
     </ul>
@@ -208,8 +214,11 @@ function TaskList({ tasks, family }: { tasks: Task[]; family: LiveFamily }) {
             <input type="checkbox" checked={t.done} onChange={e => void setTaskDone(t.id, e.target.checked).then(announceChange)} />
             <span><strong>{t.title}</strong><small>{taskWho(t, family)} · {t.done ? "erledigt" : dueText(t, today)}{t.recurrence ? ` · ${REPEAT_LABEL[t.recurrence as Repeat].toLowerCase()}` : ""}</small></span>
           </label>
-          <DeleteButton title={t.title} series={!!t.seriesId}
-            one={() => deleteTask(t.id)} all={() => deleteTaskSeries(t.seriesId!)} />
+          <span className="fo-live-actions">
+            {family.members.some(m => m.personId === t.childId && m.role === "child") && <EditTaskButton task={t} />}
+            <DeleteButton title={t.title} series={!!t.seriesId}
+              one={() => deleteTask(t.id)} all={() => deleteTaskSeries(t.seriesId!)} />
+          </span>
         </li>
       ))}
     </ul>

@@ -20,6 +20,8 @@ export interface Draft {
   start: string | null;     // HH:MM
   end: string | null;       // HH:MM
   allDay: boolean;
+  /** Own event that only the grown-ups of the family see (set in the preview, not parsed). */
+  adultsOnly?: boolean;
   /** Repetition, if the sentence asks for one ("jeden Montag", "alle zwei Wochen", "monatlich"). */
   repeat: Repeat | null;
   /** Last day of the series (YYYY-MM-DD); null = the app proposes three months. */

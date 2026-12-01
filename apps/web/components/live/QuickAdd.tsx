@@ -67,7 +67,7 @@ export function QuickAdd({ family }: { family: LiveFamily }) {
     const when = draft.date ? `${fmtDay(draft.date)}${!draft.allDay && draft.start ? `, ${draft.start}–${draft.end} Uhr` : ""}` : "ohne Datum";
     const id = res.id, kind = draft.kind, series = !!draft.repeat;
     const repeatText = draft.repeat ? `, ${REPEAT_LABEL[draft.repeat].toLowerCase()} bis ${fmtDay(untilDay!)}` : "";
-    setToast({ text: `${kind === "task" ? "Aufgabe" : "Termin"} für ${who(draft.personId, draft.forFamily)}: ${draft.title} (${when}${repeatText})`,
+    setToast({ text: `${kind === "task" ? "Aufgabe" : "Termin"} für ${draft.adultsOnly ? "Eltern" : who(draft.personId, draft.forFamily)}: ${draft.title} (${when}${repeatText})`,
       undo: () => {
         const run = series ? (kind === "task" ? deleteTaskSeries : deleteEventSeries) : (kind === "task" ? deleteTask : deleteEvent);
         void run(id).then(() => { announceChange(); setToast(null); });
@@ -95,9 +95,12 @@ export function QuickAdd({ family }: { family: LiveFamily }) {
               <legend>So wird es eingetragen</legend>
               <div className="fo-quick__row">
                 <label htmlFor="quick-who">Für</label>
-                <select id="quick-who" value={draft.forFamily ? "family" : draft.personId}
-                  onChange={e => set(e.target.value === "family" ? { personId: me.personId, forFamily: true } : { personId: e.target.value, forFamily: false })}>
+                <select id="quick-who" value={draft.forFamily ? "family" : draft.adultsOnly && draft.personId === me.personId ? "adults" : draft.personId}
+                  onChange={e => set(e.target.value === "family" ? { personId: me.personId, forFamily: true, adultsOnly: false }
+                    : e.target.value === "adults" ? { personId: me.personId, forFamily: false, adultsOnly: true, kind: "event" }
+                    : { personId: e.target.value, forFamily: false, adultsOnly: false })}>
                   <option value={me.personId}>Mich (nur ich sehe es)</option>
+                  <option value="adults">Mich (Eltern sehen es)</option>
                   <option value="family">Die ganze Familie</option>
                   {children.map(c => <option key={c.personId} value={c.personId}>{c.name}</option>)}
                 </select>

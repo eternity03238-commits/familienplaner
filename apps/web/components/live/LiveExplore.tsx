@@ -5,8 +5,9 @@
  */
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { CheckCircle2, Circle, Lock, MapPin, Plus, Send, Sparkles, Trash2, X } from "lucide-react";
-import { useCallback, useId, useState, useSyncExternalStore, type FormEvent } from "react";
+import { Camera, CheckCircle2, Circle, Loader2, Lock, MapPin, Plus, Send, Sparkles, Trash2, X } from "lucide-react";
+import { useCallback, useId, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
+import { readHomeworkPhoto, type Proposal } from "../../lib/live/homework-client.ts";
 import { SceneHero } from "../art/SceneHero.tsx";
 import { EmptyState, Skeleton } from "../EmptyState.tsx";
 import { SectionHeading } from "../ui.tsx";
@@ -204,6 +205,70 @@ function Requests({ tasks, family }: { tasks: Task[]; family: LiveFamily }) {
   );
 }
 
+/** The wow moment: photograph the homework diary, check the proposals, one tap saves them. */
+function PhotoTasks({ me, onDone }: { me: string; onDone: (text: string) => void }) {
+  const file = useRef<HTMLInputElement>(null);
+  const uid = useId();
+  const [state, setState] = useState<{ kind: "idle" } | { kind: "reading" } | { kind: "review"; items: (Proposal & { keep: boolean })[]; note: string | null } | { kind: "error"; text: string }>({ kind: "idle" });
+  const [saving, setSaving] = useState(false);
+  const pick = async (f: File | undefined) => {
+    if (!f) return;
+    setState({ kind: "reading" });
+    const r = await readHomeworkPhoto(f);
+    if (file.current) file.current.value = "";
+    if (!r.ok) { setState({ kind: "error", text: r.message }); return; }
+    setState({ kind: "review", items: r.proposals.map(p => ({ ...p, keep: true })), note: r.note });
+  };
+  const save = async () => {
+    if (state.kind !== "review" || saving) return;
+    const chosen = state.items.filter(i => i.keep && i.title.trim());
+    setSaving(true);
+    let ok = 0, failed: string | null = null;
+    for (const i of chosen) { const r = await addTaskByChild(me, i.title.trim(), i.dueOn); if (r.ok) ok++; else failed ??= r.message; }
+    setSaving(false); announceChange();
+    if (failed) { setState({ kind: "error", text: `${ok} eingetragen. ${failed}` }); return; }
+    setState({ kind: "idle" });
+    onDone(ok === 1 ? "1 Mission eingetragen! 📸" : `${ok} Missionen eingetragen! 📸`);
+  };
+  const edit = (k: number, patch: Partial<Proposal & { keep: boolean }>) =>
+    setState(s => s.kind === "review" ? { ...s, items: s.items.map((it, i) => i === k ? { ...it, ...patch } : it) } : s);
+  return (
+    <>
+      <input ref={file} id={`${uid}-f`} type="file" accept="image/*" capture="environment" className="fo-sr-only" tabIndex={-1} aria-hidden="true"
+        onChange={e => void pick(e.target.files?.[0])} />
+      <button type="button" className="fo-kid-photo" disabled={state.kind === "reading"} aria-busy={state.kind === "reading"} onClick={() => file.current?.click()}>
+        {state.kind === "reading" ? <Loader2 className="fo-spin" size={22} aria-hidden="true" /> : <Camera size={22} aria-hidden="true" />}
+        <span><strong>{state.kind === "reading" ? "Ich lese dein Heft …" : "Hausaufgabenheft fotografieren"}</strong><small>Ich trage die Aufgaben für dich ein</small></span>
+      </button>
+      {state.kind === "error" && <p className="fo-status fo-status--warning" role="alert">{state.text}</p>}
+      {state.kind === "review" && (
+        <div className="fo-kid-review" role="region" aria-label="Gefundene Aufgaben">
+          <h3>{state.items.length ? `Ich habe ${state.items.length === 1 ? "1 Aufgabe" : `${state.items.length} Aufgaben`} gefunden` : "Nichts gefunden"}</h3>
+          {state.note && <p className="fo-live-small">{state.note}</p>}
+          <ul>
+            {state.items.map((it, k) => (
+              <li key={k} data-keep={it.keep}>
+                <input type="checkbox" checked={it.keep} aria-label={`„${it.title}“ übernehmen`} onChange={e => edit(k, { keep: e.target.checked })} />
+                <span>
+                  <input value={it.title} maxLength={200} aria-label="Aufgabe" onChange={e => edit(k, { title: e.target.value })} />
+                  <input type="date" value={it.dueOn ?? ""} aria-label="Bis wann" min={today()} onChange={e => edit(k, { dueOn: e.target.value || null })} />
+                </span>
+              </li>
+            ))}
+          </ul>
+          <p className="fo-live-small">Prüf kurz, ob alles stimmt. Du kannst Text und Datum ändern.</p>
+          <div className="fo-kid-review__actions">
+            <button type="button" className="fo-button fo-button--secondary" onClick={() => setState({ kind: "idle" })}>Abbrechen</button>
+            {state.items.some(i => i.keep) && <button type="button" className="fo-button fo-button--primary" disabled={saving} aria-busy={saving} onClick={() => void save()}>
+              {state.items.filter(i => i.keep).length === 1 ? "1 Aufgabe eintragen" : `${state.items.filter(i => i.keep).length} Aufgaben eintragen`}
+            </button>}
+          </div>
+        </div>
+      )}
+    </>
+  );
+}
+
 const WHEN = [{ id: "today", label: "Heute", days: 0 }, { id: "tomorrow", label: "Morgen", days: 1 }, { id: "after", label: "Übermorgen", days: 2 }] as const;
 
 /** The child enters a task itself: what, for whom (me or a parent), until when. Three taps and done. */
@@ -236,7 +301,10 @@ function KidAdd({ family }: { family: LiveFamily }) {
   if (!open) {
     return (
       <>
-        <button type="button" className="fo-kid-addbtn" onClick={() => { setOpen(true); setMsg(null); }}><Plus size={20} aria-hidden="true" />Aufgabe eintragen</button>
+        <div className="fo-kid-addrow">
+          <PhotoTasks me={me.personId} onDone={text => setMsg({ ok: true, text })} />
+          <button type="button" className="fo-kid-addbtn" onClick={() => { setOpen(true); setMsg(null); }}><Plus size={20} aria-hidden="true" />Selbst eintippen</button>
+        </div>
         {msg && <p className={`fo-status ${msg.ok ? "fo-status--success" : "fo-status--warning"}`} role="status">{msg.text}</p>}
       </>
     );

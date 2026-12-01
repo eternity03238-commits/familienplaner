@@ -31,7 +31,7 @@ async function rpc(name: string, args: Record<string, unknown>): Promise<Result>
   } catch (e) { return { ok: false, message: explain(e) }; }
 }
 
-export function saveDraft(d: Draft): Promise<Result> {
+export async function saveDraft(d: Draft): Promise<Result> {
   const until = d.repeat && d.date ? (d.until ?? defaultUntil(d.date)) : null;
   if (d.kind === "task") {
     if (d.repeat && d.date) return rpc("add_task_series", { p_child: d.personId, p_title: d.title, p_first_due: d.date, p_repeat: d.repeat, p_until: until });
@@ -44,8 +44,33 @@ export function saveDraft(d: Draft): Promise<Result> {
     p_ends_at: d.allDay ? null : berlinToUtc(d.date!, d.end!),
     p_location: null, p_for_family: d.forFamily
   };
-  return d.repeat ? rpc("add_event_series", { ...args, p_repeat: d.repeat, p_until: until }) : rpc("add_event", args);
+  const res = await (d.repeat ? rpc("add_event_series", { ...args, p_repeat: d.repeat, p_until: until }) : rpc("add_event", args));
+  if (!res.ok || !d.adultsOnly) return res;
+  // "Eltern sehen es": widen from private to the grown-ups (whole series at once).
+  const first = d.repeat ? await firstOfSeries(res.id) : res.id;
+  if (first) { const r = await rpc("set_event_audience", { p_event: first, p_audience: "adults", p_whole_series: !!d.repeat }); if (!r.ok) return r; }
+  return res;
 }
+
+async function firstOfSeries(series: string): Promise<string | null> {
+  const sb = getSupabase();
+  const { data } = (await sb?.from("calendar_events").select("id").eq("series_id", series).limit(1)) ?? { data: null };
+  return data?.[0]?.id ?? null;
+}
+
+export type Audience = "private" | "adults" | "family";
+export interface EventEdit { title: string; allDay: boolean; date: string; start: string | null; end: string | null; location: string; audience: Audience }
+/** Saves changes to one manual event (Berlin wall-clock → UTC). */
+export function updateEvent(id: string, e: EventEdit): Promise<Result> {
+  return rpc("update_event", {
+    p_event: id, p_title: e.title, p_all_day: e.allDay, p_date: e.allDay ? e.date : null,
+    p_starts_at: e.allDay ? null : berlinToUtc(e.date, e.start!), p_ends_at: e.allDay ? null : berlinToUtc(e.date, e.end!),
+    p_location: e.location, p_audience: e.audience
+  });
+}
+export const setEventAudience = (id: string, audience: Audience, wholeSeries: boolean) =>
+  rpc("set_event_audience", { p_event: id, p_audience: audience, p_whole_series: wholeSeries });
+export const updateTask = (id: string, title: string, dueOn: string | null) => rpc("update_task", { p_task: id, p_title: title, p_due_on: dueOn });
 export const deleteEvent = (id: string) => rpc("delete_event", { p_event: id });
 export const deleteTask = (id: string) => rpc("delete_task", { p_task: id });
 /** Deletes the series from today on; past and completed occurrences stay. */

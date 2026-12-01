@@ -248,3 +248,39 @@ test("child tasks (0010): a child adds its own homework and asks a parent; it ca
     assert.equal(await fails("select public.add_task_by_child($1, 'x')", [w.a]), "42501");
   });
 });
+
+test("edit (0011): owner edits time and audience; series audience; guardians edit tasks; children and strangers cannot", async () => {
+  await tx(async (q, as, fails) => {
+    const w = await world(q, as);
+    await as(w.p1);
+    const ev = (await q("select public.add_event($1, 'Friseur', false, null, $2, $3) e", [w.me1, T1, T2]))[0].e;
+    await q("select public.update_event($1, 'Friseur Anna', true, '2027-01-05', null, null, 'Salon', 'adults')", [ev]);
+    const row = (await q("select title, all_day, event_date::text d, location, visibility from public.calendar_events where id = $1", [ev]))[0];
+    assert.deepEqual([row.title, row.all_day, row.d, row.location, row.visibility], ["Friseur Anna", true, "2027-01-05", "Salon", "adults"]);
+    assert.equal(await fails("select public.update_event($1, 'x', true, '2027-01-05', null, null, null, 'world')", [ev]), "22023");
+    await as(w.p2); assert.equal((await q("select 1 from public.calendar_events where id = $1", [ev])).length, 1, "partner sees 'adults'");
+    assert.equal(await fails("select public.update_event($1, 'x', true, '2027-01-05', null, null, null, 'family')", [ev]), "42501", "partner cannot edit my event");
+    await as(w.dev); assert.equal((await q("select 1 from public.calendar_events where id = $1", [ev])).length, 0, "child does not see it");
+    assert.equal(await fails("select public.set_event_audience($1, 'family')", [ev]), "42501");
+    await as(w.p1);
+    const sid = (await q("select public.add_event_series($1, 'Yoga', true, '2027-01-04', null, null, null, false, 'weekly', '2027-01-25') s", [w.me1]))[0].s;
+    const first = (await q("select id from public.calendar_events where series_id = $1 order by event_date limit 1", [sid]))[0].id;
+    assert.equal((await q("select public.set_event_audience($1, 'adults', true) n", [first]))[0].n, 4);
+    const t = (await q("select public.add_task($1, 'Lesen', current_date + 1) t", [w.a]))[0].t;
+    await as(w.p2); await q("select public.update_task($1, 'Lesen S. 10-12', current_date + 3)", [t]);
+    await as(w.dev);
+    assert.equal(await fails("select public.update_task($1, 'x', current_date + 30)", [t]), "42501", "children never move deadlines");
+    await as(w.stranger); assert.equal(await fails("select public.update_task($1, 'x', null)", [t]), "42501");
+  });
+});
+
+test("ai photo quota (0011): 20 model calls per person and day, counted in the audit log", async () => {
+  await tx(async (q, as, fails) => {
+    const w = await world(q, as);
+    await as(w.dev);
+    for (let i = 0; i < 20; i++) await q("select public.use_ai_photo_quota()");
+    assert.equal(await fails("select public.use_ai_photo_quota()"), "54000");
+    await as(w.p1);
+    assert.equal((await q("select public.use_ai_photo_quota() n"))[0].n, 19, "quota is per person");
+  });
+});

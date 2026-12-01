@@ -57,3 +57,9 @@ Settings → Build and Deployment:
 1. Supabase → Authentication → Sign In / Providers → **Google**: aktivieren, dieselbe Client-ID und denselben Clientschlüssel wie in Vercel eintragen → Save. Die dort angezeigte **Callback URL** kopieren (`https://<ref>.supabase.co/auth/v1/callback`).
 2. Google Cloud → Clients → `FamilyOS Vercel` → bei „Autorisierte Weiterleitungs-URIs“ zusätzlich diese Callback URL eintragen → Speichern.
 3. Supabase → Authentication → URL Configuration: **Site URL** = feste Vercel-Adresse. **Redirect URLs** → „Add URL“: `https://<feste Vercel-Adresse>/**`.
+
+## 9. Foto-Erkennung (Hausaufgabenheft) einschalten
+1. Auf https://console.anthropic.com anmelden → **API Keys** → **Create Key** (Name z. B. „FamilyOS“). Unter **Billing** ein kleines Guthaben/Limit setzen.
+2. Den Schlüssel **nicht** in den Chat kopieren. In Vercel → Projekt **familienplaner** → **Settings → Environment Variables**: Name `ANTHROPIC_API_KEY`, Wert = Schlüssel, Umgebungen **Preview** und **Production**, als „Sensitive“ speichern.
+3. **Deployments** → letzte Vorschau → **Redeploy**.
+4. Test: Kindergerät → „Hausaufgabenheft fotografieren“.
