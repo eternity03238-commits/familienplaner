@@ -110,3 +110,10 @@ Siehe `SETUP_KONTEN.md`: zwei Konten anlegen (erledigt), Supabase einstellen (ca
 - Bearbeiten-Stift an eigenen Terminen und an Aufgaben der Kinder; Vorschau „Mich (Eltern sehen es)“.
 - Foto vom Hausaufgabenheft → geprüfte Vorschläge → ein Tipp trägt ein (ADR-0009). Braucht `ANTHROPIC_API_KEY` in Vercel (SETUP_KONTEN §9).
 - Tests: DB 66/66, Unit 126/126, Typecheck, Lint, Build, Bundle-Check grün; 0011 down/up lokal. Screenshots `termin-bearbeiten`, `foto-hausaufgaben-vorschlaege` (375 px; Datumsformat im Testbrowser US).
+
+### 01.12. abends — Erinnerungen (0012, ADR-0010)
+- Service Worker, Profil-Karte „Erinnerungen“ (mit Home-Bildschirm-Anleitung), Test-Mitteilung, Sofort-Mitteilung bei Bitten von Kindern, Abendübersicht per Vercel Cron (Production).
+- Startseite „/“ leitet im Live-Betrieb direkt zu Eltern-/Kinderansicht bzw. Anmeldung (Home-Bildschirm-App startet dort). PNG-Symbole für den Home-Bildschirm.
+- Kindergerät-Tickets als kurze Codes zum Eintippen (`/verbinden`), da die Home-Bildschirm-App getrennten Speicher hat.
+- Schlüssel-Generator `/einrichten/schluessel` (nur im Browser).
+- Tests: DB 67/67, Unit 128/128, Typecheck, Lint, Build, Bundle-Check grün; 0012 down/up lokal; im Browser erzeugte Schlüssel mit web-push gegengeprüft. Echter Versand an ein iPhone ist hier nicht testbar (kein Gerät, Push-Dienste von hier nicht erreichbar) → Abnahme am iPhone.

@@ -8,6 +8,8 @@ import { usePathname } from "next/navigation";
 import { Camera, CheckCircle2, Circle, Loader2, Lock, MapPin, Plus, Send, Sparkles, Trash2, X } from "lucide-react";
 import { useCallback, useId, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
 import { readHomeworkPhoto, type Proposal } from "../../lib/live/homework-client.ts";
+import { notifyRequest } from "../../lib/live/push-client.ts";
+import { PushSettings } from "./PushSettings.tsx";
 import { SceneHero } from "../art/SceneHero.tsx";
 import { EmptyState, Skeleton } from "../EmptyState.tsx";
 import { SectionHeading } from "../ui.tsx";
@@ -293,6 +295,7 @@ function KidAdd({ family }: { family: LiveFamily }) {
     void addTaskByChild(forId, title.trim(), day).then(r => {
       setBusy(false);
       if (!r.ok) { setMsg({ ok: false, text: r.message }); return; }
+      if (forId !== me.personId) void notifyRequest(r.id);
       const who = forId === me.personId ? "Steht jetzt bei deinen Missionen." : `${family.members.find(m => m.personId === forId)?.name} sieht deine Bitte.`;
       setMsg({ ok: true, text: `Eingetragen! ${who}` });
       setTitle(""); setTouched(false); setOpen(false); announceChange();
@@ -346,6 +349,7 @@ function ChildProfile({ family }: { family: LiveFamily }) {
   return (
     <div className="fo-live">
       <header className="fo-viewhead"><h1>{me.name}</h1><p>{family.familyName}</p></header>
+      <PushSettings child />
       <button type="button" className="fo-button fo-button--secondary" onClick={() => { lockNow(); notifyPin(); }}><Lock size={16} aria-hidden="true" />Jetzt sperren</button>
       <p className="fo-live-small">Mama oder Papa sehen in ihrer App, welche Missionen du geschafft hast und was du selbst eingetragen hast.</p>
       <Link className="fo-live-link" href="/explore">Zurück zu meinem Tag</Link>

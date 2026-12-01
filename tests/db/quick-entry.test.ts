@@ -284,3 +284,41 @@ test("ai photo quota (0011): 20 model calls per person and day, counted in the a
     assert.equal((await q("select public.use_ai_photo_quota() n"))[0].n, 19, "quota is per person");
   });
 });
+
+test("push (0012): own devices only; a request notifies its parent once; the evening overview never leaks", async () => {
+  await tx(async (q, as, fails) => {
+    const w = await world(q, as);
+    const dev = (n: number) => [`https://push.example.org/endpoint-${n}-abcdefgh`, "B".repeat(87), "a".repeat(22)];
+    await as(w.p1); await q("select public.save_push_subscription($1, $2, $3)", dev(1));
+    await as(w.p2); await q("select public.save_push_subscription($1, $2, $3)", dev(2));
+    await as(w.dev); await q("select public.save_push_subscription($1, $2, $3)", dev(3));
+    assert.equal((await q("select 1 from public.push_subscriptions")).length, 1, "a person sees only its own devices");
+    assert.equal(await fails("insert into public.push_subscriptions(person_id, endpoint, p256dh, auth) values ($1, $2, $3, $4)", [w.a, ...dev(9)]), "42501");
+    // request → notice once, only by its creator
+    const ask = (await q("select public.add_task_by_child($1, 'Elternbrief', current_date + 1) t", [w.me1]))[0].t;
+    const n = (await q("select * from public.request_notice($1)", [ask]))[0];
+    assert.deepEqual([n.target, n.from_name, n.title], [w.me1, "Alpha", "Elternbrief"]);
+    assert.equal(await fails("select * from public.request_notice($1)", [ask]), "42501", "only once");
+    await as(w.p2); assert.equal(await fails("select * from public.request_notice($1)", [ask]), "42501", "only the child that asked");
+    assert.equal(await fails("select * from public.srv_daily_digest(current_date + 1)"), "42501", "srv_* not for end users");
+    // evening overview for tomorrow
+    await as(w.p1);
+    await q("select public.add_event($1, 'Friseur', true, current_date + 1, null, null)", [w.me1]);
+    const fr = (await q("select id from public.calendar_events where title = 'Friseur'"))[0].id;
+    await q("select public.set_event_audience($1, 'adults')", [fr]);
+    await q("select public.add_event($1, 'Oma', true, current_date + 1, null, null, null, true)", [w.me1]);
+    await q("select public.add_task($1, 'Lesen', current_date + 1)", [w.a]);
+    await as("service");
+    const rows = await q("select person_id, kind, line from public.srv_daily_digest(current_date + 1) order by kind, line");
+    const of = (p: string) => rows.filter(r => r.person_id === p).map(r => `${r.kind}:${r.line}`);
+    const childPerson = (await q("select child_person_id c from public.child_devices limit 1"))[0].c as string;
+    assert.deepEqual(of(childPerson), ["event:Oma", "task:Lesen"], "child: family event and own mission, never the 'adults' event");
+    assert.deepEqual(of(w.me1), ["child_task:Alpha: Lesen", "event:Friseur", "event:Oma", "task:Elternbrief"]);
+    const p2 = (await q("select person_id from public.push_subscriptions where endpoint like '%-2-%'"))[0].person_id as string;
+    assert.deepEqual(of(p2), ["child_task:Alpha: Lesen", "event:Friseur", "event:Oma"], "partner: adults + family, not the request to the other parent");
+    assert.equal((await q("select public.srv_claim_digest(current_date + 1) c"))[0].c, true);
+    assert.equal((await q("select public.srv_claim_digest(current_date + 1) c"))[0].c, false, "evening run only once per day");
+    await q("select public.srv_push_result($1, false, true)", [dev(1)[0]]);
+    assert.equal((await q("select 1 from public.srv_push_targets($1)", [w.me1])).length, 0, "gone devices are removed");
+  });
+});

@@ -245,6 +245,7 @@ export function SetupFlow() {
               <button type="button" className={styles.quiet} aria-expanded={showEmail} aria-controls="email-login" onClick={() => { setFailure(null); setShowEmail(v => !v); }}>
                 {showEmail ? "E-Mail-Anmeldung ausblenden" : "Lieber mit E-Mail und Passwort"}
               </button>
+              {!view.invite && <p className={styles.note}>Gerät eines Kindes? <Link href="/verbinden">Mit Code verbinden</Link></p>}
               {view.invite && !showEmail && <p className={styles.note}>Google meldet „Zugriff blockiert“? Dann wähle „Lieber mit E-Mail und Passwort“ und „Neu hier“.</p>}
               {showEmail && <div id="email-login" className={styles.emailBox}>
               <div className={styles.segment} role="group" aria-label="Konto">

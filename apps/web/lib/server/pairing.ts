@@ -9,7 +9,7 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 
 export const RedeemBody = z.object({
-  code: z.string().regex(/^[A-Za-z0-9_-]{20,80}$/),
+  code: z.string().regex(/^(?:[A-Za-z0-9_-]{20,80}|[2-9A-HJ-NP-Z]{4}-[2-9A-HJ-NP-Z]{4})$/),
   label: z.string().trim().max(40).optional()
 });
 export type RedeemResult =

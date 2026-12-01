@@ -523,3 +523,16 @@ main.fo-pair .fo-art-enabled.fo-hero.fo-pair__hero { margin-inline: 0; inline-si
 .fo-kid-review li span { display: grid; gap: 6px; min-width: 0; }
 .fo-kid-review li span input { min-height: var(--fo-touch); min-width: 0; padding: 0 12px; border-radius: 12px; border: 1px solid var(--fo-ink-subtle); background: var(--fo-surface); color: var(--fo-ink); font: inherit; font-size: 1rem; }
 .fo-kid-review__actions { display: grid; grid-template-columns: 1fr 2fr; gap: 8px; }
+
+/* ADR-0010: Erinnerungen */
+.fo-live-push__row { display: flex; flex-wrap: wrap; gap: 8px; }
+.fo-keys { display: grid; gap: 12px; margin: 16px 0; }
+.fo-keys dt { font-weight: 700; font-family: inherit; }
+.fo-keys dd { margin: 4px 0 0; display: grid; grid-template-columns: 1fr auto; gap: 8px; }
+.fo-keys input { min-height: var(--fo-touch); min-width: 0; padding: 0 12px; border-radius: 12px; border: 1px solid var(--fo-ink-subtle); background: var(--fo-surface-raised); color: var(--fo-ink); font: inherit; }
+.fo-ticket__code { display: grid; gap: 6px; text-align: center; margin: 8px 0 0; color: var(--fo-ink-muted); }
+.fo-ticket__code span { font-size: 1.75rem; font-weight: 800; letter-spacing: 0.12em; color: var(--fo-ink); font-variant-numeric: tabular-nums; }
+.fo-pair__typed { display: grid; gap: 10px; }
+.fo-pair__typed label { font-weight: 700; }
+.fo-pair__typed input { min-height: 56px; padding: 0 16px; border-radius: 14px; border: 2px solid var(--fo-ink-subtle); background: var(--fo-surface); color: var(--fo-ink);
+  font: inherit; font-size: 1.5rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; text-align: center; }

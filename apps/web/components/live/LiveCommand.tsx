@@ -9,6 +9,7 @@ import { CalendarDays, Check, Copy, Share2, CalendarPlus, LogOut, MapPin, Plug, 
 import { QuickAdd } from "./QuickAdd.tsx";
 import { DeviceTickets } from "./DeviceTickets.tsx";
 import { EditEventButton, EditTaskButton } from "./EditEntry.tsx";
+import { PushSettings } from "./PushSettings.tsx";
 import { announceChange, deleteEvent, deleteEventSeries, deleteTask, deleteTaskSeries, setTaskDone, useTasks, type Task } from "../../lib/live/entries.ts";
 import { REPEAT_LABEL, type Repeat } from "../../lib/quick/parse.ts";
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
@@ -418,6 +419,7 @@ function LiveProfile({ family, email, signOut }: { family: LiveFamily; email: st
           ))}
         </ul>
       </section>
+      <PushSettings />
       <PartnerInvite family={family} />
       <DeviceTickets family={family} />
       <Link className="fo-button fo-button--secondary" href="/command/verbindungen"><Plug size={16} aria-hidden="true" />Verbindungen</Link>

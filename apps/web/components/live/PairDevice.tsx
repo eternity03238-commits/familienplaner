@@ -6,7 +6,7 @@
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import { SceneHero } from "../art/SceneHero.tsx";
-import { deviceLabelGuess, readPairingCode, redeemOnThisDevice } from "../../lib/live/pairing-client.ts";
+import { deviceLabelGuess, normaliseTypedCode, readPairingCode, redeemOnThisDevice } from "../../lib/live/pairing-client.ts";
 import { setPin } from "../../lib/live/pin.ts";
 import { LIVE } from "../../lib/live/session.ts";
 import { PinPad } from "./PinPad.tsx";
@@ -16,7 +16,9 @@ const noSubscribe = () => () => {};
 type Step = "welcome" | "busy" | "pin" | "pin2" | "done";
 
 export function PairDevice() {
-  const code = useSyncExternalStore(noSubscribe, () => CODE, () => null);
+  const fromLink = useSyncExternalStore(noSubscribe, () => CODE, () => null);
+  const [typed, setTyped] = useState("");
+  const code = fromLink ?? normaliseTypedCode(typed);
   const router = useRouter();
   const [step, setStep] = useState<Step>("welcome");
   const [name, setName] = useState("");
@@ -46,7 +48,14 @@ export function PairDevice() {
           {!LIVE ? (
             <><h1 id="pair-title">Verbinden</h1><p>In der Vorschau können keine Geräte verbunden werden.</p></>
           ) : !code && step === "welcome" ? (
-            <><h1 id="pair-title">Kein Ticket gefunden</h1><p>Bitte den QR-Code am Handy von Mama oder Papa noch einmal mit der Kamera scannen.</p></>
+            <form className="fo-pair__typed" onSubmit={e => { e.preventDefault(); }}>
+              <h1 id="pair-title">Code eingeben</h1>
+              <p>Mama oder Papa öffnen in ihrer App Profil → Geräte der Kinder → Gerät verbinden. Dort steht ein Code wie <strong>K7P4-M2QX</strong>.</p>
+              <label htmlFor="pair-code">Code</label>
+              <input id="pair-code" value={typed} autoComplete="one-time-code" autoCapitalize="characters" spellCheck={false} maxLength={11}
+                inputMode="text" placeholder="XXXX-XXXX" onChange={e => setTyped(e.target.value)} />
+              {typed.replace(/[^0-9a-z]/gi, "").length >= 8 && !normaliseTypedCode(typed) && <p className="fo-pin__error" role="alert">Dieser Code passt nicht. Bitte genau abtippen.</p>}
+            </form>
           ) : step === "welcome" || step === "busy" ? (
             <>
               <h1 id="pair-title">Willkommen an Bord!</h1>
@@ -55,6 +64,7 @@ export function PairDevice() {
               <button type="button" className="fo-button fo-button--primary fo-pair__go" onClick={() => void connect()} disabled={step === "busy"} aria-busy={step === "busy"}>
                 {step === "busy" ? "Verbinde …" : "Gerät verbinden"}
               </button>
+              {!fromLink && step === "welcome" && <button type="button" className="fo-button fo-button--quiet" onClick={() => { setTyped(""); setError(null); }}>Anderen Code eingeben</button>}
             </>
           ) : step === "pin" ? (
             <PinPad title={`Hallo ${name}!`} hint="Wähle eine geheime PIN aus 4 Ziffern. Damit öffnest du FamilyOS auf diesem Gerät." error={error} onComplete={onFirst} />

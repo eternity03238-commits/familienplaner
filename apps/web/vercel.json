@@ -4,5 +4,11 @@
     "dub1"
   ],
   "installCommand": "sh \"$(ls apps/web/scripts/vercel-install.sh scripts/vercel-install.sh 2>/dev/null | head -n 1)\"",
-  "buildCommand": "next build"
+  "buildCommand": "next build",
+  "crons": [
+    {
+      "path": "/api/push/daily",
+      "schedule": "30 17 * * *"
+    }
+  ]
 }

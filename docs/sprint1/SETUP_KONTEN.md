@@ -63,3 +63,10 @@ Settings → Build and Deployment:
 2. Den Schlüssel **nicht** in den Chat kopieren. In Vercel → Projekt **familienplaner** → **Settings → Environment Variables**: Name `ANTHROPIC_API_KEY`, Wert = Schlüssel, Umgebungen **Preview** und **Production**, als „Sensitive“ speichern.
 3. **Deployments** → letzte Vorschau → **Redeploy**.
 4. Test: Kindergerät → „Hausaufgabenheft fotografieren“.
+
+## 10. Erinnerungen einschalten
+1. In der App (Vorschau-Adresse) **/einrichten/schluessel** öffnen → **Werte erzeugen**. Die Werte entstehen nur in deinem Browser.
+2. In Vercel → **Settings → Environment Variables** drei Variablen anlegen (Production + Preview, „Sensitive“): `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `CRON_SECRET` — jeweils über „Kopieren“. Nichts davon in den Chat.
+3. **Deployments** → neueste Vorschau → **Redeploy**.
+4. Jedes iPhone: Safari → Teilen → **Zum Home-Bildschirm**. FamilyOS über das neue Symbol öffnen und neu anmelden (Eltern) bzw. am Kindergerät **Mit Code verbinden** (Code steht im Ticket). Dann Profil → **Erinnerungen → Einschalten**.
+5. Die Abendübersicht (18:30 Uhr) läuft erst auf der festen Adresse (Production), sobald die Version in `main` freigegeben ist. Bitten von Kindern und „Test senden“ funktionieren schon in der Vorschau.

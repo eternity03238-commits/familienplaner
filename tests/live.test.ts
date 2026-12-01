@@ -62,3 +62,13 @@ test("pairing links carry the one-time code only in the URL fragment and are par
   assert.equal(readPairingCode("#code=<x>"), null);
   assert.equal(readPairingCode("#code=kurz"), null);
 });
+
+test("typed child-device ticket: forgiving input, strict alphabet", async () => {
+  const { normaliseTypedCode, readPairingCode } = await import("../apps/web/lib/live/pairing-client.ts");
+  assert.equal(normaliseTypedCode("k7p4 m2qx"), "K7P4-M2QX");
+  assert.equal(normaliseTypedCode("K7P4-M2QX"), "K7P4-M2QX");
+  assert.equal(normaliseTypedCode("K7P4-M2Q0"), null, "0/O/1/I never occur in codes");
+  assert.equal(normaliseTypedCode("K7P4"), null);
+  assert.equal(readPairingCode("#code=K7P4-M2QX"), "K7P4-M2QX");
+  assert.equal(readPairingCode("#code=" + "a".repeat(32)), "a".repeat(32), "old long tickets still work");
+});

@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { SceneHero } from "../components/art/SceneHero.tsx";
 import { GITHUB_SCENES_AVAILABLE } from "../lib/art/paths.ts";
+import { LiveHomeRedirect } from "../components/live/LiveHomeRedirect.tsx";
+import { supabaseConfig } from "../lib/supabase/browser.ts";
 
 const status: { title: string; state: string; done: boolean }[] = [
   { title: "Rechte und Datenschutz", state: "Datenbankregeln mit echten Rollen getestet", done: true },
@@ -12,6 +14,8 @@ const status: { title: string; state: string; done: boolean }[] = [
 ];
 
 export default function Home() {
+  // Live build: the installed app opens on "/" — go straight to the family instead of the demo page.
+  if (supabaseConfig()) return <LiveHomeRedirect />;
   return (
     <div className="fo-app fo-home" data-fo-role="child">
       <a className="fo-skip" href="#inhalt">Zum Inhalt springen</a>

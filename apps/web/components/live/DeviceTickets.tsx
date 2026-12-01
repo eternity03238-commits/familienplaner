@@ -135,6 +135,7 @@ export function DeviceTickets({ family }: { family: LiveFamily }) {
                 <li>{ticket.name} wählt eine 4-stellige PIN, fertig.</li>
               </ol>
               <Qr text={link} label={`QR-Code zum Verbinden des Geräts von ${ticket.name}`} />
+              {/^[2-9A-Z]{4}-[2-9A-Z]{4}$/.test(ticket.code) && <p className="fo-ticket__code">Ohne Kamera oder in der Home-Bildschirm-App: <strong>Code verbinden</strong> tippen und eingeben<span aria-label={ticket.code.split("").join(" ")}>{ticket.code}</span></p>}
               <p className="fo-ticket__timer" aria-live="off">Gültig noch {Math.floor(left / 60)}:{String(left % 60).padStart(2, "0")} Min. · nur einmal nutzbar</p>
               <p className="fo-live-small" role="status">Warte auf das Gerät …</p>
               <ActionButton tone="quiet" onClick={() => { void navigator.clipboard?.writeText(link); }}><Copy size={16} aria-hidden="true" />Link kopieren (ohne Kamera)</ActionButton>

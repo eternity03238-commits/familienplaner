@@ -12,8 +12,14 @@ export async function createPairingCode(childId: string): Promise<{ ok: true; co
 
 export const pairingLink = (origin: string, base: string, code: string) => `${origin}${base}/verbinden/#code=${encodeURIComponent(code)}`;
 export function readPairingCode(hash: string): string | null {
-  const m = /(?:^#|&)code=([A-Za-z0-9_-]{20,80})(?:&|$)/.exec(hash);
+  const m = /(?:^#|&)code=([A-Za-z0-9_-]{20,80}|[2-9A-HJ-NP-Z]{4}-[2-9A-HJ-NP-Z]{4})(?:&|$)/.exec(hash);
   return m ? m[1] : null;
+}
+
+/** Typed ticket ("k7p4 m2qx", "K7P4M2QX") → "K7P4-M2QX", or null if it cannot be one. O→0/I→1 never occur in codes. */
+export function normaliseTypedCode(input: string): string | null {
+  const s = input.toUpperCase().replace(/[^0-9A-Z]/g, "");
+  return /^[2-9A-HJ-NP-Z]{8}$/.test(s) ? `${s.slice(0, 4)}-${s.slice(4)}` : null;
 }
 
 export async function redeemOnThisDevice(code: string, label: string): Promise<{ ok: true; childName: string } | { ok: false; message: string }> {
