@@ -5,14 +5,15 @@
  */
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { CalendarDays, CalendarPlus, LogOut, MapPin, Plug, RefreshCw, Repeat2, Smartphone, Trash2, Unplug, UserPlus, Users, X } from "lucide-react";
+import { CalendarDays, Check, Copy, Share2, CalendarPlus, LogOut, MapPin, Plug, RefreshCw, Repeat2, Smartphone, Trash2, Unplug, UserPlus, Users, X } from "lucide-react";
 import { QuickAdd } from "./QuickAdd.tsx";
 import { DeviceTickets } from "./DeviceTickets.tsx";
 import { announceChange, deleteEvent, deleteEventSeries, deleteTask, deleteTaskSeries, setTaskDone, useTasks, type Task } from "../../lib/live/entries.ts";
 import { REPEAT_LABEL, type Repeat } from "../../lib/quick/parse.ts";
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
-import { setCalendarShared, useCalendars, berlinDate, byDay, dayLabel, disconnectGoogle, sinceText, startGoogle, syncGoogle, timeOf, useConnections, useEvents, type CalEvent, type Connection } from "../../lib/live/google-client.ts";
+import { setCalendarAudience, useCalendars, type Audience, berlinDate, byDay, dayLabel, disconnectGoogle, sinceText, startGoogle, syncGoogle, timeOf, useConnections, useEvents, type CalEvent, type Connection } from "../../lib/live/google-client.ts";
 import { CONNECTIONS, STATUS_LABEL } from "../../lib/live/connections.ts";
+import { inviteLink, setupBackend } from "../../lib/setup/backend.ts";
 import type { LiveFamily, LiveState } from "../../lib/live/session.ts";
 import { EmptyState, Skeleton } from "../EmptyState.tsx";
 import { ActionButton, Eyebrow, SectionHeading, StatusChip, SurfaceCard } from "../ui.tsx";
@@ -76,7 +77,7 @@ function LiveHome({ family }: { family: LiveFamily }) {
   const children = kids(family);
   const steps: { done: boolean; title: string; text: string; href: string; Icon: typeof Users }[] = [
     { done: children.length > 0, title: "Kinder eintragen", text: children.length ? children.map(c => c.name).join(", ") : "Noch keine Kinder.", href: "/einrichten", Icon: Users },
-    { done: adults(family).length > 1, title: "Partner einladen", text: adults(family).length > 1 ? "Ihr plant zu zweit." : "Teile einen Einladungslink.", href: "/einrichten", Icon: UserPlus },
+    { done: adults(family).length > 1, title: "Partner einladen", text: adults(family).length > 1 ? "Ihr plant zu zweit." : "Teile einen Einladungslink.", href: "/command/profil#live-invite", Icon: UserPlus },
     { done: connected, title: "Google Kalender verbinden", text: connected ? `Verbunden: ${google.items.map(c => c.account).join(", ")}` : "Dann erscheinen deine Termine hier.", href: "/command/verbindungen", Icon: CalendarDays },
     { done: false, title: "Kindergeräte verbinden", text: "Ticket zeigen, Kind scannt, PIN wählen, fertig.", href: "/command/profil", Icon: Smartphone }
   ];
@@ -188,6 +189,15 @@ function EventList({ events, family }: { events: CalEvent[]; family: LiveFamily 
 
 const dueText = (t: Task, today: string) => !t.dueOn ? "ohne Frist" : t.dueOn < today ? `überfällig (${dayLabel(t.dueOn)})` : t.dueOn === today ? "bis heute" : `bis ${dayLabel(t.dueOn)}`;
 
+/** "Mia" / "Mia, selbst eingetragen" / "Bitte von Mia an dich". */
+function taskWho(t: Task, family: LiveFamily): string {
+  const name = (id: string | null) => family.members.find(m => m.personId === id)?.name ?? "";
+  const forMe = family.members.find(m => m.personId === t.childId)?.isMe;
+  if (t.byChild && forMe) return `Bitte von ${name(t.createdBy)} an dich`;
+  if (t.byChild && t.createdBy === t.childId) return `${name(t.childId)}, selbst eingetragen`;
+  return name(t.childId);
+}
+
 function TaskList({ tasks, family }: { tasks: Task[]; family: LiveFamily }) {
   const today = berlinDate(new Date());
   return (
@@ -196,7 +206,7 @@ function TaskList({ tasks, family }: { tasks: Task[]; family: LiveFamily }) {
         <li key={t.id} data-done={t.done}>
           <label>
             <input type="checkbox" checked={t.done} onChange={e => void setTaskDone(t.id, e.target.checked).then(announceChange)} />
-            <span><strong>{t.title}</strong><small>{family.members.find(m => m.personId === t.childId)?.name} · {t.done ? "erledigt" : dueText(t, today)}{t.recurrence ? ` · ${REPEAT_LABEL[t.recurrence as Repeat].toLowerCase()}` : ""}</small></span>
+            <span><strong>{t.title}</strong><small>{taskWho(t, family)} · {t.done ? "erledigt" : dueText(t, today)}{t.recurrence ? ` · ${REPEAT_LABEL[t.recurrence as Repeat].toLowerCase()}` : ""}</small></span>
           </label>
           <DeleteButton title={t.title} series={!!t.seriesId}
             one={() => deleteTask(t.id)} all={() => deleteTaskSeries(t.seriesId!)} />
@@ -209,11 +219,14 @@ function TaskList({ tasks, family }: { tasks: Task[]; family: LiveFamily }) {
 function OpenTasks({ family }: { family: LiveFamily }) {
   const { loading, tasks } = useTasks();
   const today = berlinDate(new Date());
-  const soon = tasks.filter(t => !t.done && (!t.dueOn || t.dueOn <= addDaysYmd(today, 2))).slice(0, 5);
+  const meId = family.members.find(m => m.isMe)?.personId;
+  // Requests a child sent to me always show; other tasks when due within two days.
+  const soon = tasks.filter(t => !t.done && ((t.byChild && t.childId === meId) || !t.dueOn || t.dueOn <= addDaysYmd(today, 2)))
+    .sort((a, b) => Number(b.byChild && b.childId === meId) - Number(a.byChild && a.childId === meId)).slice(0, 6);
   if (loading || soon.length === 0) return null;
   return (
     <section aria-labelledby="live-tasks">
-      <SectionHeading id="live-tasks" title="Aufgaben der Kinder" action={<Link className="fo-live-link" href="/command/planung">Alle</Link>} />
+      <SectionHeading id="live-tasks" title="Aufgaben" action={<Link className="fo-live-link" href="/command/planung">Alle</Link>} />
       <TaskList tasks={soon} family={family} />
     </section>
   );
@@ -254,30 +267,43 @@ const noSubscribe = () => () => {};
 /** Result of the Google redirect, captured once at page load (the address bar is cleaned right after). */
 const GOOGLE_RESULT = typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("google");
 
-/** Per Google calendar: a switch "Familie sieht das". Default off; the change applies to existing entries at once. */
+const AUDIENCE: { id: Audience; label: string; text: string }[] = [
+  { id: "private", label: "Nur ich", text: "Nur du siehst diese Termine" },
+  { id: "adults", label: "Eltern", text: "Du und die anderen Erwachsenen" },
+  { id: "family", label: "Alle", text: "Die ganze Familie, auch die Kinder" }
+];
+
+/** Per Google calendar: who sees it — only me, the grown-ups, or everyone. Default: only me. Applies at once. */
 function CalendarShares({ connectionId }: { connectionId: string }) {
   const cals = useCalendars(connectionId);
   const [pending, setPending] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   if (cals.loading) return null;
-  if (cals.items.length === 0) return <p className="fo-live-small">Nach dem nächsten Aktualisieren kannst du hier wählen, welche Kalender die Familie sieht.</p>;
-  const toggle = async (id: string, shared: boolean) => {
+  if (cals.items.length === 0) return <p className="fo-live-small">Nach dem nächsten Aktualisieren kannst du hier wählen, wer welchen Kalender sieht.</p>;
+  const choose = async (id: string, audience: Audience) => {
     setPending(id); setError(null);
-    const m = await setCalendarShared(connectionId, id, shared);
+    const m = await setCalendarAudience(connectionId, id, audience);
     setPending(null); if (m) setError(m); cals.reload();
   };
   return (
-    <fieldset className="fo-live-shares">
-      <legend>Wer sieht welchen Kalender?</legend>
+    <div className="fo-live-shares">
+      <h3>Wer sieht welchen Kalender?</h3>
       {cals.items.map(cal => (
-        <label key={cal.id} className="fo-live-share">
-          <span><strong>{cal.name}</strong><small>{cal.shared ? "Die ganze Familie sieht diese Termine" : "Nur du siehst diese Termine"}</small></span>
-          <input type="checkbox" role="switch" checked={cal.shared} disabled={pending === cal.id} aria-busy={pending === cal.id}
-            onChange={e => void toggle(cal.id, e.target.checked)} />
-        </label>
+        <fieldset key={cal.id} className="fo-live-share" disabled={pending === cal.id} aria-busy={pending === cal.id}>
+          <legend><strong>{cal.name}</strong></legend>
+          <div className="fo-live-segment">
+            {AUDIENCE.map(a => (
+              <label key={a.id}>
+                <input type="radio" name={`aud-${cal.id}`} value={a.id} checked={cal.audience === a.id} onChange={() => void choose(cal.id, a.id)} />
+                <span>{a.label}</span>
+              </label>
+            ))}
+          </div>
+          <small>{AUDIENCE.find(a => a.id === cal.audience)?.text}</small>
+        </fieldset>
       ))}
       {error && <p className="fo-status fo-status--warning" role="alert">{error}</p>}
-    </fieldset>
+    </div>
   );
 }
 
@@ -336,6 +362,41 @@ function LivePlanning({ family }: { family: LiveFamily }) {
   );
 }
 
+/** Invite the other parent from the profile (not only during setup). Link: 7 days, single use. */
+function PartnerInvite({ family }: { family: LiveFamily }) {
+  const [link, setLink] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
+  const adults = family.members.filter(m => m.role !== "child").length;
+  const create = async () => {
+    setBusy(true); setError(null); setCopied(false);
+    try {
+      const token = await setupBackend().createInvite(family.familyId);
+      const url = inviteLink(window.location.origin, process.env.NEXT_PUBLIC_ASSET_BASE ?? "", token);
+      setLink(url);
+      if (typeof navigator.share === "function") {
+        try { await navigator.share({ title: "Einladung zu FamilyOS", text: `Komm in unseren Familienplaner ${family.familyName}`, url }); } catch { /* closed: link stays visible */ }
+      }
+    } catch { setError("Die Einladung konnte nicht erstellt werden. Bitte noch einmal versuchen."); }
+    finally { setBusy(false); }
+  };
+  const copy = async () => { if (!link) return; try { await navigator.clipboard.writeText(link); setCopied(true); } catch { /* user can select the field */ } };
+  return (
+    <section aria-labelledby="live-invite">
+      <SectionHeading id="live-invite" title={adults > 1 ? "Weitere Person einladen" : "Partner einladen"} />
+      <p className="fo-live-small">Schick den Link per Nachricht. Wer ihn öffnet, meldet sich an und ist sofort in eurer Familie. Der Link gilt 7 Tage und nur einmal.</p>
+      <ActionButton onClick={() => void create()} disabled={busy}><Share2 size={16} aria-hidden="true" />{link ? "Neuen Link erstellen" : "Einladung teilen"}</ActionButton>
+      {link && <div className="fo-live-invite">
+        <label htmlFor="partner-link">Einladungslink</label>
+        <input id="partner-link" readOnly value={link} onFocus={e => e.currentTarget.select()} />
+        <button type="button" className="fo-button fo-button--secondary" onClick={() => void copy()}>{copied ? <><Check size={16} aria-hidden="true" />Kopiert</> : <><Copy size={16} aria-hidden="true" />Kopieren</>}</button>
+      </div>}
+      {error && <p className="fo-status fo-status--warning" role="alert">{error}</p>}
+    </section>
+  );
+}
+
 function LiveProfile({ family, email, signOut }: { family: LiveFamily; email: string; signOut: () => Promise<void> }) {
   return (
     <div className="fo-live">
@@ -348,6 +409,7 @@ function LiveProfile({ family, email, signOut }: { family: LiveFamily; email: st
           ))}
         </ul>
       </section>
+      <PartnerInvite family={family} />
       <DeviceTickets family={family} />
       <Link className="fo-button fo-button--secondary" href="/command/verbindungen"><Plug size={16} aria-hidden="true" />Verbindungen</Link>
       <ActionButton tone="quiet" onClick={() => void signOut()}><LogOut size={16} aria-hidden="true" />Abmelden</ActionButton>

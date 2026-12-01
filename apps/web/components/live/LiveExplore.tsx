@@ -5,13 +5,13 @@
  */
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { CheckCircle2, Circle, Lock, MapPin, Sparkles } from "lucide-react";
-import { useCallback, useState, useSyncExternalStore } from "react";
+import { CheckCircle2, Circle, Lock, MapPin, Plus, Send, Sparkles, Trash2, X } from "lucide-react";
+import { useCallback, useId, useState, useSyncExternalStore, type FormEvent } from "react";
 import { SceneHero } from "../art/SceneHero.tsx";
 import { EmptyState, Skeleton } from "../EmptyState.tsx";
 import { SectionHeading } from "../ui.tsx";
 import { berlinDate, byDay, dayLabel, timeOf, useEvents, type CalEvent } from "../../lib/live/google-client.ts";
-import { announceChange, setTaskDone, useTasks, type Task } from "../../lib/live/entries.ts";
+import { addTaskByChild, announceChange, deleteTask, setTaskDone, useTasks, type Task } from "../../lib/live/entries.ts";
 import { checkPin, hasPin, isUnlocked, lockNow, setPin } from "../../lib/live/pin.ts";
 import type { LiveFamily } from "../../lib/live/session.ts";
 import { PinPad } from "./PinPad.tsx";
@@ -62,7 +62,7 @@ function PinGate({ name, mode }: { name: string; mode: "none" | "locked" }) {
 function ChildViews({ family }: { family: LiveFamily }) {
   const path = usePathname().replace(/\/$/, "");
   if (path.endsWith("/kalender")) return <ChildCalendar />;
-  if (path.endsWith("/missionen")) return <ChildMissions />;
+  if (path.endsWith("/missionen")) return <ChildMissions family={family} />;
   if (path.endsWith("/projekt")) return <div className="fo-live"><EmptyState title="Projekte kommen bald.">Hier planst du bald größere Sachen, zum Beispiel ein Referat, Schritt für Schritt.</EmptyState></div>;
   if (path.endsWith("/profil")) return <ChildProfile family={family} />;
   return <ChildToday family={family} />;
@@ -81,7 +81,9 @@ function ChildToday({ family }: { family: LiveFamily }) {
   const { loading, tasks } = useTasks();
   const evening = Number(new Intl.DateTimeFormat("de-DE", { timeZone: "Europe/Berlin", hour: "numeric", hourCycle: "h23" }).format(new Date())) >= 18;
   const todays = byDay(ev.events, range.day, 1)[0].events;
-  const missions = tasks.filter(t => !t.dueOn || t.dueOn <= addDays(range.day, 1) || t.done && t.dueOn === range.day);
+  const mine = tasks.filter(t => t.childId === me.personId);
+  const missions = mine.filter(t => !t.dueOn || t.dueOn <= addDays(range.day, 1) || t.done && t.dueOn === range.day);
+  const asks = tasks.filter(t => t.childId !== me.personId && t.createdBy === me.personId);
   return (
     <div className="fo-live">
       <section className={`fo-hero fo-hero--${evening ? "night" : "dusk"} fo-art-enabled`} aria-labelledby="kid-hello">
@@ -92,7 +94,9 @@ function ChildToday({ family }: { family: LiveFamily }) {
       <section aria-labelledby="kid-missions">
         <SectionHeading id="kid-missions" title="Deine Missionen" />
         {loading ? <Skeleton lines={2} label="Missionen werden geladen" /> : <Missions tasks={missions} empty="Heute keine Missionen. Genieß den Tag!" />}
+        <KidAdd family={family} />
       </section>
+      {asks.length > 0 && <Requests tasks={asks} family={family} />}
       <section aria-labelledby="kid-today">
         <SectionHeading id="kid-today" title="Heute" />
         {ev.loading ? <Skeleton lines={2} label="Termine werden geladen" /> : todays.length ? <Events events={todays} /> : <p className="fo-live-small">Heute keine Termine.</p>}
@@ -162,14 +166,110 @@ function ChildCalendar() {
   );
 }
 
-function ChildMissions() {
+function ChildMissions({ family }: { family: LiveFamily }) {
+  const me = family.members.find(m => m.isMe)!;
   const { loading, tasks } = useTasks();
-  const sorted = [...tasks].sort((a, b) => Number(a.done) - Number(b.done) || (a.dueOn ?? "9").localeCompare(b.dueOn ?? "9"));
+  const sorted = tasks.filter(t => t.childId === me.personId)
+    .sort((a, b) => Number(a.done) - Number(b.done) || (a.dueOn ?? "9").localeCompare(b.dueOn ?? "9"));
+  const asks = tasks.filter(t => t.childId !== me.personId && t.createdBy === me.personId);
   return (
     <div className="fo-live">
       <header className="fo-viewhead"><h1>Alle Missionen</h1></header>
+      <KidAdd family={family} />
       {loading ? <Skeleton lines={3} label="Missionen werden geladen" /> : <Missions tasks={sorted} empty="Noch keine Missionen." />}
+      {asks.length > 0 && <Requests tasks={asks} family={family} />}
     </div>
+  );
+}
+
+/** Requests the child sent to a parent; it sees when they are done and can take back open ones. */
+function Requests({ tasks, family }: { tasks: Task[]; family: LiveFamily }) {
+  const name = (id: string) => family.members.find(m => m.personId === id)?.name ?? "";
+  return (
+    <section aria-labelledby="kid-asks">
+      <SectionHeading id="kid-asks" title="Deine Bitten" />
+      <ul className="fo-kid-asks">
+        {tasks.map(t => (
+          <li key={t.id} data-done={t.done}>
+            {t.done ? <CheckCircle2 size={22} aria-hidden="true" /> : <Send size={20} aria-hidden="true" />}
+            <span><strong>{t.title}</strong><small>{t.done ? `${name(t.childId)} hat es erledigt` : `an ${name(t.childId)}${t.dueOn ? `, bis ${dayLabel(t.dueOn)}` : ""}`}</small></span>
+            {!t.done && <button type="button" className="fo-live-icon" aria-label={`Bitte „${t.title}“ zurücknehmen`}
+              onClick={() => { if (window.confirm(`Bitte „${t.title}“ zurücknehmen?`)) void deleteTask(t.id).then(announceChange); }}>
+              <Trash2 size={16} aria-hidden="true" />
+            </button>}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+const WHEN = [{ id: "today", label: "Heute", days: 0 }, { id: "tomorrow", label: "Morgen", days: 1 }, { id: "after", label: "Übermorgen", days: 2 }] as const;
+
+/** The child enters a task itself: what, for whom (me or a parent), until when. Three taps and done. */
+function KidAdd({ family }: { family: LiveFamily }) {
+  const me = family.members.find(m => m.isMe)!;
+  const adults = family.members.filter(m => m.role !== "child");
+  const [open, setOpen] = useState(false);
+  const [title, setTitle] = useState("");
+  const [forId, setForId] = useState(me.personId);
+  const [when, setWhen] = useState<string>("tomorrow");
+  const [date, setDate] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const uid = useId();
+  const day = when === "none" ? null : when === "pick" ? (date || null) : addDays(today(), WHEN.find(w => w.id === when)!.days);
+  const problem = title.trim().length === 0 ? "Schreib kurz, was zu tun ist." : title.length > 200 ? "Bitte kürzer (bis 200 Zeichen)." : when === "pick" && !date ? "Bitte einen Tag wählen." : null;
+  const [touched, setTouched] = useState(false);
+  const submit = (e: FormEvent) => {
+    e.preventDefault(); setTouched(true);
+    if (problem || busy) return;
+    setBusy(true); setMsg(null);
+    void addTaskByChild(forId, title.trim(), day).then(r => {
+      setBusy(false);
+      if (!r.ok) { setMsg({ ok: false, text: r.message }); return; }
+      const who = forId === me.personId ? "Steht jetzt bei deinen Missionen." : `${family.members.find(m => m.personId === forId)?.name} sieht deine Bitte.`;
+      setMsg({ ok: true, text: `Eingetragen! ${who}` });
+      setTitle(""); setTouched(false); setOpen(false); announceChange();
+    });
+  };
+  if (!open) {
+    return (
+      <>
+        <button type="button" className="fo-kid-addbtn" onClick={() => { setOpen(true); setMsg(null); }}><Plus size={20} aria-hidden="true" />Aufgabe eintragen</button>
+        {msg && <p className={`fo-status ${msg.ok ? "fo-status--success" : "fo-status--warning"}`} role="status">{msg.text}</p>}
+      </>
+    );
+  }
+  return (
+    <form className="fo-kid-add" onSubmit={submit} noValidate aria-labelledby={`${uid}-h`}>
+      <div className="fo-kid-add__head">
+        <h3 id={`${uid}-h`}>Neue Aufgabe</h3>
+        <button type="button" className="fo-live-icon" aria-label="Schließen" onClick={() => setOpen(false)}><X size={18} aria-hidden="true" /></button>
+      </div>
+      <label htmlFor={`${uid}-t`}>Was ist zu tun?</label>
+      <input id={`${uid}-t`} value={title} maxLength={200} autoFocus enterKeyHint="done" placeholder="z. B. Mathe Seite 34, Nr. 2"
+        aria-invalid={touched && !!problem && title.trim().length === 0} onChange={e => setTitle(e.target.value)} />
+      {adults.length > 0 && <fieldset>
+        <legend>Für wen?</legend>
+        <div className="fo-live-segment">
+          <label><input type="radio" name={`${uid}-for`} checked={forId === me.personId} onChange={() => setForId(me.personId)} /><span>Für mich</span></label>
+          {adults.map(a => <label key={a.personId}><input type="radio" name={`${uid}-for`} checked={forId === a.personId} onChange={() => setForId(a.personId)} /><span>{a.name}</span></label>)}
+        </div>
+      </fieldset>}
+      <fieldset>
+        <legend>Bis wann?</legend>
+        <div className="fo-live-segment fo-live-segment--wrap">
+          {WHEN.map(w => <label key={w.id}><input type="radio" name={`${uid}-when`} checked={when === w.id} onChange={() => setWhen(w.id)} /><span>{w.label}</span></label>)}
+          <label><input type="radio" name={`${uid}-when`} checked={when === "pick"} onChange={() => setWhen("pick")} /><span>Anderer Tag</span></label>
+          <label><input type="radio" name={`${uid}-when`} checked={when === "none"} onChange={() => setWhen("none")} /><span>Egal</span></label>
+        </div>
+        {when === "pick" && <input type="date" aria-label="Tag wählen" value={date} min={today()} max={addDays(today(), 365)} onChange={e => setDate(e.target.value)} />}
+      </fieldset>
+      {touched && problem && <p className="fo-status fo-status--warning" role="alert">{problem}</p>}
+      {msg && !msg.ok && <p className="fo-status fo-status--warning" role="alert">{msg.text}</p>}
+      <button type="submit" className="fo-button fo-button--primary" disabled={busy} aria-busy={busy}>{forId === me.personId ? "Eintragen" : "Bitte schicken"}</button>
+    </form>
   );
 }
 
@@ -179,7 +279,7 @@ function ChildProfile({ family }: { family: LiveFamily }) {
     <div className="fo-live">
       <header className="fo-viewhead"><h1>{me.name}</h1><p>{family.familyName}</p></header>
       <button type="button" className="fo-button fo-button--secondary" onClick={() => { lockNow(); notifyPin(); }}><Lock size={16} aria-hidden="true" />Jetzt sperren</button>
-      <p className="fo-live-small">Mama oder Papa sehen in ihrer App, welche Missionen du geschafft hast.</p>
+      <p className="fo-live-small">Mama oder Papa sehen in ihrer App, welche Missionen du geschafft hast und was du selbst eingetragen hast.</p>
       <Link className="fo-live-link" href="/explore">Zurück zu meinem Tag</Link>
     </div>
   );

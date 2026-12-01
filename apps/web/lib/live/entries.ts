@@ -51,9 +51,14 @@ export const deleteTask = (id: string) => rpc("delete_task", { p_task: id });
 /** Deletes the series from today on; past and completed occurrences stay. */
 export const deleteEventSeries = (series: string) => rpc("delete_event_series", { p_series: series });
 export const deleteTaskSeries = (series: string) => rpc("delete_task_series", { p_series: series });
+/** A child enters a task for itself (e.g. homework) or asks a parent (p_for = parent). */
+export const addTaskByChild = (forPerson: string, title: string, dueOn: string | null) =>
+  rpc("add_task_by_child", { p_for: forPerson, p_title: title, p_due_on: dueOn });
 export const setTaskDone = (id: string, done: boolean) => rpc("set_task_done", { p_task: id, p_done: done });
 
-export interface Task { id: string; childId: string; title: string; dueOn: string | null; done: boolean; seriesId: string | null; recurrence: string | null }
+export interface Task { id: string; childId: string; title: string; dueOn: string | null; done: boolean; seriesId: string | null; recurrence: string | null;
+  /** Who entered it (null for older entries) and whether a child did (provenance "child"). */
+  createdBy: string | null; byChild: boolean }
 export function useTasks() {
   const [state, setState] = useState<{ loading: boolean; tasks: Task[] }>({ loading: true, tasks: [] });
   const [tick, setTick] = useState(0);
@@ -64,8 +69,10 @@ export function useTasks() {
     void (async () => {
       const sb = getSupabase();
       if (!sb) return;
-      const { data } = await sb.from("tasks").select("id, child_person_id, title, due_on, status, series_id, recurrence").neq("status", "cancelled").order("due_on", { ascending: true, nullsFirst: false }).limit(300);
-      if (alive) setState({ loading: false, tasks: (data ?? []).map(t => ({ id: t.id, childId: t.child_person_id, title: t.title, dueOn: t.due_on, done: t.status === "done", seriesId: t.series_id, recurrence: t.recurrence })) });
+      // "*" keeps this working before and after migration 0010 (created_by_person_id is new there).
+      const { data } = await sb.from("tasks").select("*").neq("status", "cancelled").order("due_on", { ascending: true, nullsFirst: false }).limit(300);
+      if (alive) setState({ loading: false, tasks: (data ?? []).map(t => ({ id: t.id, childId: t.child_person_id, title: t.title, dueOn: t.due_on, done: t.status === "done",
+        seriesId: t.series_id ?? null, recurrence: t.recurrence ?? null, createdBy: t.created_by_person_id ?? null, byChild: t.provenance === "child" })) });
     })();
     return () => { alive = false; };
   }, [tick]);

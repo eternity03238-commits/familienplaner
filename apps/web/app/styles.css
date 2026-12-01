@@ -456,23 +456,41 @@ main.fo-pair .fo-art-enabled.fo-hero.fo-pair__hero { margin-inline: 0; inline-si
 .fo-live-delete button:nth-child(2) { border-color: var(--fo-danger); border-width: 2px; }
 .fo-live-delete button:focus-visible { outline: 3px solid var(--fo-focus); outline-offset: 2px; }
 
-/* Google-Kalender für die Familie freigeben (0009) */
-.fo-live-shares { display: grid; gap: 4px; margin: var(--fo-space-3) 0 0; padding: 0; border: 0; min-width: 0; }
-.fo-live-shares legend { padding: 0 0 4px; font-weight: 700; }
-.fo-live-share { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 12px; min-height: 56px; border-top: 1px solid var(--fo-stroke); cursor: pointer; }
-.fo-live-share span { display: grid; gap: 2px; min-width: 0; }
-.fo-live-share strong { overflow-wrap: anywhere; }
-.fo-live-share small { color: var(--fo-ink-muted); }
-.fo-live-share input[role="switch"] {
-  appearance: none; position: relative; width: 52px; height: 32px; margin: 0; border-radius: 999px; cursor: pointer;
-  border: 2px solid var(--fo-ink-subtle); background: var(--fo-surface-raised); transition: background var(--fo-motion-fast) var(--fo-ease);
-}
-.fo-live-share input[role="switch"]::after {
-  content: ""; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%;
-  background: var(--fo-ink-muted); transition: transform var(--fo-motion-fast) var(--fo-ease);
-}
-.fo-live-share input[role="switch"]:checked { background: var(--fo-interactive); border-color: var(--fo-interactive); }
-.fo-live-share input[role="switch"]:checked::after { transform: translateX(20px); background: var(--fo-interactive-ink); }
-.fo-live-share input[role="switch"]:focus-visible { outline: 3px solid var(--fo-focus); outline-offset: 2px; }
-.fo-live-share input[role="switch"]:disabled { opacity: 0.6; }
-@media (prefers-reduced-motion: reduce) { .fo-live-share input[role="switch"], .fo-live-share input[role="switch"]::after { transition: none; } }
+/* 0010: Wer sieht welchen Kalender (drei Stufen) */
+.fo-live-shares h3 { margin: var(--fo-space-3) 0 0; font-size: var(--fo-type-body); }
+.fo-live-shares .fo-live-share { display: grid; gap: 8px; min-height: 0; padding: 12px 0; margin: 0; border: 0; border-top: 1px solid var(--fo-stroke); grid-template-columns: 1fr; cursor: default; }
+.fo-live-share legend { float: left; width: 100%; padding: 0; overflow-wrap: anywhere; }
+.fo-live-share legend + * { clear: both; }
+.fo-live-segment { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; padding: 4px; border-radius: 999px; background: var(--fo-surface-raised); }
+.fo-live-segment--wrap { grid-auto-flow: row; grid-template-columns: repeat(3, 1fr); border-radius: var(--fo-radius-md, 16px); }
+.fo-live-segment label { position: relative; display: block; }
+.fo-live-segment input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+.fo-live-segment span { display: flex; align-items: center; justify-content: center; min-height: var(--fo-touch); padding: 0 8px; border-radius: 999px; text-align: center; font-weight: 600; color: var(--fo-ink-muted); }
+.fo-live-segment input:checked + span { background: var(--fo-interactive); color: var(--fo-interactive-ink); }
+.fo-live-segment input:focus-visible + span { outline: 3px solid var(--fo-focus); outline-offset: 2px; }
+.fo-live-share[disabled] { opacity: 0.6; }
+
+/* 0010: Partner einladen im Profil */
+.fo-live-invite { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: end; margin-top: var(--fo-space-3); }
+.fo-live-invite label { grid-column: 1 / -1; font-weight: 600; }
+.fo-live-invite input { min-height: var(--fo-touch); min-width: 0; padding: 0 12px; border-radius: 12px; border: 1px solid var(--fo-ink-subtle); background: var(--fo-surface-raised); color: var(--fo-ink); font: inherit; }
+
+/* 0010: Kinder tragen selbst ein */
+.fo-kid-addbtn { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 56px; margin-top: var(--fo-space-3);
+  border: 2px dashed var(--fo-ink-subtle); border-radius: 20px; background: transparent; color: var(--fo-ink); font: inherit; font-weight: 700; cursor: pointer; }
+.fo-kid-addbtn:focus-visible { outline: 3px solid var(--fo-focus); outline-offset: 2px; }
+.fo-kid-add { display: grid; gap: 12px; margin-top: var(--fo-space-3); padding: 16px; border-radius: 20px; background: var(--fo-surface-raised); }
+.fo-kid-add__head { display: flex; align-items: center; justify-content: space-between; }
+.fo-kid-add h3 { margin: 0; }
+.fo-kid-add > label, .fo-kid-add legend { font-weight: 600; padding: 0; margin-bottom: 6px; }
+.fo-kid-add fieldset { border: 0; margin: 0; padding: 0; min-width: 0; display: grid; gap: 8px; }
+.fo-kid-add input[type="text"], .fo-kid-add input:not([type]), .fo-kid-add input[type="date"] {
+  min-height: var(--fo-touch); padding: 0 12px; border-radius: 12px; border: 1px solid var(--fo-ink-subtle); background: var(--fo-surface); color: var(--fo-ink); font: inherit; font-size: 1rem; }
+.fo-kid-add .fo-live-segment { background: var(--fo-surface); }
+.fo-kid-asks { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.fo-kid-asks li { display: grid; grid-template-columns: auto 1fr auto; gap: 12px; align-items: center; min-height: 56px; border-top: 1px solid var(--fo-stroke); }
+.fo-kid-asks li span { display: grid; gap: 2px; min-width: 0; }
+.fo-kid-asks li small { color: var(--fo-ink-muted); }
+.fo-kid-asks li[data-done="true"] svg { color: var(--fo-success); }
+.fo-live-segment--wrap span { white-space: nowrap; padding: 0 4px; font-size: 0.9375rem; }
+.fo-kid-add button[type="submit"] { width: 100%; min-height: 52px; }

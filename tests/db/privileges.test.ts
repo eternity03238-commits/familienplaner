@@ -72,7 +72,7 @@ test("only the permission helpers are executable by authenticated; guard/trigger
   await asBackend(async q => {
     const rows = await q.rows<{ name: string }>(`select p.proname name from pg_proc p join pg_namespace n on n.oid = p.pronamespace
       where n.nspname = 'app_private' and has_function_privilege('authenticated', p.oid, 'EXECUTE') order by 1`);
-    assert.deepEqual(rows.map(r => r.name), ["can_access_child", "current_person_id", "is_my_child", "shares_family"]);
+    assert.deepEqual(rows.map(r => r.name), ["adult_shares_family", "can_access_child", "current_person_id", "is_my_child", "shares_family"]);
   });
 });
 
@@ -101,8 +101,8 @@ test("public RPCs: end-user functions for authenticated only, srv_* for the serv
         has_function_privilege('anon', p.oid, 'EXECUTE') anon
       from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' order by 1`);
     const user = rows.filter(r => !r.name.startsWith("srv_")), server = rows.filter(r => r.name.startsWith("srv_"));
-    assert.deepEqual(user.map(r => r.name), ["accept_family_invite", "add_child", "add_event", "add_event_series", "add_task", "add_task_series", "create_child_pairing_code", "create_family",
-      "create_family_invite", "delete_event", "delete_event_series", "delete_task", "delete_task_series", "my_family", "rename_family", "rename_person", "revoke_child_device", "set_calendar_family_visible", "set_task_done"]);
+    assert.deepEqual(user.map(r => r.name), ["accept_family_invite", "add_child", "add_event", "add_event_series", "add_task", "add_task_by_child", "add_task_series", "create_child_pairing_code", "create_family",
+      "create_family_invite", "delete_event", "delete_event_series", "delete_task", "delete_task_series", "my_family", "rename_family", "rename_person", "revoke_child_device", "set_calendar_audience", "set_calendar_family_visible", "set_task_done"]);
     assert.deepEqual(server.map(r => r.name), ["srv_apply_google_events", "srv_check_pairing_code", "srv_consume_oauth_state", "srv_create_oauth_state",
       "srv_disconnect_google", "srv_google_connections", "srv_mark_sync_failed", "srv_parent_person", "srv_redeem_child_pairing", "srv_save_google_calendars", "srv_save_google_connection"]);
     for (const r of rows) assert.equal(r.anon, false, `${r.name}: anon must not execute`);

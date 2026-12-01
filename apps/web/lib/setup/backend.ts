@@ -40,6 +40,9 @@ export function explain(e: unknown): string {
   if (o.code === "provider_disabled" || /provider is not enabled/i.test(msg)) return "Die Anmeldung mit Google ist in Supabase noch nicht eingeschaltet.";
   if (/code verifier|flow_state|bad_code_verifier|invalid flow state/i.test(msg)) return "Die Google-Anmeldung hat zu lange gedauert oder wurde in einem anderen Fenster gestartet. Bitte noch einmal tippen.";
   if (o.code === "signup_disabled" || /signups not allowed/i.test(msg)) return "Neue Konten sind gerade gesperrt. Bitte in Supabase die Registrierung erlauben.";
+  if (o.code === "54000") return "Heute wurden schon sehr viele Aufgaben eingetragen. Morgen geht es weiter.";
+  if (o.code === "PGRST202") return "Diese Funktion wird gerade eingerichtet. Bitte später noch einmal versuchen.";
+  if (o.code === "22023" && /due date/i.test(msg)) return "Dieser Tag geht nicht. Bitte einen Tag innerhalb des nächsten Jahres wählen.";
   if (o.code === "22023" && /invite/i.test(msg)) return "Diese Einladung ist abgelaufen oder wurde schon benutzt. Bitte um einen neuen Link.";
   if (o.code === "22023") return "Bitte die Eingabe prüfen: Namen dürfen 1 bis 60 Zeichen haben.";
   if (o.code === "23505") return "Dieses Konto gehört schon zu einer Familie.";
