@@ -30,7 +30,12 @@ export async function enablePush(): Promise<{ ok: true } | { ok: false; message:
   try {
     const reg = await navigator.serviceWorker.register("/sw.js", { scope: "/" });
     await navigator.serviceWorker.ready;
-    const sub = await reg.pushManager.getSubscription() ?? await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToBytes(publicKey) });
+    const key = b64ToBytes(publicKey);
+    let sub = await reg.pushManager.getSubscription();
+    // Keys were replaced in Vercel: an old subscription is bound to the old key and would be rejected.
+    const old = sub?.options.applicationServerKey ? new Uint8Array(sub.options.applicationServerKey) : null;
+    if (sub && (!old || old.length !== key.length || old.some((v, i) => v !== key[i]))) { await sub.unsubscribe().catch(() => {}); sub = null; }
+    sub ??= await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
     const j = sub.toJSON() as { endpoint: string; keys: { p256dh: string; auth: string } };
     const { error } = await getSupabase()!.rpc("save_push_subscription", { p_endpoint: j.endpoint, p_p256dh: j.keys.p256dh, p_auth: j.keys.auth });
     if (error) return { ok: false, message: "Das Gerät konnte nicht gespeichert werden. Bitte noch einmal versuchen." };

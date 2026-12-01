@@ -12,5 +12,12 @@ export async function POST(req: Request): Promise<Response> {
   const me = await user.rpc("push_self_test");
   if (me.error) return me.error.code === "54000" ? json(429, { code: "quota", error: "Für heute genug Tests." }) : json(401, { code: "token_rejected", error: "Bitte neu anmelden." });
   const r = await sendTo(adminClient(env), env.push, String(me.data), { title: "FamilyOS", body: "So sehen eure Erinnerungen aus. 👍", url: "/", tag: "test" });
-  return r.sent ? json(200, r) : json(404, { code: "no_device", error: "Auf diesem Gerät sind Mitteilungen noch nicht eingeschaltet." });
+  if (r.sent) return json(200, { sent: r.sent });
+  if (r.lookupFailed) return json(500, { code: "lookup_failed", error: "Die Geräteliste konnte nicht gelesen werden (Code lookup_failed). Bitte den Supabase-Server-Schlüssel in Vercel prüfen." });
+  if (r.devices === 0) return json(404, { code: "no_device", error: "Für dein Konto ist noch kein Gerät gespeichert (Code no_device). Bitte „Ausschalten“ und wieder „Einschalten“." });
+  const code = r.statuses[0] ?? 0;
+  const hint = code === 403 || code === 401
+    ? "Meist passen VAPID_PUBLIC_KEY und VAPID_PRIVATE_KEY nicht zusammen. Bitte unter /einrichten/schluessel einmal neu erzeugen, beide Werte in Vercel ersetzen und Bescheid geben."
+    : code === 0 ? "Der Mitteilungsdienst war nicht erreichbar. Bitte gleich noch einmal versuchen." : "Bitte gleich noch einmal versuchen.";
+  return json(502, { code: `push_${code}`, error: `Der Mitteilungsdienst hat abgelehnt (Code ${code}). ${hint}` });
 }

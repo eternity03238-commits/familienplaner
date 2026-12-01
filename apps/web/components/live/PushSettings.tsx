@@ -36,6 +36,7 @@ export function PushSettings({ child = false }: { child?: boolean }) {
           <div className="fo-live-push__row">
             <button type="button" className="fo-button fo-button--secondary" disabled={busy} onClick={() => void sendTest().then(e => setMsg(e ? { ok: false, text: e } : { ok: true, text: "Test-Mitteilung ist unterwegs." }))}><Bell size={16} aria-hidden="true" />Test senden</button>
             <button type="button" className="fo-button fo-button--quiet" disabled={busy} onClick={() => void off()}><BellOff size={16} aria-hidden="true" />Ausschalten</button>
+            <button type="button" className="fo-button fo-button--quiet" disabled={busy} onClick={() => void on()}>Neu verbinden</button>
           </div>
         ) : status === "denied" ? (
           <p className="fo-status fo-status--warning">Mitteilungen sind für FamilyOS blockiert. In den iPhone-Einstellungen unter Mitteilungen → FamilyOS erlauben.</p>
