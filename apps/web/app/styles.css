@@ -536,3 +536,4 @@ main.fo-pair .fo-art-enabled.fo-hero.fo-pair__hero { margin-inline: 0; inline-si
 .fo-pair__typed label { font-weight: 700; }
 .fo-pair__typed input { min-height: 56px; padding: 0 16px; border-radius: 14px; border: 2px solid var(--fo-ink-subtle); background: var(--fo-surface); color: var(--fo-ink);
   font: inherit; font-size: 1.5rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; text-align: center; }
+.fo-switch-parent { display: block; margin: 16px auto 0; }

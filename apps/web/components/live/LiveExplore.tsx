@@ -10,6 +10,7 @@ import { useCallback, useId, useRef, useState, useSyncExternalStore, type FormEv
 import { readHomeworkPhoto, type Proposal } from "../../lib/live/homework-client.ts";
 import { notifyRequest } from "../../lib/live/push-client.ts";
 import { PushSettings } from "./PushSettings.tsx";
+import { SwitchToParent } from "./SwitchToParent.tsx";
 import { SceneHero } from "../art/SceneHero.tsx";
 import { EmptyState, Skeleton } from "../EmptyState.tsx";
 import { SectionHeading } from "../ui.tsx";
@@ -58,6 +59,7 @@ function PinGate({ name, mode }: { name: string; mode: "none" | "locked" }) {
         hint={mode === "none" ? (first ? "Gib deine neue PIN zur Sicherheit noch einmal ein." : "Wähle eine geheime PIN aus 4 Ziffern.") : "Gib deine PIN ein."}
         error={error} onComplete={onPin} />
       <p className="fo-live-small">PIN vergessen? Mama oder Papa können das Gerät abmelden und neu verbinden.</p>
+      <SwitchToParent childName={name} />
     </div>
   );
 }

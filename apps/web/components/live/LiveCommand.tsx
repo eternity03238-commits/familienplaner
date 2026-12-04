@@ -10,6 +10,7 @@ import { QuickAdd } from "./QuickAdd.tsx";
 import { DeviceTickets } from "./DeviceTickets.tsx";
 import { EditEventButton, EditTaskButton } from "./EditEntry.tsx";
 import { PushSettings } from "./PushSettings.tsx";
+import { SwitchToParent } from "./SwitchToParent.tsx";
 import { announceChange, deleteEvent, deleteEventSeries, deleteTask, deleteTaskSeries, setTaskDone, useTasks, type Task } from "../../lib/live/entries.ts";
 import { REPEAT_LABEL, type Repeat } from "../../lib/quick/parse.ts";
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
@@ -36,8 +37,14 @@ export function LiveCommand({ state, signOut }: { state: LiveState; signOut: () 
     return <Gate title="Noch keine Familie eingerichtet." text="Leg in wenigen Schritten eure Familie an." href="/einrichten" cta="Familie einrichten" />;
   }
   const { family, email } = state;
-  if (family.members.find(m => m.isMe)?.role === "child") {
-    return <Gate title="Das ist die Ansicht für Eltern." text="Auf diesem Gerät findest du deinen Tag in der Kinderansicht." href="/explore" cta="Zu meinem Tag" />;
+  const meMember = family.members.find(m => m.isMe);
+  if (meMember?.role === "child") {
+    return (
+      <div className="fo-live">
+        <Gate title="Das ist die Ansicht für Eltern." text={`Dieses Gerät ist gerade mit ${meMember.name} verbunden. Dort findet ${meMember.name} den eigenen Tag.`} href="/explore" cta={`Zu ${meMember.name}s Tag`} />
+        <SwitchToParent childName={meMember.name} />
+      </div>
+    );
   }
   const view = path.endsWith("/verbindungen") ? <Connections google={<GoogleLive />} />
     : path.endsWith("/kalender") ? <LiveCalendar family={family} />

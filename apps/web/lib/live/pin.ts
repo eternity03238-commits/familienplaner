@@ -37,3 +37,6 @@ export function isUnlocked() {
   try { const t = Number(sessionStorage.getItem(UNLOCK)); return t > 0 && Date.now() - t < IDLE_MS; } catch { return false; }
 }
 export function lockNow() { try { sessionStorage.removeItem(UNLOCK); } catch { /* ignore */ } }
+
+/** Removes this device's PIN (used when a parent takes over a device that was connected as a child's). */
+export function forgetPin() { try { localStorage.removeItem(KEY); sessionStorage.removeItem(UNLOCK); } catch { /* ignore */ } }
