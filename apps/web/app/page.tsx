@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { BrandLogo } from "../components/BrandLogo.tsx";
 import { SceneHero } from "../components/art/SceneHero.tsx";
 import { GITHUB_SCENES_AVAILABLE } from "../lib/art/paths.ts";
 import { LiveHomeRedirect } from "../components/live/LiveHomeRedirect.tsx";
@@ -21,7 +22,7 @@ export default function Home() {
       <a className="fo-skip" href="#inhalt">Zum Inhalt springen</a>
       <main id="inhalt" className="fo-home__main" tabIndex={-1}>
         <div className={`fo-home__scene ${GITHUB_SCENES_AVAILABLE ? "fo-art-enabled" : ""}`}><SceneHero scene="observatory" time="night" eager /></div>
-        <p className="fo-eyebrow">FamilyOS</p>
+        <div className="fo-home__brand"><BrandLogo /><span className="fo-sr-only">familyOS</span></div>
         <h1 className="fo-home__title">Eine Welt.<br />Zwei Perspektiven.</h1>
         <p className="fo-home__lead">Kinder sehen ihren Tag als Missionen. Eltern behalten im Command Center den Überblick und geben Lernpläne frei.</p>
         <nav aria-label="Perspektive wählen" className="fo-home__choices">

@@ -8,13 +8,13 @@ import Link from "next/link";
 import { useEffect, useId, useRef, useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
 import { ArrowLeft, ArrowRight, Check, Copy, Loader2, Plus, QrCode, Share2, Smartphone, X } from "lucide-react";
 import { artUrl } from "../../lib/art/paths.ts";
+import { BrandLogo } from "../BrandLogo.tsx";
 import { usePrefs } from "../Prefs.tsx";
 import * as flow from "../../lib/setup/flow.ts";
 import { inviteLink, readInviteToken, readOAuthReturn, setupBackend, SetupError, type SetupBackend } from "../../lib/setup/backend.ts";
 import { getSupabase, supabaseConfig } from "../../lib/supabase/browser.ts";
 import styles from "../../app/einrichten/setup.module.css";
 
-const ASSET_BASE = process.env.NEXT_PUBLIC_ASSET_BASE ?? "";
 /** Build-time decision (public env vars are inlined), identical on server and client: no hydration mismatch. */
 const LIVE = supabaseConfig() !== null;
 /** Invite token captured once from the URL fragment on the client; the server snapshot is always null. */
@@ -184,7 +184,7 @@ export function SetupFlow() {
     const url = b.mode === "live" ? inviteLink(window.location.origin, process.env.NEXT_PUBLIC_ASSET_BASE ?? "", token) : null;
     setLink(url);
     if (url && typeof navigator.share === "function") {
-      try { await navigator.share({ title: "Einladung zu FamilyOS", text: `Komm in unseren Familienplaner ${flow.cleanName(st.familyName) ?? ""}`.trim(), url }); }
+      try { await navigator.share({ title: "Einladung zu familyOS", text: `Komm in unseren Familienplaner ${flow.cleanName(st.familyName) ?? ""}`.trim(), url }); }
       catch { /* closed share sheet: the link stays visible below */ }
     }
     setSt(s => ({ ...s, inviteShared: true }));
@@ -202,9 +202,8 @@ export function SetupFlow() {
       <a className="fo-skip" href="#setup-title">Zum Inhalt springen</a>
       <header className={styles.header}>
         <Link href="/" className={styles.brand}>
-          {/* eslint-disable-next-line @next/next/no-img-element -- static SVG mark from the owner's design, nothing to optimise */}
-          <img src={`${ASSET_BASE}/art/v3/familyos-symbol.svg`} width={36} height={36} alt="" />
-          FamilyOS<span className="fo-sr-only">, zur Startseite</span>
+          <BrandLogo />
+          <span className="fo-sr-only">familyOS, zur Startseite</span>
         </Link>
         <span>{live ? "Einrichtung" : "Einrichtung · Vorschau"}</span>
       </header>
@@ -236,7 +235,7 @@ export function SetupFlow() {
 
           <form onSubmit={submit} noValidate>
             {st.step === "konto" && <>
-              <Title innerRef={heading}>{view.invite ? "Du wurdest eingeladen" : "Willkommen bei FamilyOS"}</Title>
+              <Title innerRef={heading}>{view.invite ? "Du wurdest eingeladen" : "Willkommen bei familyOS"}</Title>
               <p>{view.invite ? "Melde dich mit deinem eigenen Konto an. Danach trägst du deinen Vornamen ein und bist sofort in eurer Familie." : "Melde dich mit deinem Google-Konto an. Ein neues Passwort brauchst du nicht."}</p>
               <button type="button" className={styles.google} onClick={google} disabled={busy} aria-busy={busy}>
                 <svg aria-hidden="true" width="20" height="20" viewBox="0 0 48 48"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>
@@ -329,7 +328,7 @@ export function SetupFlow() {
 
             {st.step === "geraete" && <>
               <Title innerRef={heading}>Geräte der Kinder verbinden</Title>
-              <p>Öffne FamilyOS auf dem Gerät des Kindes und scanne den Code mit der Kamera. Danach wählt das Kind eine 4-stellige PIN. Eine eigene E-Mail-Adresse braucht es nicht.</p>
+              <p>Öffne familyOS auf dem Gerät des Kindes und scanne den Code mit der Kamera. Danach wählt das Kind eine 4-stellige PIN. Eine eigene E-Mail-Adresse braucht es nicht.</p>
               {live ? <p className={styles.note} role="status">Das Verbinden der Kindergeräte schalten wir im nächsten Schritt frei. Du findest es dann unter „Familie“.</p> :
               <ul className={styles.devices}>
                 {kids.map((c, i) => {
@@ -355,7 +354,7 @@ export function SetupFlow() {
 
             {done && <>
               <Title innerRef={heading}>{family} ist startklar</Title>
-              <p role="status">So sieht eure Familie in FamilyOS aus. Alles lässt sich später unter „Familie“ ändern.</p>
+              <p role="status">So sieht eure Familie in familyOS aus. Alles lässt sich später unter „Familie“ ändern.</p>
               <dl className={styles.summary}>
                 <Row label="Familie" value={family ?? ""} onEdit={() => go("familie")} />
                 <Row label="Du" value={st.email.trim() ? `${flow.cleanName(st.myName) ?? ""} (${st.email.trim()})` : flow.cleanName(st.myName) ?? ""} onEdit={() => go("familie")} />

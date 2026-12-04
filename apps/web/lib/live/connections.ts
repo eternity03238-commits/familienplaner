@@ -1,5 +1,5 @@
 /**
- * What FamilyOS can connect to, and how far each connection is. Single source for the "Verbindungen" page.
+ * What familyOS can connect to, and how far each connection is. Single source for the "Verbindungen" page.
  * Honest by design (CONNECTORS.md): nothing is shown as connected, no password scraping, school portals only
  * through officially allowed interfaces after they are confirmed.
  */
@@ -23,12 +23,12 @@ export const CONNECTIONS: ConnectionInfo[] = [
   {
     id: "google_calendar",
     name: "Google Kalender",
-    what: "Deine Termine erscheinen automatisch in FamilyOS, zum Beispiel Arzt, Training oder Elternabend.",
+    what: "Deine Termine erscheinen automatisch in familyOS, zum Beispiel Arzt, Training oder Elternabend.",
     status: "next",
     how: [
       "Unter „Verbindungen“ auf „Mit Google verbinden“ tippen.",
       "Bei Google anmelden und nur das Lesen der Kalender erlauben.",
-      "FamilyOS übernimmt die Kalender, die in deinem Google Kalender eingeblendet sind, für die nächsten 60 Tage."
+      "familyOS übernimmt die Kalender, die in deinem Google Kalender eingeblendet sind, für die nächsten 60 Tage."
     ],
     until: "Jeder Elternteil verbindet seinen eigenen Google Kalender."
   },
@@ -39,7 +39,7 @@ export const CONNECTIONS: ConnectionInfo[] = [
     status: "needs_info",
     how: [
       "Nur über offizielle Wege, zum Beispiel einen abonnierbaren Kalender, den die Schule freischaltet.",
-      "Kein Einloggen mit dem Passwort eures Kindes durch FamilyOS."
+      "Kein Einloggen mit dem Passwort eures Kindes durch familyOS."
     ],
     until: "Wir brauchen: welche Schule und welche Funktionen dort freigeschaltet sind."
   },

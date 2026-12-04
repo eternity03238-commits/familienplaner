@@ -345,13 +345,13 @@ function GoogleLive() {
               {c.status === "reauth_required"
                 ? <ActionButton disabled={busy} onClick={() => void act(startGoogle)}>Neu verbinden</ActionButton>
                 : <ActionButton tone="secondary" disabled={busy} onClick={() => void act(async () => { const r = await syncGoogle(); return r.ok ? null : r.message ?? (r.reconnect ? "Zugriff abgelaufen. Bitte neu verbinden." : "Aktualisieren hat nicht geklappt."); })}><RefreshCw size={16} aria-hidden="true" />Jetzt aktualisieren</ActionButton>}
-              <ActionButton tone="quiet" disabled={busy} onClick={() => { if (window.confirm(`${c.account} trennen? Die Google-Termine werden aus FamilyOS gelöscht. In Google bleibt alles erhalten.`)) void act(() => disconnectGoogle(c.id)); }}><Unplug size={16} aria-hidden="true" />Trennen</ActionButton>
+              <ActionButton tone="quiet" disabled={busy} onClick={() => { if (window.confirm(`${c.account} trennen? Die Google-Termine werden aus familyOS gelöscht. In Google bleibt alles erhalten.`)) void act(() => disconnectGoogle(c.id)); }}><Unplug size={16} aria-hidden="true" />Trennen</ActionButton>
             </div>
             {c.status === "connected" && <CalendarShares connectionId={c.id} />}
           </div>
         ))}
       {message && <p className="fo-status fo-status--warning" role="alert">{message}</p>}
-      <p className="fo-live-small">FamilyOS liest nur. Es ändert nichts in deinem Google Kalender. Neue Kalender siehst zuerst nur du.</p>
+      <p className="fo-live-small">familyOS liest nur. Es ändert nichts in deinem Google Kalender. Neue Kalender siehst zuerst nur du.</p>
     </div>
   );
 }
@@ -393,7 +393,7 @@ function PartnerInvite({ family }: { family: LiveFamily }) {
       const url = inviteLink(window.location.origin, process.env.NEXT_PUBLIC_ASSET_BASE ?? "", token);
       setLink(url);
       if (typeof navigator.share === "function") {
-        try { await navigator.share({ title: "Einladung zu FamilyOS", text: `Komm in unseren Familienplaner ${family.familyName}`, url }); } catch { /* closed: link stays visible */ }
+        try { await navigator.share({ title: "Einladung zu familyOS", text: `Komm in unseren Familienplaner ${family.familyName}`, url }); } catch { /* closed: link stays visible */ }
       }
     } catch { setError("Die Einladung konnte nicht erstellt werden. Bitte noch einmal versuchen."); }
     finally { setBusy(false); }
@@ -439,7 +439,7 @@ function LiveProfile({ family, email, signOut }: { family: LiveFamily; email: st
 export function Connections({ footer, google }: { footer?: ReactNode; google?: ReactNode }) {
   return (
     <div className="fo-live">
-      <Head eyebrow="Verbindungen" title="Woher kommen eure Daten?" text={google ? "FamilyOS verbindet sich nur über offizielle Wege und nur mit eurer Zustimmung." : "FamilyOS verbindet sich nur über offizielle Wege und nur mit eurer Zustimmung. In dieser Vorschau ist nichts verbunden."} />
+      <Head eyebrow="Verbindungen" title="Woher kommen eure Daten?" text={google ? "familyOS verbindet sich nur über offizielle Wege und nur mit eurer Zustimmung." : "familyOS verbindet sich nur über offizielle Wege und nur mit eurer Zustimmung. In dieser Vorschau ist nichts verbunden."} />
       <ul className="fo-live-connections">
         {CONNECTIONS.map(c => (
           <li key={c.id}>

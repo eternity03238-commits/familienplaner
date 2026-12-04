@@ -24,11 +24,11 @@ export function PushSettings({ child = false }: { child?: boolean }) {
     <section aria-labelledby="live-push" className="fo-live-push">
       <SectionHeading id="live-push" title="Erinnerungen" />
       {status === "needs_install" ? <>
-        <p className="fo-live-small">Damit dein iPhone Erinnerungen zeigen kann, leg FamilyOS einmal auf den Home-Bildschirm:</p>
+        <p className="fo-live-small">Damit dein iPhone Erinnerungen zeigen kann, leg familyOS einmal auf den Home-Bildschirm:</p>
         <ol className="fo-live-how">
           <li>Unten in Safari auf <Share size={14} aria-label="Teilen" /> tippen.</li>
           <li>„Zum Home-Bildschirm“ wählen und „Hinzufügen“ tippen.</li>
-          <li>FamilyOS über das neue Symbol öffnen und hier „Einschalten“ tippen.</li>
+          <li>familyOS über das neue Symbol öffnen und hier „Einschalten“ tippen.</li>
         </ol>
       </> : <>
         <p className="fo-live-small">{what}</p>
@@ -39,7 +39,7 @@ export function PushSettings({ child = false }: { child?: boolean }) {
             <button type="button" className="fo-button fo-button--quiet" disabled={busy} onClick={() => void on()}>Neu verbinden</button>
           </div>
         ) : status === "denied" ? (
-          <p className="fo-status fo-status--warning">Mitteilungen sind für FamilyOS blockiert. In den iPhone-Einstellungen unter Mitteilungen → FamilyOS erlauben.</p>
+          <p className="fo-status fo-status--warning">Mitteilungen sind für familyOS blockiert. In den iPhone-Einstellungen unter Mitteilungen → familyOS erlauben.</p>
         ) : status === "not_configured" ? (
           <p className="fo-live-small">Erinnerungen werden gerade eingerichtet. Bald geht es los.</p>
         ) : (

@@ -1,9 +1,9 @@
-/* FamilyOS service worker: shows reminders (ADR-0010). No caching, no data stored here. */
+/* familyOS service worker: shows reminders (ADR-0010). No caching, no data stored here. */
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", e => e.waitUntil(self.clients.claim()));
 
 self.addEventListener("push", event => {
-  let msg = { title: "FamilyOS", body: "", url: "/", tag: undefined };
+  let msg = { title: "familyOS", body: "", url: "/", tag: undefined };
   try { msg = { ...msg, ...event.data.json() }; } catch { /* plain text or empty */ }
   const url = typeof msg.url === "string" && msg.url.startsWith("/") ? msg.url : "/";
   event.waitUntil(self.registration.showNotification(msg.title, {

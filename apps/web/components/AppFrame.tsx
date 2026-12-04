@@ -4,6 +4,7 @@ import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
 import { ArrowLeftRight } from "lucide-react";
+import { BrandLogo } from "./BrandLogo.tsx";
 import { usePrefs } from "./Prefs.tsx";
 
 export interface NavItem { href: string; label: string; Icon: LucideIcon }
@@ -28,7 +29,7 @@ export function AppFrame({ role, nav, children, hideSwitch = false, demoNote = "
       {demoNote && <aside className="fo-demo" aria-label="Demo-Hinweis"><strong>Demo</strong><span>{demoNote}</span></aside>}
       <header className="fo-appbar">
         <Link href="/" className="fo-logo">
-          <span className="fo-logo__mark" aria-hidden="true">◭</span> FamilyOS <span className="fo-logo__mode">{role === "child" ? "Explore" : "Command"}</span><span className="fo-sr-only">, zur Startseite</span>
+          <BrandLogo /><span className="fo-sr-only">familyOS</span> <span className="fo-logo__mode">{role === "child" ? "Explore" : "Command"}</span><span className="fo-sr-only">, zur Startseite</span>
         </Link>
         {!hideSwitch && <Link className="fo-appbar__switch" href={role === "child" ? "/command" : "/explore"}>
           <ArrowLeftRight size={15} aria-hidden="true" />{role === "child" ? "Elternansicht" : "Kinderansicht"}

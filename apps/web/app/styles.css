@@ -20,8 +20,11 @@ button, input { font: inherit; color: inherit; }
 .fo-demo strong { padding: 0 6px; border-radius: 4px; background: var(--fo-warning); color: var(--fo-warning-ink); font-weight: 800; }
 .fo-appbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--fo-space-3); inline-size: min(100% - 32px, 560px); margin: 0 auto; padding-block: var(--fo-space-4) var(--fo-space-2); }
 .fo-app--parent .fo-appbar { inline-size: min(100% - 32px, 1080px); }
-.fo-logo { display: inline-flex; align-items: center; gap: 6px; min-block-size: var(--fo-touch); color: var(--fo-ink); text-decoration: none; font-weight: 800; font-size: 18px; letter-spacing: -.04em; }
-.fo-logo__mark { color: var(--fo-interactive); font-size: 20px; }
+.fo-logo { display: inline-flex; align-items: center; gap: var(--fo-space-2); min-block-size: var(--fo-touch); color: var(--fo-ink); text-decoration: none; }
+.fo-brand { display: block; flex: none; inline-size: var(--fo-brand-size, 112px); block-size: auto; }
+.fo-brand__monogram { fill: var(--fo-accent-school); }
+.fo-brand__accent { fill: var(--fo-accent-family); }
+.fo-home__brand { --fo-brand-size: 144px; }
 .fo-logo__mode { font-size: 12px; font-weight: 700; letter-spacing: 0; color: var(--fo-interactive); }
 .fo-appbar__switch { min-inline-size: 0; overflow-wrap: anywhere; display: inline-flex; align-items: center; gap: 6px; min-block-size: var(--fo-touch); padding: 0 var(--fo-space-3); border: 1px solid var(--fo-stroke); border-radius: 99px; color: var(--fo-ink-muted); font-size: var(--fo-type-small); font-weight: 700; text-decoration: none; }
 .fo-appbar__switch:hover { color: var(--fo-ink); background: var(--fo-surface); }

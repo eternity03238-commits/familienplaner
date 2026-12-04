@@ -12,5 +12,5 @@ export function LiveHomeRedirect() {
     if (state.kind === "ready") router.replace(state.family.members.find(m => m.isMe)?.role === "child" ? "/explore" : "/command");
     else if (state.kind !== "error") router.replace("/einrichten");
   }, [state, router]);
-  return <main className="fo-live" style={{ padding: 24 }}><p role="status">{state.kind === "error" ? "FamilyOS ist gerade nicht erreichbar. Bitte Internet prüfen und neu öffnen." : "FamilyOS wird geöffnet …"}</p></main>;
+  return <main className="fo-live" style={{ padding: 24 }}><p role="status">{state.kind === "error" ? "familyOS ist gerade nicht erreichbar. Bitte Internet prüfen und neu öffnen." : "familyOS wird geöffnet …"}</p></main>;
 }

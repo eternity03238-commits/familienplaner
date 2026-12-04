@@ -11,7 +11,7 @@ export async function POST(req: Request): Promise<Response> {
   if (!user) return json(401, { code: "no_token", error: "Bitte neu anmelden." });
   const me = await user.rpc("push_self_test");
   if (me.error) return me.error.code === "54000" ? json(429, { code: "quota", error: "Für heute genug Tests." }) : json(401, { code: "token_rejected", error: "Bitte neu anmelden." });
-  const r = await sendTo(adminClient(env), env.push, String(me.data), { title: "FamilyOS", body: "So sehen eure Erinnerungen aus. 👍", url: "/", tag: "test" });
+  const r = await sendTo(adminClient(env), env.push, String(me.data), { title: "familyOS", body: "So sehen eure Erinnerungen aus. 👍", url: "/", tag: "test" });
   if (r.sent) return json(200, { sent: r.sent });
   if (r.lookupFailed) return json(500, { code: "lookup_failed", error: "Die Geräteliste konnte nicht gelesen werden (Code lookup_failed). Bitte den Supabase-Server-Schlüssel in Vercel prüfen." });
   if (r.devices === 0) return json(404, { code: "no_device", error: "Für dein Konto ist noch kein Gerät gespeichert (Code no_device). Bitte „Ausschalten“ und wieder „Einschalten“." });
