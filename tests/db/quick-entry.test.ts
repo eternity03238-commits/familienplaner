@@ -411,3 +411,16 @@ test("projects (0015): child plans steps for its own task; steps not after the d
     void me;
   });
 });
+
+test("looks (0016): child sets its own look, guardians may too, others not; only known values", async () => {
+  await tx(async (q, as, fails) => {
+    const w = await world(q, as);
+    await as(w.dev);
+    await q("select public.set_person_look($1, 'forest', 'volcano')", [w.a]);
+    assert.deepEqual((await q("select look, world from public.persons where id = $1", [w.a]))[0], { look: "forest", world: "volcano" });
+    assert.equal(await fails("select public.set_person_look($1, 'pink', 'volcano')", [w.a]), "22023");
+    assert.equal(await fails("select public.set_person_look($1, 'tech', 'observatory')", [w.b]), "42501", "not the sibling's");
+    await as(w.p1); await q("select public.set_person_look($1, 'sunset', 'observatory')", [w.b]);
+    await as(w.stranger); assert.equal(await fails("select public.set_person_look($1, 'tech', 'observatory')", [w.a]), "42501");
+  });
+});

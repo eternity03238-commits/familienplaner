@@ -98,6 +98,12 @@
 [data-fo-look="tech"] { --fo-interactive: #7FD6E8; --fo-interactive-ink: #08222A; --fo-interactive-tint: #16343E; }
 [data-fo-look="tech"][data-fo-theme="light"] { --fo-interactive: #0F6577; --fo-interactive-ink: #FFFFFF; --fo-interactive-tint: #E0F1F4; }
 
+/* Sprint 2 (A4): more looks per child. Display preference only. */
+[data-fo-look="forest"] { --fo-interactive: #8FD99B; --fo-interactive-ink: #0B2410; --fo-interactive-tint: #17331C; }
+[data-fo-look="forest"][data-fo-theme="light"] { --fo-interactive: #2F7A3B; --fo-interactive-ink: #FFFFFF; --fo-interactive-tint: #E2F2E4; }
+[data-fo-look="sunset"] { --fo-interactive: #FFB38A; --fo-interactive-ink: #2E1406; --fo-interactive-tint: #3D2215; }
+[data-fo-look="sunset"][data-fo-theme="light"] { --fo-interactive: #A84A12; --fo-interactive-ink: #FFFFFF; --fo-interactive-tint: #F8E6DA; }
+
 @media (prefers-reduced-motion: reduce) {
   :root { --fo-motion-fast: 0ms; --fo-motion-normal: 0ms; }
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }

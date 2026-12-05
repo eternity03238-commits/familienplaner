@@ -22,7 +22,9 @@ import { checkPin, hasPin, isOwnDevice, isUnlocked, lockNow, setOwnDevice, setPi
 import type { LiveFamily } from "../../lib/live/session.ts";
 import { PinPad } from "./PinPad.tsx";
 import { addMinutes, chime, formatLeft, pauseTimer, resumeTimer, startTimer, stopTimer, suggestMinutes, useTimer } from "../../lib/live/timer.ts";
-import { useEffect } from "react";
+import { createContext, useContext, useEffect } from "react";
+import { savePersonLook, usePersonLook, type World } from "../../lib/live/look-client.ts";
+import { LOOKS, usePrefs, type Look } from "../Prefs.tsx";
 
 const PIN_EVENT = "familyos:pin";
 const subscribePin = (fn: () => void) => { window.addEventListener(PIN_EVENT, fn); return () => window.removeEventListener(PIN_EVENT, fn); };
@@ -70,8 +72,12 @@ function PinGate({ name, mode }: { name: string; mode: "none" | "locked" }) {
   );
 }
 
+const WorldCtx = createContext<{ world: World; setWorld: (w: World) => void }>({ world: "observatory", setWorld: () => {} });
+
 function ChildViews({ family }: { family: LiveFamily }) {
-  return <><TimerBar /><ChildView family={family} /></>;
+  const me = family.members.find(m => m.isMe)!;
+  const look = usePersonLook(me.personId);
+  return <WorldCtx.Provider value={look}><TimerBar /><ChildView family={family} /></WorldCtx.Provider>;
 }
 
 function ChildView({ family }: { family: LiveFamily }) {
@@ -100,6 +106,7 @@ function ChildToday({ family }: { family: LiveFamily }) {
   const ev = useEvents(range.from, range.to);
   const { loading, tasks } = useTasks();
   const evening = Number(new Intl.DateTimeFormat("de-DE", { timeZone: "Europe/Berlin", hour: "numeric", hourCycle: "h23" }).format(new Date())) >= 18;
+  const { world } = useContext(WorldCtx);
   const todays = byDay(ev.events, range.day, 1)[0].events;
   const mine = tasks.filter(t => t.childId === me.personId);
   const plan = planKidDay(mine, range.day);
@@ -110,7 +117,7 @@ function ChildToday({ family }: { family: LiveFamily }) {
   return (
     <div className="fo-live">
       <section className={`fo-hero fo-hero--${evening ? "night" : "dusk"} fo-art-enabled`} aria-labelledby="kid-hello">
-        <SceneHero scene="observatory" time={evening ? "night" : "dusk"} eager toggleable />
+        <SceneHero scene={world} time={evening ? "night" : "dusk"} eager toggleable={world === "observatory"} />
         <p className="fo-eyebrow">{dayLabel(range.day)}</p>
         <h1 id="kid-hello">Hallo {me.name}!</h1>
         {!ev.loading && todays.length > 0 && <p className="fo-kid-herotimes">{todays.slice(0, 3).map(e => `${e.allDay ? "" : `${timeOf(e.startsAt!)} `}${e.title}`).join(" · ")}</p>}
@@ -511,6 +518,30 @@ function TimerBar() {
   );
 }
 
+const LOOK_LABEL: Record<Look, string> = { explorer: "Lila", tech: "Blau", forest: "Grün", sunset: "Orange" };
+/** Own colour and world; saved for the child so every device looks the same. Display only. */
+function LookPicker({ personId }: { personId: string }) {
+  const { look, setLook } = usePrefs();
+  const { world, setWorld } = useContext(WorldCtx);
+  const [saved, setSaved] = useState<boolean | null>(null);
+  const save = (l: Look, w: World) => { setLook(l); setWorld(w); void savePersonLook(personId, l, w).then(setSaved); };
+  return (
+    <section aria-labelledby="look-h" className="fo-kid-plan">
+      <p className="fo-kid-plan__head" id="look-h"><Sparkles size={18} aria-hidden="true" /><strong>Dein Design</strong></p>
+      <fieldset className="fo-kid-look">
+        <legend>Deine Farbe</legend>
+        {LOOKS.map(l => <label key={l} data-fo-look={l}><input type="radio" name="look" checked={look === l} onChange={() => save(l, world)} /><span className="fo-kid-swatch" aria-hidden="true" />{LOOK_LABEL[l]}</label>)}
+      </fieldset>
+      <fieldset className="fo-kid-look">
+        <legend>Deine Welt</legend>
+        <label><input type="radio" name="world" checked={world === "observatory"} onChange={() => save(look, "observatory")} />🔭 Sternwarte</label>
+        <label><input type="radio" name="world" checked={world === "volcano"} onChange={() => save(look, "volcano")} />🌋 Expedition</label>
+      </fieldset>
+      {saved === false && <p className="fo-status fo-status--warning" role="alert">Konnte nicht gespeichert werden – auf diesem Gerät ist es trotzdem eingestellt.</p>}
+    </section>
+  );
+}
+
 /** Own iPhone → no PIN; shared device → PIN. Switching to "own" needs the current PIN once (no sibling shortcut). */
 function DeviceLock() {
   const own = useSyncExternalStore(subscribePin, isOwnDevice, () => false);
@@ -658,6 +689,7 @@ function ChildProfile({ family }: { family: LiveFamily }) {
     <div className="fo-live">
       <header className="fo-viewhead"><h1>{me.name}</h1><p>{family.familyName}</p></header>
       <PushSettings child />
+      <LookPicker personId={me.personId} />
       <DeviceLock />
       <p className="fo-live-small">Mama oder Papa sehen in ihrer App, welche Missionen du geschafft hast und was du selbst eingetragen hast.</p>
       <Link className="fo-live-link" href="/explore">Zurück zu meinem Tag</Link>
