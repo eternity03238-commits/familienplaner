@@ -5,10 +5,11 @@
  */
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Camera, CheckCircle2, Circle, Loader2, Lock, MapPin, Plus, Send, Sparkles, Trash2, X } from "lucide-react";
+import { Camera, CheckCircle2, Circle, Loader2, Lock, MapPin, Plus, Rocket, Send, Sparkles, Trash2, X } from "lucide-react";
 import { useCallback, useId, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
 import { readHomeworkPhoto, type Proposal } from "../../lib/live/homework-client.ts";
 import { notifyRequest } from "../../lib/live/push-client.ts";
+import { planKidDay } from "../../lib/live/kid-plan.ts";
 import { PushSettings } from "./PushSettings.tsx";
 import { SwitchToParent } from "./SwitchToParent.tsx";
 import { SceneHero } from "../art/SceneHero.tsx";
@@ -86,8 +87,7 @@ function ChildToday({ family }: { family: LiveFamily }) {
   const { loading, tasks } = useTasks();
   const evening = Number(new Intl.DateTimeFormat("de-DE", { timeZone: "Europe/Berlin", hour: "numeric", hourCycle: "h23" }).format(new Date())) >= 18;
   const todays = byDay(ev.events, range.day, 1)[0].events;
-  const mine = tasks.filter(t => t.childId === me.personId);
-  const missions = mine.filter(t => !t.dueOn || t.dueOn <= addDays(range.day, 1) || t.done && t.dueOn === range.day);
+  const plan = planKidDay(tasks.filter(t => t.childId === me.personId), range.day);
   const asks = tasks.filter(t => t.childId !== me.personId && t.createdBy === me.personId);
   return (
     <div className="fo-live">
@@ -96,14 +96,29 @@ function ChildToday({ family }: { family: LiveFamily }) {
         <p className="fo-eyebrow">{dayLabel(range.day)}</p>
         <h1 id="kid-hello">Hallo {me.name}!</h1>
       </section>
+      <KidAdd family={family} />
       <section aria-labelledby="kid-missions">
-        <SectionHeading id="kid-missions" title="Deine Missionen" />
-        {loading ? <Skeleton lines={2} label="Missionen werden geladen" /> : <Missions tasks={missions} empty="Heute keine Missionen. Genieß den Tag!" />}
-        <KidAdd family={family} />
+        <SectionHeading id="kid-missions" title="Heute zu tun" />
+        {loading ? <Skeleton lines={2} label="Missionen werden geladen" /> : <>
+          {plan.total > 0 && <Progress done={plan.doneCount} total={plan.total} />}
+          {plan.allDone
+            ? <p className="fo-kid-cheer">{plan.total > 0 ? "Alles für heute geschafft! 🌟" : "Für heute steht nichts an. 🌟"}</p>
+            : <MissionList tasks={plan.today} today={range.day} />}
+        </>}
       </section>
+      {!loading && plan.allDone && (
+        <section aria-labelledby="kid-ahead" className="fo-kid-ahead">
+          <SectionHeading id="kid-ahead" title="Wenn du Lust hast" />
+          {plan.ahead.length > 0
+            ? <><p className="fo-live-small">Das kannst du schon für die nächsten Tage erledigen:</p><MissionList tasks={plan.ahead} today={range.day} /></>
+            : <p className="fo-live-small">Für die nächsten Tage ist auch schon alles erledigt.</p>}
+          <Link className="fo-kid-projectlink" href="/explore/projekt"><Rocket size={20} aria-hidden="true" /><span><strong>An einem Projekt weiterarbeiten</strong><small>Referat, Lesetagebuch oder Lernplan – Schritt für Schritt</small></span></Link>
+        </section>
+      )}
+      {!loading && plan.done.length > 0 && <DoneDrawer tasks={plan.done} />}
       {asks.length > 0 && <Requests tasks={asks} family={family} />}
       <section aria-labelledby="kid-today">
-        <SectionHeading id="kid-today" title="Heute" />
+        <SectionHeading id="kid-today" title="Termine heute" />
         {ev.loading ? <Skeleton lines={2} label="Termine werden geladen" /> : todays.length ? <Events events={todays} /> : <p className="fo-live-small">Heute keine Termine.</p>}
       </section>
     </div>
@@ -111,31 +126,61 @@ function ChildToday({ family }: { family: LiveFamily }) {
 }
 const addDays = (ymd: string, n: number) => new Date(Date.parse(`${ymd}T12:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
 
-function Missions({ tasks, empty }: { tasks: Task[]; empty: string }) {
-  const [party, setParty] = useState<string | null>(null);
-  const done = tasks.filter(t => t.done).length;
-  if (tasks.length === 0) return <p className="fo-live-small">{empty}</p>;
-  const toggle = (t: Task) => void setTaskDone(t.id, !t.done).then(r => {
-    if (r.ok) { if (!t.done) { setParty(t.id); setTimeout(() => setParty(null), 1400); } announceChange(); }
-  });
+function Progress({ done, total }: { done: number; total: number }) {
   return (
     <>
-      <div className="fo-kid-progress" role="img" aria-label={`${done} von ${tasks.length} Missionen geschafft`}>
-        <span style={{ inlineSize: `${(done / tasks.length) * 100}%` }} />
+      <div className="fo-kid-progress" role="img" aria-label={`${done} von ${total} Missionen geschafft`}>
+        <span style={{ inlineSize: `${(done / total) * 100}%` }} />
       </div>
-      <p className="fo-live-small">{done === tasks.length ? "Alle Missionen geschafft! 🌟" : `${done} von ${tasks.length} geschafft`}</p>
-      <ul className="fo-kid-missions">
+      {done < total && <p className="fo-live-small">{`${done} von ${total} geschafft`}</p>}
+    </>
+  );
+}
+
+/** Open missions; ticking one off lets it fly into "Erledigt" after a short sparkle. */
+function MissionList({ tasks, today }: { tasks: Task[]; today: string }) {
+  const [party, setParty] = useState<string | null>(null);
+  const toggle = (t: Task) => {
+    setParty(t.id);
+    void setTaskDone(t.id, !t.done).then(r => { setTimeout(() => { setParty(null); if (r.ok) announceChange(); }, r.ok && !t.done ? 700 : 0); });
+  };
+  return (
+    <ul className="fo-kid-missions">
+      {tasks.map(t => (
+        <li key={t.id} data-done={t.done || party === t.id} data-party={party === t.id}>
+          <button type="button" onClick={() => toggle(t)} aria-pressed={t.done}>
+            {t.done || party === t.id ? <CheckCircle2 size={28} aria-hidden="true" /> : <Circle size={28} aria-hidden="true" />}
+            <span><strong>{t.title}</strong><small>{t.done ? "Geschafft!" : dueHint(t.dueOn, today)}</small></span>
+            {party === t.id && <Sparkles className="fo-kid-sparkle" size={24} aria-hidden="true" />}
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
+}
+function dueHint(dueOn: string | null, today: string): string {
+  if (!dueOn) return "wenn du Zeit hast";
+  if (dueOn < today) return `war bis ${dayLabel(dueOn)} fällig`;
+  if (dueOn === today) return "heute";
+  if (dueOn === addDays(today, 1)) return "bis morgen";
+  return `bis ${dayLabel(dueOn)}`;
+}
+
+/** Finished missions, folded away; tapping one un-ticks it (mistakes happen). */
+function DoneDrawer({ tasks }: { tasks: Task[] }) {
+  return (
+    <details className="fo-kid-done">
+      <summary><CheckCircle2 size={18} aria-hidden="true" />Erledigt ({tasks.length})</summary>
+      <ul>
         {tasks.map(t => (
-          <li key={t.id} data-done={t.done} data-party={party === t.id}>
-            <button type="button" onClick={() => toggle(t)} aria-pressed={t.done}>
-              {t.done ? <CheckCircle2 size={28} aria-hidden="true" /> : <Circle size={28} aria-hidden="true" />}
-              <span><strong>{t.title}</strong><small>{t.done ? "Geschafft!" : t.dueOn ? `bis ${dayLabel(t.dueOn)}` : "ohne Frist"}</small></span>
-              {party === t.id && <Sparkles className="fo-kid-sparkle" size={24} aria-hidden="true" />}
+          <li key={t.id}>
+            <button type="button" onClick={() => void setTaskDone(t.id, false).then(r => { if (r.ok) announceChange(); })} aria-label={`„${t.title}“ wieder öffnen`}>
+              <CheckCircle2 size={20} aria-hidden="true" /><span>{t.title}</span><small>Wieder öffnen</small>
             </button>
           </li>
         ))}
       </ul>
-    </>
+    </details>
   );
 }
 
@@ -174,14 +219,17 @@ function ChildCalendar() {
 function ChildMissions({ family }: { family: LiveFamily }) {
   const me = family.members.find(m => m.isMe)!;
   const { loading, tasks } = useTasks();
-  const sorted = tasks.filter(t => t.childId === me.personId)
-    .sort((a, b) => Number(a.done) - Number(b.done) || (a.dueOn ?? "9").localeCompare(b.dueOn ?? "9"));
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Berlin" }).format(new Date());
+  const mine = tasks.filter(t => t.childId === me.personId);
+  const open = mine.filter(t => !t.done).sort((a, b) => (a.dueOn ?? "9999").localeCompare(b.dueOn ?? "9999"));
+  const done = planKidDay(mine, today).done;
   const asks = tasks.filter(t => t.childId !== me.personId && t.createdBy === me.personId);
   return (
     <div className="fo-live">
       <header className="fo-viewhead"><h1>Alle Missionen</h1></header>
       <KidAdd family={family} />
-      {loading ? <Skeleton lines={3} label="Missionen werden geladen" /> : <Missions tasks={sorted} empty="Noch keine Missionen." />}
+      {loading ? <Skeleton lines={3} label="Missionen werden geladen" /> : open.length ? <MissionList tasks={open} today={today} /> : <p className="fo-kid-cheer">Keine offenen Missionen. 🌟</p>}
+      {!loading && done.length > 0 && <DoneDrawer tasks={done} />}
       {asks.length > 0 && <Requests tasks={asks} family={family} />}
     </div>
   );

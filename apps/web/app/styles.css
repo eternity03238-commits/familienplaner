@@ -541,3 +541,25 @@ main.fo-pair .fo-art-enabled.fo-hero.fo-pair__hero { margin-inline: 0; inline-si
   font: inherit; font-size: 1.5rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; text-align: center; }
 .fo-switch-parent { display: block; margin: 16px auto 0; }
 .fo-live-diag { margin: 8px 0 0; font-size: 0.75rem; color: var(--fo-ink-muted); overflow-wrap: anywhere; }
+
+/* Kinderansicht: heute, vorarbeiten, Erledigt eingeklappt */
+.fo-kid-cheer { margin: var(--fo-space-2) 0 0; padding: var(--fo-space-3) var(--fo-space-4); border-radius: var(--fo-radius-lg); background: var(--fo-surface-raised); font-weight: 700; }
+.fo-kid-missions li[data-party="true"] { transition: opacity 600ms var(--fo-ease); opacity: .55; }
+.fo-kid-projectlink { display: grid; grid-template-columns: auto 1fr; gap: var(--fo-space-3); align-items: center; margin-top: var(--fo-space-3); padding: var(--fo-space-3) var(--fo-space-4);
+  min-height: 64px; border: 1px dashed var(--fo-ink-subtle); border-radius: var(--fo-radius-lg); color: var(--fo-ink); text-decoration: none; }
+.fo-kid-projectlink span { display: grid; gap: 2px; }
+.fo-kid-projectlink small { color: var(--fo-ink-muted); }
+.fo-kid-projectlink:focus-visible { outline: 3px solid var(--fo-focus); outline-offset: 2px; }
+.fo-kid-done { border-top: 1px solid var(--fo-stroke); padding-top: var(--fo-space-2); }
+.fo-kid-done summary { display: flex; align-items: center; gap: 8px; min-height: var(--fo-touch); font-weight: 700; color: var(--fo-ink-muted); cursor: pointer; list-style: none; }
+.fo-kid-done summary::-webkit-details-marker { display: none; }
+.fo-kid-done summary::after { content: "›"; margin-inline-start: auto; transition: transform 200ms var(--fo-ease); font-size: 1.4rem; }
+.fo-kid-done[open] summary::after { transform: rotate(90deg); }
+.fo-kid-done summary:focus-visible { outline: 3px solid var(--fo-focus); outline-offset: 2px; }
+.fo-kid-done ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.fo-kid-done button { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center; width: 100%; min-height: var(--fo-touch); padding: 0 4px;
+  border: 0; background: none; color: var(--fo-ink-muted); font: inherit; text-align: start; cursor: pointer; }
+.fo-kid-done button span { text-decoration: line-through; }
+.fo-kid-done button small { font-size: .75rem; }
+.fo-kid-done button svg { color: var(--fo-success); }
+@media (prefers-reduced-motion: reduce) { .fo-kid-missions li[data-party="true"], .fo-kid-done summary::after { transition: none; } }
