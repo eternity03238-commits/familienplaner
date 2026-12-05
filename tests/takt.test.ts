@@ -18,3 +18,8 @@ test("Takt-Tage: consecutive days with nothing open; empty days don't break; tod
   assert.equal(taktStreak([T("2026-12-05", false), T("2026-12-04", true)], "2026-12-05"), 1, "open today does not break yesterday's run");
   assert.equal(taktStreak([T("2026-12-04", false)], "2026-12-05"), 0);
 });
+
+test("with one adult the first child still gets coral (not tangerine)", () => {
+  assert.deepEqual(familyColors([{ personId: "k", role: "adult" }, { personId: "f", role: "child" }, { personId: "l", role: "child" }], { f: "tech", l: "explorer" }),
+    { f: "coral", l: "lilac", k: "violet" });
+});

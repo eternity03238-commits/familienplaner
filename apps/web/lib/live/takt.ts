@@ -10,14 +10,14 @@ const ORDER: PersonColor[] = ["violet", "tangerine", "coral", "lilac"];
 
 export function familyColors(members: { personId: string; role: string }[], looks: Record<string, string>): Record<string, PersonColor> {
   const out: Record<string, PersonColor> = {}, used = new Set<PersonColor>();
-  const take = (id: string, wish: PersonColor | undefined) => {
-    const c = wish && !used.has(wish) ? wish : ORDER.find(o => !used.has(o)) ?? "violet";
+  const take = (id: string, prefs: (PersonColor | undefined)[]) => {
+    const c = prefs.find((x): x is PersonColor => !!x && !used.has(x)) ?? ORDER.find(o => !used.has(o)) ?? "violet";
     out[id] = c; used.add(c);
   };
-  const adults = members.filter(m => m.role !== "child"), kids = members.filter(m => m.role === "child");
-  adults.forEach((m, i) => take(m.personId, i === 0 ? "violet" : i === 1 ? "tangerine" : undefined));
-  kids.forEach(m => take(m.personId, LOOK_COLOR[looks[m.personId] ?? ""]));
-  kids.forEach((m, i) => { if (!looks[m.personId] && i < 2 && !Object.values(out).includes(i === 0 ? "coral" : "lilac")) { used.delete(out[m.personId]); take(m.personId, i === 0 ? "coral" : "lilac"); } });
+  const kids = members.filter(m => m.role === "child");
+  // Children first, so their own pick (or coral, lilac) is never taken by an adult; adults violet, tangerine.
+  kids.forEach(m => take(m.personId, [LOOK_COLOR[looks[m.personId] ?? ""], "coral", "lilac"]));
+  members.filter(m => m.role !== "child").forEach(m => take(m.personId, ["violet", "tangerine"]));
   return out;
 }
 

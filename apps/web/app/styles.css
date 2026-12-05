@@ -712,7 +712,7 @@ a.fo-tile:active { transform: scale(0.985); }
 .fo-app--parent main { padding-block-end: calc(7rem + env(safe-area-inset-bottom)); }
 .fo-live-missed svg { color: var(--fo-ink-muted); }
 /* Familien-Takt (Design 2): Ton-Material über Verläufe der Personenfarbe, Füllstand über --p. */
-@property --p { syntax: "<percentage>"; inherits: false; initial-value: 100%; }
+@property --p { syntax: "<percentage>"; inherits: true; initial-value: 100%; }
 .fo-takt { position: relative; margin-inline: auto; filter: drop-shadow(0 14px 22px rgba(60, 30, 110, .18)); }
 .fo-takt__layer, .fo-takt__layer img { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; }
 /* open share: the same shape, light and airy; done share: the original, revealed from the bottom */
