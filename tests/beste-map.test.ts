@@ -2,15 +2,14 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { mapLessons, pickStudent } from "../apps/web/lib/beste/map.ts";
 
-const L = (date: string, subject: { id: number; name: string }, notes: { id: number; type: string; description?: string }[] = []) =>
-  ({ id: Math.random(), subject: { ...subject, local_id: subject.name.slice(0, 2) }, day: { date }, notes: notes.map(n => ({ id: n.id, description: n.description ?? "", type: { name: n.type } })), teachers: [{ name: "X" }] });
-const EN = { id: 1, name: "Englisch" }, MA = { id: 2, name: "Mathematik" };
+const L = (date: string, subject: { id: number; name: string }, notes: { id: number; type: string; description?: string }[] = [], nr = 1) =>
+  ({ id: Math.random(), nr, subject: { ...subject, local_id: subject.name.slice(0, 2) }, day: { date }, notes: notes.map(n => ({ id: n.id, description: n.description ?? "", type: { name: n.type } })), teachers: [{ name: "X" }] });
+const EN = { id: 1, name: "Englisch" }, MA = { id: 2, name: "Mathematik" }, GE = { id: 3, name: "Geschichte" };
 const TODAY = "2026-12-07";
 
-test("homework is due at the next lesson of the same subject; only homework and exams pass", () => {
+test("homework is due on the lesson it is entered at; only homework and exams pass", () => {
   const items = mapLessons([
-    L("2026-12-07", EN, [{ id: 10, type: "Hausaufgabe", description: "Vokabeln Unit 3\nlernen" }, { id: 11, type: "Stundeninhalt", description: "can/can't" }]),
-    L("2026-12-09", EN),
+    L("2026-12-09", EN, [{ id: 10, type: "Hausaufgabe", description: "Vokabeln Unit 3\nlernen" }, { id: 11, type: "Stundeninhalt", description: "can/can't" }]),
     L("2026-12-08", MA, [{ id: 12, type: "Sonstige Leistung", description: "Note" }]),
     L("2026-12-11", MA, [{ id: 13, type: "Klassenarbeit", description: "Brüche" }])
   ], TODAY);
@@ -21,12 +20,15 @@ test("homework is due at the next lesson of the same subject; only homework and 
   assert.ok(!JSON.stringify(items).includes("can/can't") && !JSON.stringify(items).includes("Note"), "lesson content and grades never pass");
 });
 
-test("old homework and past exams are skipped; without a next lesson the due date is a week later; versions change with content", () => {
-  const a = mapLessons([L("2026-11-20", EN, [{ id: 1, type: "Hausaufgabe", description: "alt" }]), L("2026-12-01", MA, [{ id: 2, type: "Klassenarbeit" }]),
-    L("2026-12-07", MA, [{ id: 3, type: "Hausaufgabe", description: "" }])], TODAY);
-  assert.deepEqual(a.map(i => [i.title, i.date]), [["Mathematik: Hausaufgabe", "2026-12-14"]]);
-  const b = mapLessons([L("2026-12-07", MA, [{ id: 3, type: "Hausaufgabe", description: "S. 34" }])], TODAY);
-  assert.notEqual(a[0].version, b[0].version);
+test("this week's past homework is gone; double periods count once (different note ids, same text)", () => {
+  const items = mapLessons([
+    L("2026-12-04", GE, [{ id: 1, type: "Hausaufgabe", description: "Quelle lesen" }]),
+    L("2026-12-08", GE, [{ id: 2, type: "Hausaufgabe", description: "Arbeitsblatt" }], 1),
+    L("2026-12-08", GE, [{ id: 3, type: "Hausaufgabe", description: "Arbeitsblatt" }], 2),
+    L("2026-12-09", MA, [{ id: 4, type: "Klassenarbeit", description: "" }], 3),
+    L("2026-12-09", MA, [{ id: 5, type: "Klassenarbeit", description: "" }], 4)
+  ], TODAY);
+  assert.deepEqual(items.map(i => `${i.kind}:${i.title}:${i.date}`), ["homework:Geschichte: Arbeitsblatt:2026-12-08", "exam:Klassenarbeit Mathematik:2026-12-09"]);
   assert.deepEqual(mapLessons([{ nonsense: true }, null], TODAY), []);
 });
 

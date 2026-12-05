@@ -565,3 +565,8 @@ main.fo-pair .fo-art-enabled.fo-hero.fo-pair__hero { margin-inline: 0; inline-si
 @media (prefers-reduced-motion: reduce) { .fo-kid-missions li[data-party="true"], .fo-kid-done summary::after { transition: none; } }
 .fo-live-beste { display: grid; gap: 6px; padding: 10px 0; border-top: 1px solid var(--fo-stroke); }
 .fo-live-beste p { margin: 0; }
+/* Lernplan card (0014): one per class test, tokens only. */
+.fo-kid-plan { display: grid; gap: var(--fo-space-2); padding: var(--fo-space-3) var(--fo-space-4); margin-block-end: var(--fo-space-3); background: var(--fo-surface-raised); border: 1px solid var(--fo-stroke); border-radius: var(--fo-radius-md); }
+.fo-kid-plan__head { display: flex; align-items: center; gap: var(--fo-space-2); margin: 0; }
+.fo-kid-plan__head span { margin-inline-start: auto; font-weight: 800; color: var(--fo-ink-muted); white-space: nowrap; }
+.fo-kid-plan .fo-kid-done { border-top: 0; padding-top: 0; }

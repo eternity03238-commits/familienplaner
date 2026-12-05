@@ -22,3 +22,17 @@ test("done tasks go to the folded list, newest first, only the last week", () =>
   const p = planKidDay([T("A", TODAY, true), T("B", "2026-12-03", true), T("C", "2026-11-20", true), T("D", null, true)], TODAY);
   assert.deepEqual(p.done.map(t => t.id), ["A", "B", "D"]);
 });
+
+test("learning plans: steps grouped per test, progress, next step, test day; steps not repeated under 'Wenn du Lust hast'", async () => {
+  const { studyPlans, stepLabel, planKidDay } = await import("../apps/web/lib/live/kid-plan.ts");
+  const s = (id: string, title: string, dueOn: string, done = false) => ({ id, title, dueOn, done, seriesId: null, planEventId: "ex1", subject: "Mathematik" });
+  const tasks = [s("1", "Mathematik-Arbeit: Stoff sammeln: Was kommt dran?", "2026-12-05", true), s("2", "Mathematik-Arbeit: Üben", "2026-12-06"),
+    s("3", "Mathematik-Arbeit: Üben Teil 2", "2026-12-07"), s("4", "Mathematik-Arbeit: Probetest und Lücken schließen", "2026-12-08"),
+    { id: "5", title: "Englisch: Vokabeln", dueOn: "2026-12-07", done: false, seriesId: null, planEventId: null }];
+  const [p] = studyPlans(tasks, "2026-12-05");
+  assert.equal(p.testDay, "2026-12-09"); assert.equal(p.done, 1); assert.equal(p.steps.length, 4);
+  assert.equal(stepLabel(p.next!.title), "Üben");
+  assert.equal(stepLabel("Mathematik-Arbeit: Stoff sammeln: Was kommt dran?"), "Stoff sammeln: Was kommt dran?");
+  assert.deepEqual(planKidDay(tasks, "2026-12-05").ahead.map(t => t.id), ["5"]);
+  assert.deepEqual(studyPlans(tasks, "2026-12-10"), [], "past tests disappear");
+});

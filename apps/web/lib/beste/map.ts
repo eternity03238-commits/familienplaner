@@ -1,6 +1,7 @@
 /**
  * beste.schule journal lessons → familyOS items (ADR-0011). Pure: no IO.
- * Only notes of type "Hausaufgabe" and "Klassenarbeit" are used; everything else (lesson content, grades,
+ * Only notes of type "Hausaufgabe" (due on the lesson's date) and "Klassenarbeit" are used; the same entry in a
+ * double period counts once; everything else (lesson content, grades,
  * substitution notes, teacher names, rooms) is ignored and never leaves this function.
  */
 import { z } from "zod";
@@ -18,20 +19,11 @@ export interface BesteItem { external_id: string; kind: "homework" | "exam"; ver
 
 const HOMEWORK = /^hausaufgabe/i, EXAM = /^(klassenarbeit|klausur|leistungskontrolle|test)/i;
 const ymd = (s: string) => s.slice(0, 10);
-const addDays = (d: string, n: number) => new Date(Date.parse(`${d}T12:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
 const firstLine = (s?: string | null) => (s ?? "").split(/\r?\n/).map(x => x.trim()).find(Boolean)?.replace(/\s+/g, " ") ?? "";
 const hash = (s: string) => { let h = 5381; for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0; return (h >>> 0).toString(36); };
 
 export function mapLessons(raw: unknown[], today: string): BesteItem[] {
   const lessons = raw.map(l => Lesson.safeParse(l)).filter(r => r.success).map(r => r.data!).filter(l => l.day?.date);
-  // Dates on which each subject is taught, to find "the next lesson" as homework due date.
-  const bySubject = new Map<string, string[]>();
-  for (const l of lessons) {
-    const key = String(l.subject?.id ?? l.subject?.name ?? "");
-    if (!key) continue;
-    bySubject.set(key, [...(bySubject.get(key) ?? []), ymd(l.day!.date)]);
-  }
-  for (const v of bySubject.values()) v.sort();
   const out: BesteItem[] = [];
   const seen = new Set<string>();
   for (const l of lessons) {
@@ -41,18 +33,18 @@ export function mapLessons(raw: unknown[], today: string): BesteItem[] {
       const type = n.type?.name ?? "";
       const text = firstLine(n.description);
       if (HOMEWORK.test(type)) {
-        const key = String(l.subject?.id ?? l.subject?.name ?? "");
-        const next = (bySubject.get(key) ?? []).find(d => d > date) ?? addDays(date, 7);
-        if (next < today) continue;
-        const id = `hw:${n.id}`;
-        if (seen.has(id)) continue; seen.add(id);
+        // The school enters homework at the lesson it is due for (checked with the family: past weeks' homework
+        // appeared a week too late with "next lesson"), so the lesson date is the due date.
+        if (date < today) continue;
         const title = `${subject ? `${subject}: ` : ""}${text || "Hausaufgabe"}`.slice(0, 200);
-        out.push({ external_id: id, kind: "homework", version: hash(`${title}|${next}`), title, subject, date: next });
+        const id = `hw:${n.id}`, same = `hw|${title.toLowerCase()}|${date}`;
+        if (seen.has(id) || seen.has(same)) continue; seen.add(id); seen.add(same);
+        out.push({ external_id: id, kind: "homework", version: hash(`${title}|${date}`), title, subject, date });
       } else if (EXAM.test(type)) {
         if (date < today) continue;
-        const id = `ex:${n.id}`;
-        if (seen.has(id)) continue; seen.add(id);
         const title = `${type.trim() || "Klassenarbeit"}${subject ? ` ${subject}` : ""}${text ? `: ${text}` : ""}`.slice(0, 200);
+        const id = `ex:${n.id}`, same = `ex|${subject ?? ""}|${date}`;
+        if (seen.has(id) || seen.has(same)) continue; seen.add(id); seen.add(same);
         out.push({ external_id: id, kind: "exam", version: hash(`${title}|${date}`), title, subject, date });
       }
     }

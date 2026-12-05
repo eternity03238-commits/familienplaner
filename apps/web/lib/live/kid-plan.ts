@@ -6,7 +6,7 @@
  *   (e.g. "Ranzen packen", "Vokabeln täglich") belong to their own day and are left out.
  * - done: finished tasks of the last 7 days, newest first, for the folded "Erledigt" list.
  */
-export interface KidTask { id: string; title: string; dueOn: string | null; done: boolean; seriesId: string | null }
+export interface KidTask { id: string; title: string; dueOn: string | null; done: boolean; seriesId: string | null; planEventId?: string | null; subject?: string | null }
 
 const addDays = (ymd: string, n: number) => new Date(Date.parse(`${ymd}T12:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
 
@@ -14,9 +14,28 @@ export function planKidDay<T extends KidTask>(tasks: T[], today: string) {
   const open = tasks.filter(t => !t.done);
   const todayOpen = open.filter(t => t.dueOn !== null && t.dueOn <= today).sort((a, b) => a.dueOn!.localeCompare(b.dueOn!) || a.title.localeCompare(b.title));
   const doneToday = tasks.filter(t => t.done && t.dueOn !== null && t.dueOn <= today && t.dueOn >= addDays(today, -1));
-  const ahead = open.filter(t => t.seriesId === null && (t.dueOn === null || t.dueOn > today))
+  // Study steps are shown on their learning-plan card, not again here.
+  const ahead = open.filter(t => t.seriesId === null && !t.planEventId && (t.dueOn === null || t.dueOn > today))
     .sort((a, b) => (a.dueOn ?? "9999").localeCompare(b.dueOn ?? "9999")).slice(0, 5);
   const done = tasks.filter(t => t.done && (t.dueOn === null || t.dueOn >= addDays(today, -7)))
     .sort((a, b) => (b.dueOn ?? "").localeCompare(a.dueOn ?? "")).slice(0, 20);
   return { today: todayOpen, total: todayOpen.length + doneToday.length, doneCount: doneToday.length, ahead, done, allDone: todayOpen.length === 0 };
 }
+
+/**
+ * Learning plans (one per class test): its steps, how many are done, the next open step and the test day.
+ * The last step is always planned for the day before the test (migration 0014), so test day = last step + 1.
+ */
+export function studyPlans<T extends KidTask>(tasks: T[], today: string) {
+  const byEvent = new Map<string, T[]>();
+  for (const t of tasks) if (t.planEventId && t.dueOn) byEvent.set(t.planEventId, [...(byEvent.get(t.planEventId) ?? []), t]);
+  return [...byEvent.entries()].map(([eventId, steps]) => {
+    steps.sort((a, b) => a.dueOn!.localeCompare(b.dueOn!) || a.title.localeCompare(b.title));
+    const testDay = addDays(steps[steps.length - 1].dueOn!, 1);
+    const subject = steps[0].subject ?? steps[0].title.split("-Arbeit")[0];
+    return { eventId, subject, testDay, steps, done: steps.filter(s => s.done).length, next: steps.find(s => !s.done) ?? null };
+  }).filter(p => p.testDay >= today).sort((a, b) => a.testDay.localeCompare(b.testDay));
+}
+
+/** "Mathematik-Arbeit: Üben Teil 2" → "Üben Teil 2". */
+export const stepLabel = (title: string) => title.includes(": ") ? title.slice(title.indexOf(": ") + 2) : title;

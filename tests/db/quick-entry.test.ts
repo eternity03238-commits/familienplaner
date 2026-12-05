@@ -354,3 +354,37 @@ test("beste.schule (0013): homework → child tasks, exams → family events; id
     assert.equal((await q("select count(*)::int n from public.srv_beste_connections()"))[0].n, 0);
   });
 });
+
+test("learning plans (0014): exam gets study steps before the date; moves re-plan, done steps stay; double periods merge", async () => {
+  await tx(async (q, as, fails) => {
+    const w = await world(q, as);
+    const day = async (n: number) => (await q("select ((now() at time zone 'Europe/Berlin')::date + $1::int)::text d", [n]))[0].d as string;
+    await as("service");
+    const con = (await q("select public.srv_save_beste_connection($1, $2, 'eltern', '{\"access_token\":\"a\"}'::jsonb) id", [w.me1, w.a]))[0].id as string;
+    const from = await day(0), to = await day(28);
+    const apply = (items: object[]) => q("select public.srv_apply_beste_items($1, $2::date, $3::date, $4::jsonb)", [con, from, to, JSON.stringify(items)]);
+    const exam = async (n: number) => ({ external_id: "ex:1", kind: "exam", version: String(n), title: "Klassenarbeit Mathematik", subject: "Mathematik", date: await day(n) });
+    const hw = async (id: string) => ({ external_id: id, kind: "homework", version: "1", title: "Geschichte: Arbeitsblatt", subject: "Geschichte", date: await day(3) });
+    await apply([await exam(6), await hw("hw:1"), await hw("hw:2")]);
+    await as(w.dev);
+    const steps = async () => (await q("select title, due_on::text d, status from public.tasks where provenance = 'learning_plan' order by due_on"));
+    let s = await steps();
+    assert.deepEqual(s.map(r => r.title), ["Mathematik-Arbeit: Stoff sammeln: Was kommt dran?", "Mathematik-Arbeit: Üben", "Mathematik-Arbeit: Üben Teil 2", "Mathematik-Arbeit: Probetest und Lücken schließen"]);
+    assert.deepEqual(s.map(r => r.d), [await day(1), await day(3), await day(4), await day(5)], "spread over the days before the test");
+    assert.equal((await q("select 1 from public.tasks where provenance = 'beste_schule'")).length, 1, "same homework in a double period counts once");
+    await q("select public.set_task_done(id, true) from public.tasks where title like '%Stoff sammeln%'");
+    await as("service"); await apply([await exam(6), await hw("hw:1")]);
+    await as(w.dev); assert.equal((await steps()).length, 4, "unchanged date: nothing re-planned");
+    await as("service"); await apply([await exam(2), await hw("hw:2")]);
+    await as(w.dev);
+    s = await steps();
+    assert.deepEqual(s.map(r => `${String(r.title).split(": ")[1]}:${r.status}`).sort(), ["Probetest und Lücken schließen:open", "Stoff sammeln und üben:open", "Stoff sammeln:done"], "moved closer: compressed, done step kept");
+    assert.equal((await q("select 1 from public.tasks where provenance = 'beste_schule'")).length, 1, "homework kept via its second id");
+    await as(w.p1);
+    const ev = (await q("select id from public.calendar_events where source = 'beste_schule'"))[0].id;
+    assert.equal((await q("select public.create_learning_plan($1) n", [ev]))[0].n, 2, "guardian may re-plan: the two open steps are rebuilt");
+    await as(w.stranger); assert.equal(await fails("select public.create_learning_plan($1)", [ev]), "42501", "other families may not");
+    await as("service"); await apply([]);
+    await as(w.dev); assert.equal((await steps()).length, 0, "test gone: its plan goes too");
+  });
+});

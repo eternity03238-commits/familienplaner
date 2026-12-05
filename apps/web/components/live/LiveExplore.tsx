@@ -5,11 +5,11 @@
  */
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Camera, CheckCircle2, Circle, Loader2, Lock, MapPin, Plus, Rocket, Send, Sparkles, Trash2, X } from "lucide-react";
+import { BookOpen, Camera, CheckCircle2, Circle, Loader2, Lock, MapPin, Plus, Rocket, Send, Sparkles, Trash2, X } from "lucide-react";
 import { useCallback, useId, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
 import { readHomeworkPhoto, type Proposal } from "../../lib/live/homework-client.ts";
 import { notifyRequest } from "../../lib/live/push-client.ts";
-import { planKidDay } from "../../lib/live/kid-plan.ts";
+import { planKidDay, stepLabel, studyPlans } from "../../lib/live/kid-plan.ts";
 import { PushSettings } from "./PushSettings.tsx";
 import { SwitchToParent } from "./SwitchToParent.tsx";
 import { SceneHero } from "../art/SceneHero.tsx";
@@ -88,6 +88,7 @@ function ChildToday({ family }: { family: LiveFamily }) {
   const evening = Number(new Intl.DateTimeFormat("de-DE", { timeZone: "Europe/Berlin", hour: "numeric", hourCycle: "h23" }).format(new Date())) >= 18;
   const todays = byDay(ev.events, range.day, 1)[0].events;
   const plan = planKidDay(tasks.filter(t => t.childId === me.personId), range.day);
+  const plans = studyPlans(tasks.filter(t => t.childId === me.personId), range.day);
   const asks = tasks.filter(t => t.childId !== me.personId && t.createdBy === me.personId);
   return (
     <div className="fo-live">
@@ -106,6 +107,12 @@ function ChildToday({ family }: { family: LiveFamily }) {
             : <MissionList tasks={plan.today} today={range.day} />}
         </>}
       </section>
+      {!loading && plans.length > 0 && (
+        <section aria-labelledby="kid-plans">
+          <SectionHeading id="kid-plans" title="Lernplan" />
+          {plans.map(p => <StudyPlanCard key={p.eventId} plan={p} today={range.day} />)}
+        </section>
+      )}
       {!loading && plan.allDone && (
         <section aria-labelledby="kid-ahead" className="fo-kid-ahead">
           <SectionHeading id="kid-ahead" title="Wenn du Lust hast" />
@@ -164,6 +171,26 @@ function dueHint(dueOn: string | null, today: string): string {
   if (dueOn === today) return "heute";
   if (dueOn === addDays(today, 1)) return "bis morgen";
   return `bis ${dayLabel(dueOn)}`;
+}
+
+/** One class test: progress over its study steps, the next step up front, all steps foldable to tick off early. */
+function StudyPlanCard({ plan, today }: { plan: ReturnType<typeof studyPlans<Task>>[number]; today: string }) {
+  const total = plan.steps.length, left = plan.testDay === today ? "heute" : plan.testDay === addDays(today, 1) ? "morgen" : `am ${dayLabel(plan.testDay)}`;
+  return (
+    <article className="fo-kid-plan" aria-label={`Lernplan ${plan.subject}`}>
+      <p className="fo-kid-plan__head"><BookOpen size={20} aria-hidden="true" /><strong>{plan.subject}-Arbeit {left}</strong><span>{plan.done} von {total} ✓</span></p>
+      <div className="fo-kid-progress" role="img" aria-label={`${plan.done} von ${total} Lernschritten geschafft`}>
+        <span style={{ inlineSize: `${(plan.done / total) * 100}%` }} />
+      </div>
+      <p className="fo-live-small">{plan.next
+        ? <>Als Nächstes: <strong>{stepLabel(plan.next.title)}</strong> ({dueHint(plan.next.dueOn, today)})</>
+        : "Alles gelernt – du bist bereit! 💪"}</p>
+      <details className="fo-kid-done">
+        <summary>Alle Schritte ansehen</summary>
+        <MissionList tasks={plan.steps.map(s => ({ ...s, title: stepLabel(s.title) }))} today={today} />
+      </details>
+    </article>
+  );
 }
 
 /** Finished missions, folded away; tapping one un-ticks it (mistakes happen). */
