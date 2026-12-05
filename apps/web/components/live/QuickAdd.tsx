@@ -37,8 +37,9 @@ export function QuickAdd({ family }: { family: LiveFamily }) {
     [text, children, me.personId]);
   const draft: Draft = { ...parsed, ...edits };
   const untilDay = draft.repeat && draft.date ? (draft.until ?? defaultUntil(draft.date)) : null;
-  const isChild = children.some(c => c.personId === draft.personId);
-  if (!isChild && draft.kind === "task") draft.kind = "event";
+  // Tasks for everyone (0023): one per person for "family" / "parents"; adults may give themselves tasks too.
+  const taskFor = draft.forFamily ? family.members.map(m => m.personId)
+    : draft.adultsOnly ? family.members.filter(m => m.role !== "child").map(m => m.personId) : [draft.personId];
   if (draft.kind === "event" && !draft.allDay && draft.start && (!draft.end || draft.end <= draft.start)) draft.end = addMinutes(draft.start, 60);
 
   const problems = [
@@ -60,17 +61,17 @@ export function QuickAdd({ family }: { family: LiveFamily }) {
   const save = async () => {
     if (problems.length || busy) return;
     setBusy(true); setError(null);
-    const res = await saveDraft(draft);
+    const res = await saveDraft(draft, taskFor);
     setBusy(false);
     if (!res.ok) { setError(res.message); return; }
     close(); announceChange();
     const when = draft.date ? `${fmtDay(draft.date)}${!draft.allDay && draft.start ? `, ${draft.start}–${draft.end} Uhr` : ""}` : "ohne Datum";
-    const id = res.id, kind = draft.kind, series = !!draft.repeat;
+    const ids = res.ok && "ids" in res && res.ids ? res.ids : [res.ok ? res.id : ""], kind = draft.kind, series = !!draft.repeat;
     const repeatText = draft.repeat ? `, ${REPEAT_LABEL[draft.repeat].toLowerCase()} bis ${fmtDay(untilDay!)}` : "";
     setToast({ text: `${kind === "task" ? "Aufgabe" : "Termin"} für ${draft.adultsOnly ? "Eltern" : who(draft.personId, draft.forFamily)}: ${draft.title} (${when}${repeatText})`,
       undo: () => {
         const run = series ? (kind === "task" ? deleteTaskSeries : deleteEventSeries) : (kind === "task" ? deleteTask : deleteEvent);
-        void run(id).then(() => { announceChange(); setToast(null); });
+        void Promise.all(ids.map(id => run(id))).then(() => { announceChange(); setToast(null); });
       } });
   };
 
@@ -97,7 +98,7 @@ export function QuickAdd({ family }: { family: LiveFamily }) {
                 <label htmlFor="quick-who">Für</label>
                 <select id="quick-who" value={draft.forFamily ? "family" : draft.adultsOnly && draft.personId === me.personId ? "adults" : draft.personId}
                   onChange={e => set(e.target.value === "family" ? { personId: me.personId, forFamily: true, adultsOnly: false }
-                    : e.target.value === "adults" ? { personId: me.personId, forFamily: false, adultsOnly: true, kind: "event" }
+                    : e.target.value === "adults" ? { personId: me.personId, forFamily: false, adultsOnly: true }
                     : { personId: e.target.value, forFamily: false, adultsOnly: false })}>
                   <option value={me.personId}>Mich (nur ich sehe es)</option>
                   <option value="adults">Mich (Eltern sehen es)</option>
@@ -105,12 +106,13 @@ export function QuickAdd({ family }: { family: LiveFamily }) {
                   {children.map(c => <option key={c.personId} value={c.personId}>{c.name}</option>)}
                 </select>
               </div>
-              {isChild && (
+              {(
                 <div className="fo-quick__kind" role="group" aria-label="Art">
                   <button type="button" aria-pressed={draft.kind === "event"} onClick={() => set({ kind: "event" })}><CalendarDays size={16} aria-hidden="true" />Termin</button>
                   <button type="button" aria-pressed={draft.kind === "task"} onClick={() => set({ kind: "task", allDay: true })}><CheckSquare size={16} aria-hidden="true" />Aufgabe</button>
                 </div>
               )}
+              {draft.kind === "task" && taskFor.length > 1 && <p className="fo-live-small">Jede Person bekommt die Aufgabe einzeln und hakt sie selbst ab ({taskFor.length} Personen).</p>}
               <div className="fo-quick__row">
                 <label htmlFor="quick-titlefield">Titel</label>
                 <input id="quick-titlefield" value={draft.title} maxLength={200} onChange={e => set({ title: e.target.value })} />

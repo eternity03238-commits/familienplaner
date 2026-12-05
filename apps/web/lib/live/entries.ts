@@ -31,11 +31,22 @@ async function rpc(name: string, args: Record<string, unknown>): Promise<Result>
   } catch (e) { return { ok: false, message: explain(e) }; }
 }
 
-export async function saveDraft(d: Draft): Promise<Result> {
+/**
+ * Saves a quick entry. A task for several people (the whole family, or both parents) becomes one task per person,
+ * so everyone ticks off their own (migration 0023). Returns the ids created (task or series ids) for undo.
+ */
+export async function saveDraft(d: Draft, taskFor: string[] = [d.personId]): Promise<Result & { ids?: string[] }> {
   const until = d.repeat && d.date ? (d.until ?? defaultUntil(d.date)) : null;
   if (d.kind === "task") {
-    if (d.repeat && d.date) return rpc("add_task_series", { p_child: d.personId, p_title: d.title, p_first_due: d.date, p_repeat: d.repeat, p_until: until });
-    return rpc("add_task", { p_child: d.personId, p_title: d.title, p_due_on: d.date });
+    const ids: string[] = [];
+    for (const person of taskFor) {
+      const r = d.repeat && d.date
+        ? await rpc("add_task_series", { p_child: person, p_title: d.title, p_first_due: d.date, p_repeat: d.repeat, p_until: until })
+        : await rpc("add_task", { p_child: person, p_title: d.title, p_due_on: d.date });
+      if (!r.ok) return ids.length ? { ...r, message: `${r.message} (${ids.length} von ${taskFor.length} angelegt)` } : r;
+      ids.push(r.id);
+    }
+    return { ok: true, id: ids[0], ids };
   }
   const args = {
     p_owner: d.personId, p_title: d.title, p_all_day: d.allDay,

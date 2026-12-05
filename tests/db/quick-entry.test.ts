@@ -598,3 +598,23 @@ test("0022: stars by the server on tick-off (once), steps and early count, re-op
     assert.equal(await fails("select public.close_reward($1, true)", [fam]), "42501");
   });
 });
+
+test("0023: adults give tasks to themselves and each other (also daily); manage only own/given ones; children and strangers not", async () => {
+  await tx(async (q, as, fails) => {
+    const w = await world(q, as);
+    await as(w.p2); const me2 = (await q("select person_id from public.users where auth_user_id = auth.uid()"))[0].person_id;
+    const own2 = (await q("select public.add_task($1, 'Steuer machen', current_date) id", [me2]))[0].id;
+    await as(w.p1);
+    const self = (await q("select public.add_task($1, 'Arzt anrufen', current_date) id", [w.me1]))[0].id;
+    const given = (await q("select public.add_task($1, 'Müll rausbringen', current_date) id", [me2]))[0].id;
+    const series = (await q("select public.add_task_series($1, 'Dehnübungen', current_date, 'daily', current_date + 6) s", [w.me1]))[0].s;
+    assert.equal((await q("select 1 from public.tasks where series_id = $1", [series])).length, 7, "daily for oneself");
+    await q("select public.set_task_done($1, true)", [self]);
+    await q("select public.update_task($1, 'Arzt anrufen (Termin)', current_date)", [self]);
+    assert.equal(await fails("select public.update_task($1, 'x', null)", [own2]), "42501", "not the partner's own tasks");
+    assert.equal(await fails("select public.delete_task($1)", [own2]), "42501");
+    await q("select public.delete_task($1)", [given]);
+    await as(w.dev); assert.equal(await fails("select public.add_task($1, 'x', current_date)", [w.me1]), "42501", "children use add_task_by_child");
+    await as(w.stranger); assert.equal(await fails("select public.add_task($1, 'x', current_date)", [w.me1]), "42501");
+  });
+});
