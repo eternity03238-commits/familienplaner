@@ -641,3 +641,5 @@ a.fo-tile:active { transform: scale(0.985); }
 .fo-tile__spotrow > span { display: grid; gap: var(--fo-space-1); min-inline-size: 0; }
 .fo-tile__spot { flex: none; inline-size: 88px; block-size: 88px; object-fit: contain; }
 .fo-bento { padding-block-end: 5.5rem; }
+.fo-home-head { min-block-size: 15.5rem; background-size: auto 100%; background-position: 82% 100%; background-repeat: no-repeat; }
+@media (min-width: 560px) { .fo-home-head { background-size: cover; background-position: 70% 60%; } }
