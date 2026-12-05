@@ -118,3 +118,5 @@
 .google { display: flex; align-items: center; justify-content: center; gap: .75rem; width: 100%; min-height: 3rem; padding: .75rem 1rem; border-radius: var(--fo-radius-md); border: 1px solid var(--fo-stroke); background: var(--fo-on-art); color: var(--fo-art-ink); font: inherit; font-weight: 700; cursor: pointer; }
 .google:disabled { opacity: .7; cursor: progress; }
 .emailBox { display: grid; gap: 1.1rem; padding-top: .4rem; border-top: 1px solid var(--fo-stroke); }
+.accountNote { display: grid; gap: .35rem; padding: .9rem 1rem; border-radius: 14px; border: 1px solid var(--fo-ink-subtle); background: var(--fo-surface-raised); }
+.accountNote p { margin: 0 !important; font-size: .95rem; overflow-wrap: anywhere; }

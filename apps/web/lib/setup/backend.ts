@@ -18,6 +18,9 @@ export interface SetupBackend {
   /** Finishes the Google sign-in after the redirect (PKCE code exchange). */
   completeGoogle(code: string): Promise<void>;
   loadFamily(): Promise<ExistingFamily | null>;
+  /** E-mail of the signed-in account (null in the preview or when signed out). */
+  whoAmI(): Promise<string | null>;
+  signOut(): Promise<void>;
   createFamily(familyName: string, myName: string): Promise<string>;
   addChild(familyId: string, name: string): Promise<string>;
   renamePerson(personId: string, name: string): Promise<void>;
@@ -62,6 +65,8 @@ export function previewBackend(): SetupBackend {
     async signInWithGoogle() { await wait(250); return "signed-in"; },
     async completeGoogle() { await wait(100); },
     async loadFamily() { return null; },
+    async whoAmI() { return null; },
+    async signOut() {},
     async createFamily() { await wait(200); return "preview-family"; },
     async addChild() { await wait(80); return `preview-child-${++n}`; },
     async renamePerson() { await wait(80); },
@@ -107,6 +112,8 @@ export function liveBackend(sb: SupabaseClient): SetupBackend {
       return "redirected";
     },
     async completeGoogle(code) { await call(sb.auth.exchangeCodeForSession(code)); },
+    async whoAmI() { return (await sb.auth.getSession()).data.session?.user.email ?? null; },
+    async signOut() { await sb.auth.signOut({ scope: "local" }).catch(() => {}); },
     async loadFamily() {
       const rows = await call<{ family_id: string; family_name: string; person_id: string; display_name: string; role: string; is_me: boolean }[]>(sb.rpc("my_family"));
       if (!rows?.length) return null;

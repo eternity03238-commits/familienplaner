@@ -68,6 +68,20 @@ export function SetupFlow() {
     })();
   });
 
+  // Show which account is signed in on the "create family" step, so nobody founds a second family by accident.
+  const [account, setAccount] = useState<string | null>(null);
+  useEffect(() => {
+    if (st.step !== "familie" || st.familyId) return;
+    let alive = true;
+    void getBackend().whoAmI().then(e => { if (alive) setAccount(e); });
+    return () => { alive = false; };
+  }, [st.step, st.familyId]);
+  const switchAccount = async () => {
+    await getBackend().signOut();
+    setAccount(null); setFailure(null);
+    setSt(s => ({ ...s, step: "konto", signedIn: false }));
+  };
+
   // Coming back from Google: finish the sign-in, then continue like any other sign-in.
   const handled = useRef(false);
   useEffect(() => {
@@ -277,6 +291,11 @@ export function SetupFlow() {
             {st.step === "familie" && !view.invite && <>
               <Title innerRef={heading}>Wie heißt eure Familie?</Title>
               <p>Gib eurem gemeinsamen Kalender einen Namen und trag deinen Vornamen ein.</p>
+              {!st.familyId && account && <div className={styles.accountNote} role="note">
+                <p>Angemeldet als <strong>{account}</strong>.</p>
+                <p>Habt ihr FamilyOS schon eingerichtet? Dann gehört eure Familie zu einem anderen Konto. Melde dich mit dem Konto an, mit dem du sie angelegt hast, statt hier eine zweite Familie zu gründen.</p>
+                <button type="button" className={styles.quiet} onClick={() => void switchAccount()}>Mit anderem Konto anmelden</button>
+              </div>}
               <Field label="Familienname" error={touched && !family ? "Bitte einen Familiennamen eingeben (bis 60 Zeichen)." : null}>
                 {p => <input {...p} maxLength={flow.NAME_MAX} value={st.familyName} onChange={e => setSt(s => ({ ...s, familyName: e.target.value }))} placeholder="z. B. Familie Sommer" />}
               </Field>
