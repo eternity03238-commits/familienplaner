@@ -36,6 +36,26 @@ export async function saveMood(mood: number, wentWell: string, doBetter: string,
 }
 
 /** Guardians: last days of one child. */
+/** Moods of several children at once (one RPC per child inside one effect, so hooks stay stable). */
+export function useChildrenMoods(children: string[], days = 30) {
+  const key = children.join(",");
+  const [moods, setMoods] = useState<Record<string, MoodEntry[]>>({});
+  useEffect(() => {
+    let alive = true;
+    void (async () => {
+      const sb = getSupabase(); if (!sb) return;
+      const out: Record<string, MoodEntry[]> = {};
+      for (const c of key ? key.split(",") : []) {
+        const { data } = await sb.rpc("family_moods", { p_child: c, p_days: days });
+        out[c] = (data as MoodEntry[] | null) ?? [];
+      }
+      if (alive) setMoods(out);
+    })();
+    return () => { alive = false; };
+  }, [key, days]);
+  return moods;
+}
+
 export function useChildMoods(child: string, days = 7) {
   const [moods, setMoods] = useState<MoodEntry[]>([]);
   useEffect(() => {

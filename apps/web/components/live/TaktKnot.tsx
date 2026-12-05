@@ -50,10 +50,10 @@ export function TaktKnot({ parts, size = 240, label, mutedOthers }: { parts: Tak
 /** Legend under the sign: name, colour, state; links to that person's tasks where given. */
 export function TaktLegend({ parts }: { parts: TaktPart[] }) {
   return (
-    <ul className="fo-takt-legend">
+    <ul className="fo-takt-legend" aria-label="Aufgaben je Person öffnen">
       {parts.slice(0, 4).map(p => {
         const body = <><span className="fo-takt-legend__dot" style={{ ["--c" as string]: `var(--fo-person-${p.color})` } as CSSProperties} aria-hidden="true" />
-          <span>{p.name}</span><small>{p.total === 0 ? "frei" : p.done >= p.total ? "fertig ✓" : `${p.done}/${p.total}`}</small></>;
+          <span>{p.name}</span><small>{p.total === 0 ? "frei" : p.done >= p.total ? "fertig ✓" : `${p.done}/${p.total}`}</small>{p.href && <span className="fo-takt-legend__go" aria-hidden="true">Aufgaben ›</span>}</>;
         return <li key={p.id}>{p.href ? <Link href={p.href}>{body}</Link> : <span className="fo-takt-legend__static">{body}</span>}</li>;
       })}
     </ul>

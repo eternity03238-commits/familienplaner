@@ -94,6 +94,8 @@
 
 /* Personenfarben des Familien-Takts (Formen des 3D-Icons): hell + tief für das Ton-Material. */
 :root {
+  /* Linien in Diagrammen: dunklere Töne der Personenfarben, geprüft (dataviz-Validator: CVD ΔE 19, Kontrast ≥ 3:1 auf Weiß) */
+  --fo-chart-coral: #D23F4E; --fo-chart-lilac: #9B4FC2; --fo-chart-violet: #5B3CC4; --fo-chart-tangerine: #B8650F;
   /* gemessen am Original-Icon (Mittelton / Schattenton jeder Form) */
   --fo-person-violet: #792DB9; --fo-person-violet-deep: #491080;
   --fo-person-tangerine: #FDB046; --fo-person-tangerine-deep: #E16F28;

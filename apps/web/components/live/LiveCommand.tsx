@@ -5,14 +5,15 @@
  */
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Bell, CalendarDays, Check, ChevronRight, Copy, Gift, Share2, CalendarPlus, LogOut, MapPin, Plug, RefreshCw, Repeat2, Trash2, Unplug, UserPlus, Users, X } from "lucide-react";
+import { Bell, Smile, CalendarDays, Check, ChevronRight, Copy, Gift, Share2, CalendarPlus, LogOut, MapPin, Plug, RefreshCw, Repeat2, Trash2, Unplug, UserPlus, Users, X } from "lucide-react";
 import { QuickAdd } from "./QuickAdd.tsx";
 import { DeviceTickets } from "./DeviceTickets.tsx";
 import { ChildShares } from "./ChildShares.tsx";
 import { RewardsAdmin, RewardsNudge } from "./Rewards.tsx";
+import { MoodTrends } from "./MoodTrends.tsx";
+import { usePeopleLooks } from "../../lib/live/look-client.ts";
 import { TaktKnot, TaktLegend, type TaktPart } from "./TaktKnot.tsx";
-import { familyColors, taktStreak } from "../../lib/live/takt.ts";
-import { getSupabase } from "../../lib/supabase/browser.ts";
+import { familyColors, taktStreak, type PersonColor } from "../../lib/live/takt.ts";
 import { artUrl } from "../../lib/art/paths.ts";
 import { EditEventButton, EditTaskButton } from "./EditEntry.tsx";
 import { disconnectBeste, startBeste, syncBesteNow, useAutoBesteSync, useBesteConnections } from "../../lib/live/beste-client.ts";
@@ -64,6 +65,7 @@ export function LiveCommand({ state, signOut }: { state: LiveState; signOut: () 
   // "Verbindungen" moved into "Familie"; the old address stays because Google/beste.schule return there after sign-in.
   const view = path.endsWith("/kalender") ? <LiveCalendar family={family} />
     : path.endsWith("/planung") ? <LivePlanning family={family} />
+    : path.endsWith("/stimmung") ? <MoodTrends family={family} />
     : path.endsWith("/profil") || path.endsWith("/verbindungen") ? <LiveProfile family={family} email={email} signOut={signOut} />
     : <LiveHome family={family} />;
   return <>{view}<QuickAdd family={family} /><AutoBeste /></>;
@@ -105,7 +107,7 @@ function LiveHome({ family }: { family: LiveFamily }) {
   const ev = useEvents(range.from, range.to);
   useAutoSync(google.items, () => { google.reload(); ev.reload(); });
   const { loading, tasks } = useTasks();
-  const looks = useChildLooks(kids(family).map(c => c.personId));
+  const looks = usePeopleLooks(kids(family).map(c => c.personId));
   const [now] = useState(() => Date.now());
   const tomorrow = addDaysYmd(range.day, 1);
   const [todayEv, tomorrowEv] = byDay(ev.events, range.day, 2).map(d => d.events);
@@ -122,7 +124,7 @@ function LiveHome({ family }: { family: LiveFamily }) {
     const mine = tasks.filter(t => t.childId === m.personId);
     const d = planKidDay(mine, range.day);
     return { id: m.personId, name: m.isMe ? "Du" : m.name, color: colors[m.personId], done: d.doneCount, total: d.total,
-      href: m.role === "child" ? `/command/planung?kind=${m.personId}` : undefined };
+      href: `/command/planung?kind=${m.personId}` };
   });
   const open = parts.filter(p => p.total > p.done);
   const streak = taktStreak(tasks.filter(t => children.some(c => c.personId === t.childId)), range.day);
@@ -141,6 +143,7 @@ function LiveHome({ family }: { family: LiveFamily }) {
       <section className="fo-takt-hero" aria-label="Familien-Takt">
         <TaktKnot parts={parts} size={250} label={`Familien-Takt: ${parts.filter(p => p.total <= p.done).length} von ${parts.length} Teilen geschlossen`} />
         <TaktLegend parts={parts} />
+        <p className="fo-live-small fo-takt-hint">Tippe auf einen Namen, um seine Aufgaben zu sehen.</p>
         {streak >= 2 && <p className="fo-takt-streak">{streak} Takt-Tage in Folge</p>}
       </section>
       <div className="fo-bento">
@@ -162,16 +165,28 @@ function LiveHome({ family }: { family: LiveFamily }) {
         {soon.length > 0 && (
           <section className="fo-tile fo-tile--wide" aria-labelledby="tile-soon">
             <span className="fo-tile__label" id="tile-soon"><CalendarPlus size={16} aria-hidden="true" />Kommt bald</span>
-            <ul className="fo-tile__soon">
-              {soon.map(p => (
-                <li key={p.eventId} style={{ ["--c" as string]: `var(--fo-person-${colors[children.find(c => c.name === p.who)?.personId ?? ""] ?? "coral"})` } as React.CSSProperties}>
-                  <strong>{shortDay(p.testDay, range.day)} · {p.subject}-{p.steps[0]?.title.includes("-Test") ? "Test" : "Arbeit"}</strong>
-                  <small>{p.who} · Lernplan {p.done} von {p.steps.length}</small>
-                </li>
-              ))}
+            <ul className="fo-soon">
+              {soon.map(p => {
+                const kid = children.find(c => c.name === p.who), color = colors[kid?.personId ?? ""] ?? "coral";
+                const d = new Date(`${p.testDay}T12:00:00Z`);
+                return (
+                  <li key={p.eventId}>
+                    <span className="fo-soon__date" aria-hidden="true"><small>{new Intl.DateTimeFormat("de-DE", { weekday: "short", timeZone: "UTC" }).format(d).replace(".", "")}</small><strong>{d.getUTCDate()}</strong></span>
+                    <span className="fo-soon__text"><strong>{p.subject}-{p.steps[0]?.title.includes("-Test") ? "Test" : "Arbeit"}</strong><small>{p.who} · Lernplan {p.done} von {p.steps.length}</small></span>
+                    <span className="fo-soon__steps" role="img" aria-label={`${p.done} von ${p.steps.length} Lernschritten`} style={{ ["--c" as string]: `var(--fo-person-${color})` } as React.CSSProperties}>
+                      {p.steps.map((st, i) => <span key={i} data-done={st.done} />)}
+                    </span>
+                  </li>
+                );
+              })}
             </ul>
           </section>
         )}
+        <Link href="/command/stimmung" className="fo-tile fo-tile--mood">
+          <span className="fo-tile__label"><Smile size={16} aria-hidden="true" />Stimmung</span>
+          <span className="fo-tile__title">Verlauf der Kinder</span>
+          <span className="fo-tile__meta">Gesichter der letzten Wochen im Vergleich</span>
+        </Link>
         <section className="fo-tile fo-tile--mine" aria-labelledby="tile-mine">
           <span className="fo-tile__label" id="tile-mine"><Check size={16} aria-hidden="true" />Meine Aufgaben</span>
           {loading ? <Skeleton lines={1} label="Wird geladen" /> : myTasks.length ? (
@@ -205,24 +220,7 @@ function LiveHome({ family }: { family: LiveFamily }) {
   );
 }
 
-const shortDay = (ymd: string, todayYmd: string) => ymd === addDaysYmd(todayYmd, 1) ? "morgen" : new Intl.DateTimeFormat("de-DE", { weekday: "short", day: "numeric", month: "numeric", timeZone: "UTC" }).format(new Date(`${ymd}T12:00:00Z`));
 
-/** The colour each child picked (migration 0016), read from the person rows guardians may see. */
-function useChildLooks(ids: string[]) {
-  const key = ids.join(",");
-  const [looks, setLooks] = useState<Record<string, string>>({});
-  useEffect(() => {
-    let alive = true;
-    void (async () => {
-      const sb = getSupabase();
-      if (!sb || !key) return;
-      const { data } = await sb.from("persons").select("*").in("id", key.split(","));
-      if (alive && data) setLooks(Object.fromEntries(data.filter(p => p.look).map(p => [p.id as string, p.look as string])));
-    })();
-    return () => { alive = false; };
-  }, [key]);
-  return looks;
-}
 
 /** Setup checklist, now in "Familie" and only while something is still open. */
 function SetupSteps({ family }: { family: LiveFamily }) {
@@ -247,45 +245,119 @@ function SetupSteps({ family }: { family: LiveFamily }) {
   );
 }
 
+const CAL_DAYS = 60; // matches the Google sync window (60 days ahead)
+
 function LiveCalendar({ family }: { family: LiveFamily }) {
   const google = useConnections();
-  const range = useRange(7);
+  const range = useRange(CAL_DAYS);
   const ev = useEvents(range.from, range.to);
   useAutoSync(google.items, () => { google.reload(); ev.reload(); });
-  const days = byDay(ev.events, range.day, 7);
   const { tasks } = useTasks();
+  const looks = usePeopleLooks(kids(family).map(c => c.personId));
+  const colors = familyColors(family.members, looks);
+  const [shown, setShown] = useState(14);
+  const [picked, setPicked] = useState<string | null>(null);
+  const oneOff = tasks.filter(t => !t.seriesId && t.dueOn && !t.done);
+  const all = byDay(ev.events, range.day, CAL_DAYS).map(d => ({ ...d, tasks: oneOff.filter(t => t.dueOn === d.day) }));
+  const busy = new Set(all.filter(d => d.events.length || d.tasks.length).map(d => d.day));
+  const last = addDaysYmd(range.day, shown - 1);
+  const list = picked ? all.filter(d => d.day === picked) : all.filter(d => d.day <= last && (d.day === range.day || busy.has(d.day)));
   const nameOf = (id: string) => family.members.find(m => m.personId === id)?.isMe ? "Du" : family.members.find(m => m.personId === id)?.name ?? "";
   return (
     <div className="fo-live">
-      <Head eyebrow="Kalender" title="Die nächsten 7 Tage" text="Termine und fällige Aufgaben" />
+      <Head eyebrow="Kalender" title="Was ansteht" text="Termine und Abgaben der nächsten zwei Monate" />
       {ev.loading ? <Skeleton lines={4} label="Termine werden geladen" />
-        : google.items.length === 0 && ev.events.length === 0
+        : google.items.length === 0 && ev.events.length === 0 && oneOff.length === 0
           ? <EmptyState title="Der Kalender ist noch leer." action={<Link className="fo-button fo-button--secondary" href="/command/profil#live-calendars"><CalendarPlus size={16} aria-hidden="true" />Google Kalender verbinden</Link>}>
               Tippe unten auf „Eintragen“ und schreib zum Beispiel „Freitag 15 Uhr Schwimmen“. Oder verbinde deinen Google Kalender.
             </EmptyState>
-          : days.map(d => (
-            <section key={d.day} aria-label={dayLabel(d.day)}>
-              <SectionHeading level={3} title={d.day === range.day ? `Heute, ${dayLabel(d.day)}` : dayLabel(d.day)} />
-              {d.events.length ? <EventList events={d.events} family={family} /> : <p className="fo-live-small">Keine Termine.</p>}
-              <DayTasks tasks={tasks.filter(t => t.dueOn === d.day)} nameOf={nameOf} />
-            </section>
-          ))}
-      {google.items.length > 0 && <p className="fo-live-small">Deine Google-Termine siehst nur du. Termine „für die ganze Familie“ sehen alle.</p>}
+          : <>
+            <MonthPicker today={range.day} days={CAL_DAYS} busy={busy} picked={picked} onPick={d => setPicked(p => p === d ? null : d)} />
+            {picked && <button type="button" className="fo-live-link" onClick={() => setPicked(null)}>Alle Tage zeigen</button>}
+            {list.map(d => (
+              <section key={d.day} className="fo-agenda" aria-label={dayLabel(d.day)}>
+                <h3 className="fo-agenda__day">{d.day === range.day ? `Heute, ${dayLabel(d.day)}` : d.day === addDaysYmd(range.day, 1) ? `Morgen, ${dayLabel(d.day)}` : dayLabel(d.day)}</h3>
+                {d.events.length === 0 && d.tasks.length === 0 && <p className="fo-live-small">Nichts eingetragen.</p>}
+                <ul className="fo-agenda__list">
+                  {d.events.map(e => <AgendaEvent key={e.id} e={e} family={family} colors={colors} />)}
+                  {d.tasks.map(t => (
+                    <li key={t.id} className="fo-agenda__row" style={{ ["--c" as string]: `var(--fo-person-${colors[t.childId] ?? "violet"})` } as React.CSSProperties}>
+                      <span className="fo-agenda__time">Abgabe</span><span className="fo-agenda__dot" aria-hidden="true" />
+                      <span className="fo-agenda__title">{t.title}<small>{nameOf(t.childId)}</small></span>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            ))}
+            {!picked && shown < CAL_DAYS && <button type="button" className="fo-button fo-button--secondary" onClick={() => setShown(n => Math.min(CAL_DAYS, n + 14))}>Weitere zwei Wochen zeigen</button>}
+          </>}
+      {google.items.length > 0 && <p className="fo-live-small">Deine Google-Termine siehst nur du. Termine „für die ganze Familie“ sehen alle. Tägliche Routinen stehen unter Planung.</p>}
     </div>
   );
 }
 
-/** Tasks due on one calendar day: one-offs by person; routines folded into one line so the calendar stays calm. */
-function DayTasks({ tasks, nameOf }: { tasks: Task[]; nameOf: (id: string) => string }) {
-  if (!tasks.length) return null;
-  const single = tasks.filter(t => !t.seriesId), routines = tasks.filter(t => t.seriesId);
+/** Month grid (Mo–So) for the next 60 days: a dot marks a day with entries; tap shows only that day. */
+function MonthPicker({ today, days, busy, picked, onPick }: { today: string; days: number; busy: Set<string>; picked: string | null; onPick: (d: string) => void }) {
+  const lastDay = addDaysYmd(today, days - 1);
+  const months = [today.slice(0, 7)];
+  for (let m = today.slice(0, 7); m < lastDay.slice(0, 7);) { const d = new Date(`${m}-15T12:00:00Z`); d.setUTCMonth(d.getUTCMonth() + 1); m = d.toISOString().slice(0, 7); months.push(m); }
+  const [i, setI] = useState(0);
+  const month = months[i];
+  const first = new Date(`${month}-01T12:00:00Z`), lead = (first.getUTCDay() + 6) % 7;
+  const len = new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth() + 1, 0)).getUTCDate();
+  const cells = [...Array(lead).fill(null), ...Array.from({ length: len }, (_, k) => `${month}-${String(k + 1).padStart(2, "0")}`)];
+  const title = new Intl.DateTimeFormat("de-DE", { month: "long", year: "numeric", timeZone: "UTC" }).format(first);
   return (
-    <ul className="fo-live-daytasks" aria-label="Fällige Aufgaben">
-      {single.map(t => <li key={t.id} data-done={t.done}><Check size={14} aria-hidden="true" /><span>{t.title}</span><small>{nameOf(t.childId)}{t.done ? " · erledigt" : ""}</small></li>)}
-      {routines.length > 0 && <li><Repeat2 size={14} aria-hidden="true" /><span>{routines.length} {routines.length === 1 ? "Routine" : "Routinen"}</span><small>{[...new Set(routines.map(t => t.title))].slice(0, 3).join(", ")}</small></li>}
-    </ul>
+    <div className="fo-month">
+      <div className="fo-month__head">
+        <button type="button" className="fo-live-icon" aria-label="Vorheriger Monat" disabled={i === 0} onClick={() => setI(i - 1)}><ChevronRight size={18} style={{ transform: "rotate(180deg)" }} aria-hidden="true" /></button>
+        <strong>{title}</strong>
+        <button type="button" className="fo-live-icon" aria-label="Nächster Monat" disabled={i === months.length - 1} onClick={() => setI(i + 1)}><ChevronRight size={18} aria-hidden="true" /></button>
+      </div>
+      <div className="fo-month__grid" role="grid" aria-label={title}>
+        {["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"].map(w => <span key={w} className="fo-month__wd" aria-hidden="true">{w}</span>)}
+        {cells.map((d, k) => d === null ? <span key={k} /> : (
+          <button key={d} type="button" className="fo-month__day" disabled={d < today || d > lastDay}
+            data-today={d === today} data-busy={busy.has(d)} aria-pressed={picked === d}
+            aria-label={`${dayLabel(d)}${busy.has(d) ? ", Einträge" : ""}`} onClick={() => onPick(d)}>
+            {Number(d.slice(8))}
+          </button>
+        ))}
+      </div>
+    </div>
   );
 }
+
+/** One calm row; tap to see place, repeat and (if allowed) Bearbeiten/Löschen. */
+function AgendaEvent({ e, family, colors }: { e: CalEvent; family: LiveFamily; colors: Record<string, PersonColor> }) {
+  const meId = family.members.find(m => m.isMe)?.personId;
+  const owner = family.members.find(m => m.personId === e.ownerId);
+  const who = e.visibility === "family" ? "Familie" : e.visibility === "adults" ? "Eltern" : owner && !owner.isMe ? owner.name : "Du";
+  const editable = e.source === "manual" && (e.ownerId === meId || owner?.role === "child");
+  const c = e.visibility === "family" ? "var(--fo-interactive)" : `var(--fo-person-${colors[e.ownerId ?? ""] ?? "violet"})`;
+  return (
+    <li className="fo-agenda__row" style={{ ["--c" as string]: c } as React.CSSProperties}>
+      <details>
+        <summary>
+          <span className="fo-agenda__time">{e.allDay ? "Ganztags" : timeOf(e.startsAt!)}</span><span className="fo-agenda__dot" aria-hidden="true" />
+          <span className="fo-agenda__title">{e.title}<small>{who}{e.recurrence ? " · wiederholt sich" : ""}</small></span>
+        </summary>
+        <div className="fo-agenda__more">
+          {!e.allDay && <p>{timeOf(e.startsAt!)}–{timeOf(e.endsAt!)} Uhr</p>}
+          {e.recurrence && <p><Repeat2 size={14} aria-hidden="true" /> {REPEAT_LABEL[e.recurrence as Repeat]}</p>}
+          {e.location && <p><MapPin size={14} aria-hidden="true" /> {e.location}</p>}
+          {editable ? (
+            <span className="fo-live-actions">
+              <EditEventButton event={e} mine={e.ownerId === meId} />
+              <DeleteButton title={e.title} series={!!e.seriesId} one={() => deleteEvent(e.id)} all={() => deleteEventSeries(e.seriesId!)} />
+            </span>
+          ) : <p className="fo-live-small">{e.source === "google" ? "Aus Google Kalender, dort ändern." : "Nur die Person, die ihn eingetragen hat, kann ihn ändern."}</p>}
+        </div>
+      </details>
+    </li>
+  );
+}
+
 
 /** Trash button; for a series it first asks inline whether to remove only this entry or the series from today on. */
 function DeleteButton({ title, series, one, all }: { title: string; series: boolean; one: () => Promise<unknown>; all: () => Promise<unknown> }) {
@@ -314,33 +386,6 @@ function DeleteButton({ title, series, one, all }: { title: string; series: bool
   );
 }
 
-function EventList({ events, family }: { events: CalEvent[]; family: LiveFamily }) {
-  const meId = family.members.find(m => m.isMe)?.personId;
-  const name = (e: CalEvent) => e.visibility === "family" ? "Familie" : e.visibility === "adults" ? "Eltern" : family.members.find(m => m.personId === e.ownerId && !m.isMe)?.name;
-  const editable = (e: CalEvent) => e.source === "manual" && (e.ownerId === meId || family.members.some(m => m.personId === e.ownerId && m.role === "child"));
-  return (
-    <ul className="fo-live-events">
-      {events.map(e => (
-        <li key={e.id}>
-          <span className="fo-live-events__time">{e.allDay ? "Ganztägig" : `${timeOf(e.startsAt!)}–${timeOf(e.endsAt!)}`}</span>
-          <span>
-            <strong>{e.title}</strong>
-            {name(e) && <small className="fo-live-who">{name(e)}</small>}
-            {e.recurrence && <small className="fo-live-repeat"><Repeat2 size={12} aria-hidden="true" /> {REPEAT_LABEL[e.recurrence as Repeat]}</small>}
-            {e.location && <small><MapPin size={12} aria-hidden="true" /> {e.location}</small>}
-          </span>
-          {editable(e) ? (
-            <span className="fo-live-actions">
-              <EditEventButton event={e} mine={e.ownerId === meId} />
-              <DeleteButton title={e.title} series={!!e.seriesId}
-                one={() => deleteEvent(e.id)} all={() => deleteEventSeries(e.seriesId!)} />
-            </span>
-          ) : <span />}
-        </li>
-      ))}
-    </ul>
-  );
-}
 
 const dueText = (t: Task, today: string) => !t.dueOn ? "ohne Frist" : t.dueOn < today ? `überfällig (${dayLabel(t.dueOn)})` : t.dueOn === today ? "bis heute" : `bis ${dayLabel(t.dueOn)}`;
 
@@ -555,13 +600,16 @@ function LivePlanning({ family }: { family: LiveFamily }) {
       )}
       {loading ? <Skeleton lines={4} label="Aufgaben werden geladen" /> : <>
         <section aria-labelledby="pl-today">
-          <SectionHeading id="pl-today" title={`Heute · ${v.doneToday.length} von ${v.doneToday.length + v.openToday.length} erledigt`} />
-          {v.doneToday.length > 0 && (
-            <ul className="fo-live-donelist">
-              {v.doneToday.map(t => <li key={t.id}><Check size={16} aria-hidden="true" /><span>{t.title}</span><time>{t.doneAt ? clock(t.doneAt) : ""}</time></li>)}
-            </ul>
-          )}
+          <SectionHeading id="pl-today" title={v.openToday.length ? `Heute noch offen · ${v.openToday.length}` : "Heute"} />
           {v.openToday.length ? <TaskList tasks={v.openToday} family={family} /> : <p className="fo-live-small">{v.doneToday.length ? "Alles für heute erledigt ✓" : "Heute steht nichts an."}</p>}
+          {v.doneToday.length > 0 && (
+            <details className="fo-kid-done">
+              <summary><Check size={16} aria-hidden="true" />Heute erledigt ({v.doneToday.length})</summary>
+              <ul className="fo-live-donelist">
+                {v.doneToday.map(t => <li key={t.id}><Check size={16} aria-hidden="true" /><span>{t.title}</span><time>{t.doneAt ? clock(t.doneAt) : ""}</time></li>)}
+              </ul>
+            </details>
+          )}
         </section>
         <section aria-labelledby="pl-school">
           <SectionHeading id="pl-school" title="Schule – kommt noch" />
@@ -627,7 +675,7 @@ function MoodSummary({ child, name }: { child: string; name: string }) {
   const shared = moods.find(m => m.shared && (m.went_well || m.do_better || m.thoughts));
   return (
     <section aria-labelledby="pl-mood">
-      <SectionHeading id="pl-mood" title="Stimmung" />
+      <SectionHeading id="pl-mood" title="Stimmung" action={<Link className="fo-live-link" href="/command/stimmung">Verlauf ›</Link>} />
       <p className="fo-live-mood" aria-label={`Stimmung der letzten Tage von ${name}`}>
         {moods.slice().reverse().map(m => <span key={m.day} title={weekdayYmd(m.day)}>{moodFace(m.mood)}<small>{weekdayYmd(m.day)}</small></span>)}
       </p>

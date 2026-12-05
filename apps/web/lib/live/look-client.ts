@@ -29,3 +29,20 @@ export async function savePersonLook(personId: string, look: Look, world: World)
   const { error } = await sb.rpc("set_person_look", { p_person: personId, p_look: look, p_world: world });
   return !error;
 }
+
+/** The colour each child picked (migration 0016), read from the person rows guardians may see. */
+export function usePeopleLooks(ids: string[]) {
+  const key = ids.join(",");
+  const [looks, setLooks] = useState<Record<string, string>>({});
+  useEffect(() => {
+    let alive = true;
+    void (async () => {
+      const sb = getSupabase();
+      if (!sb || !key) return;
+      const { data } = await sb.from("persons").select("*").in("id", key.split(","));
+      if (alive && data) setLooks(Object.fromEntries(data.filter(p => p.look).map(p => [p.id as string, p.look as string])));
+    })();
+    return () => { alive = false; };
+  }, [key]);
+  return looks;
+}
