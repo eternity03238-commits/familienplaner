@@ -10,7 +10,7 @@ const TODAY = "2026-12-07";
 test("homework is due on the lesson it is entered at; only homework and exams pass", () => {
   const items = mapLessons([
     L("2026-12-09", EN, [{ id: 10, type: "Hausaufgabe", description: "Vokabeln Unit 3\nlernen" }, { id: 11, type: "Stundeninhalt", description: "can/can't" }]),
-    L("2026-12-08", MA, [{ id: 12, type: "Sonstige Leistung", description: "Note" }]),
+    L("2026-12-05", MA, [{ id: 12, type: "Sonstige Leistung", description: "Note 2" }]),
     L("2026-12-11", MA, [{ id: 13, type: "Klassenarbeit", description: "Brüche" }])
   ], TODAY);
   assert.deepEqual(items.map(i => [i.kind, i.title, i.date, i.subject]), [
@@ -36,4 +36,12 @@ test("student match by first name, or the only one", () => {
   assert.equal(pickStudent([{ id: 5, forename: "Friedrich Werner" }, { id: 6, forename: "Ida" }], "Friedrich"), "5");
   assert.equal(pickStudent([{ id: 7, forename: "Max" }], "Friedrich"), "7");
   assert.equal(pickStudent([{ id: 5, forename: "A" }, { id: 6, forename: "B" }], "Friedrich"), null);
+});
+
+test("'Sonstige Leistung' in the future becomes a test (subject and date only, never its text)", () => {
+  const GEO = { id: 9, name: "Geografie" };
+  const items = mapLessons([L("2026-12-08", GEO, [{ id: 30, type: "Sonstige Leistung", description: "Kurztest Kontinente, Note folgt" }]),
+    L("2026-12-08", GEO, [{ id: 31, type: "Sonstige Leistung", description: "Kurztest Kontinente, Note folgt" }], 2)], TODAY);
+  assert.deepEqual(items.map(i => [i.kind, i.title, i.date]), [["exam", "Test Geografie", "2026-12-08"]]);
+  assert.ok(!JSON.stringify(items).includes("Note") && !JSON.stringify(items).includes("Kontinente"));
 });

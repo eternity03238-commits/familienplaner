@@ -2,10 +2,11 @@
 /**
  * Focus timer for one task on the child's device (Sprint 2). Kept in localStorage as an end time, so it keeps
  * running while the app is in the background or closed; on return the bar shows the right rest or "Zeit um".
- * No server: iOS web apps cannot schedule local notifications, so the end is signalled in the app (sound, vibration
- * where supported). A push at the end would need a per-minute server job (planned, see docs/sprint2).
+ * In the app the end is signalled by sound (three chimes) and vibration; in addition the server sends a push
+ * notification at the end time (migration 0019, one-minute tick), so the alarm also arrives in the background.
  */
 import { useEffect, useState, useSyncExternalStore } from "react";
+import { getSupabase } from "../supabase/browser.ts";
 
 export interface TimerState { taskId: string; title: string; minutes: number; endsAt: number | null; pausedLeftMs: number | null }
 const KEY = "familyos.timer.v1", EVENT = "familyos:timer";
@@ -21,11 +22,22 @@ export const leftMs = (t: TimerState, now: number) => Math.max(0, t.pausedLeftMs
 export const suggestMinutes = (title: string) => /üben|lernen|probetest|gliederung|gestalten|vortrag|lesen/i.test(title) ? 20 : 15;
 export const formatLeft = (ms: number) => { const s = Math.ceil(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };
 
-export const startTimer = (taskId: string, title: string, minutes: number) => write({ taskId, title, minutes, endsAt: Date.now() + minutes * 60_000, pausedLeftMs: null });
-export const pauseTimer = (t: TimerState) => write({ ...t, pausedLeftMs: leftMs(t, Date.now()), endsAt: null });
-export const resumeTimer = (t: TimerState) => write({ ...t, endsAt: Date.now() + (t.pausedLeftMs ?? 0), pausedLeftMs: null });
-export const addMinutes = (t: TimerState, m: number) => write({ ...t, minutes: t.minutes + m, endsAt: Date.now() + m * 60_000, pausedLeftMs: null });
-export const stopTimer = () => write(null);
+/** Server alarm (push at the end, also in the background). Best effort: the in-app alarm works without it. */
+function serverAlarm(t: TimerState | null) {
+  const sb = getSupabase();
+  if (!sb) return;
+  const left = t && t.endsAt ? Math.round((t.endsAt - Date.now()) / 1000) : 0;
+  void (t && left > 0
+    ? sb.rpc("set_timer_alarm", { p_task: /^[0-9a-f-]{36}$/.test(t.taskId) ? t.taskId : null, p_title: t.title, p_seconds: Math.min(7200, left) })
+    : sb.rpc("cancel_timer_alarm")).then(() => undefined, () => undefined);
+}
+const set = (t: TimerState | null) => { write(t); serverAlarm(t); };
+
+export const startTimer = (taskId: string, title: string, minutes: number) => { primeAudio(); set({ taskId, title, minutes, endsAt: Date.now() + minutes * 60_000, pausedLeftMs: null }); };
+export const pauseTimer = (t: TimerState) => set({ ...t, pausedLeftMs: leftMs(t, Date.now()), endsAt: null });
+export const resumeTimer = (t: TimerState) => { primeAudio(); set({ ...t, endsAt: Date.now() + (t.pausedLeftMs ?? 0), pausedLeftMs: null }); };
+export const addMinutes = (t: TimerState, m: number) => { primeAudio(); set({ ...t, minutes: t.minutes + m, endsAt: Date.now() + m * 60_000, pausedLeftMs: null }); };
+export const stopTimer = () => set(null);
 
 /** The running timer and a ticking clock (1 s) while one exists. */
 export function useTimer() {
@@ -49,18 +61,29 @@ export function useTimer() {
   return { timer: t, left: t ? leftMs(t, now) : 0 };
 }
 
-/** Short three-note chime with Web Audio (works while the app is open) plus vibration where available. */
-export function chime() {
+/** iOS only plays sound from an AudioContext unlocked by a tap: create/resume it on the start tap. */
+let audio: AudioContext | null = null;
+export function primeAudio() {
   try {
     const Ctx = window.AudioContext ?? (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-    const ctx = new Ctx();
-    [660, 880, 990].forEach((f, i) => {
+    audio ??= new Ctx();
+    void audio.resume();
+  } catch { /* no audio */ }
+}
+
+/** Alarm: three rounds of a three-note chime with Web Audio (while the app is open) plus vibration where available. */
+export function chime() {
+  try {
+    primeAudio();
+    const ctx = audio!;
+    void ctx.resume();
+    [0, 1.2, 2.4].flatMap(r => [660, 880, 990].map((f, i) => [f, r + i * 0.25] as const)).forEach(([f, off]) => {
       const o = ctx.createOscillator(), g = ctx.createGain();
       o.frequency.value = f; o.connect(g); g.connect(ctx.destination);
-      const at = ctx.currentTime + i * 0.25;
+      const at = ctx.currentTime + off;
       g.gain.setValueAtTime(0.0001, at); g.gain.exponentialRampToValueAtTime(0.3, at + 0.03); g.gain.exponentialRampToValueAtTime(0.0001, at + 0.22);
       o.start(at); o.stop(at + 0.25);
     });
   } catch { /* no audio */ }
-  try { navigator.vibrate?.([200, 100, 200]); } catch { /* none */ }
+  try { navigator.vibrate?.([300, 150, 300, 150, 300]); } catch { /* none */ }
 }

@@ -5,7 +5,7 @@
  */
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BookOpen, Camera, Pause, Play, Timer as TimerIcon, CheckCircle2, Circle, Loader2, Lock, MapPin, Plus, Rocket, Send, Sparkles, Trash2, X } from "lucide-react";
+import { BookOpen, Camera, CheckCircle2, Loader2, Lock, MapPin, Plus, Rocket, Send, Sparkles, Trash2, X } from "lucide-react";
 import { useCallback, useId, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
 import { readHomeworkPhoto, type Proposal } from "../../lib/live/homework-client.ts";
 import { notifyRequest } from "../../lib/live/push-client.ts";
@@ -17,11 +17,11 @@ import { SceneHero } from "../art/SceneHero.tsx";
 import { EmptyState, Skeleton } from "../EmptyState.tsx";
 import { SectionHeading } from "../ui.tsx";
 import { berlinDate, byDay, dayLabel, timeOf, useEvents, type CalEvent } from "../../lib/live/google-client.ts";
-import { addTaskByChild, announceChange, deleteTask, planProject, setTaskDone, useTasks, type Task } from "../../lib/live/entries.ts";
+import { addTaskByChild, announceChange, deleteTask, planProject, requestSchoolRefresh, setTaskDone, useTasks, type Task } from "../../lib/live/entries.ts";
 import { checkPin, hasPin, isOwnDevice, isUnlocked, lockNow, setOwnDevice, setPin } from "../../lib/live/pin.ts";
 import type { LiveFamily } from "../../lib/live/session.ts";
 import { PinPad } from "./PinPad.tsx";
-import { addMinutes, chime, formatLeft, pauseTimer, resumeTimer, startTimer, stopTimer, suggestMinutes, useTimer } from "../../lib/live/timer.ts";
+import { MissionList, TimerDock, dueHint } from "./KidTasks.tsx";
 import { createContext, useContext, useEffect } from "react";
 import { savePersonLook, usePersonLook, type World } from "../../lib/live/look-client.ts";
 import { LOOKS, usePrefs, type Look } from "../Prefs.tsx";
@@ -72,12 +72,23 @@ function PinGate({ name, mode }: { name: string; mode: "none" | "locked" }) {
   );
 }
 
+/** On open and when the app comes back to the front: ask for fresh school data (server limits to every 15 min). */
+function useSchoolRefresh() {
+  useEffect(() => {
+    const ask = () => { if (document.visibilityState === "visible") void requestSchoolRefresh(); };
+    ask();
+    document.addEventListener("visibilitychange", ask);
+    return () => document.removeEventListener("visibilitychange", ask);
+  }, []);
+}
+
 const WorldCtx = createContext<{ world: World; setWorld: (w: World) => void }>({ world: "observatory", setWorld: () => {} });
 
 function ChildViews({ family }: { family: LiveFamily }) {
   const me = family.members.find(m => m.isMe)!;
   const look = usePersonLook(me.personId);
-  return <WorldCtx.Provider value={look}><TimerBar /><ChildView family={family} /></WorldCtx.Provider>;
+  useSchoolRefresh();
+  return <WorldCtx.Provider value={look}><ChildView family={family} /><TimerDock /></WorldCtx.Provider>;
 }
 
 function ChildView({ family }: { family: LiveFamily }) {
@@ -194,36 +205,6 @@ function Progress({ done, total }: { done: number; total: number }) {
       {done < total && <p className="fo-live-small">{`${done} von ${total} geschafft`}</p>}
     </>
   );
-}
-
-/** Open missions; ticking one off lets it fly into "Erledigt" after a short sparkle. */
-function MissionList({ tasks, today }: { tasks: Task[]; today: string }) {
-  const [party, setParty] = useState<string | null>(null);
-  const toggle = (t: Task) => {
-    setParty(t.id);
-    void setTaskDone(t.id, !t.done).then(r => { setTimeout(() => { setParty(null); if (r.ok) announceChange(); }, r.ok && !t.done ? 700 : 0); });
-  };
-  return (
-    <ul className="fo-kid-missions">
-      {tasks.map(t => (
-        <li key={t.id} data-done={t.done || party === t.id} data-party={party === t.id} className="fo-kid-mission">
-          <button type="button" onClick={() => toggle(t)} aria-pressed={t.done}>
-            {t.done || party === t.id ? <CheckCircle2 size={28} aria-hidden="true" /> : <Circle size={28} aria-hidden="true" />}
-            <span><strong>{t.title}</strong><small>{t.done ? "Geschafft!" : dueHint(t.dueOn, today)}</small></span>
-            {party === t.id && <Sparkles className="fo-kid-sparkle" size={24} aria-hidden="true" />}
-          </button>
-          {!t.done && party !== t.id && <TimerStart task={t} />}
-        </li>
-      ))}
-    </ul>
-  );
-}
-function dueHint(dueOn: string | null, today: string): string {
-  if (!dueOn) return "wenn du Zeit hast";
-  if (dueOn < today) return `war bis ${dayLabel(dueOn)} fällig`;
-  if (dueOn === today) return "heute";
-  if (dueOn === addDays(today, 1)) return "bis morgen";
-  return `bis ${dayLabel(dueOn)}`;
 }
 
 /** One class test: progress over its study steps, the next step up front, all steps foldable to tick off early. */
@@ -474,50 +455,6 @@ function KidAdd({ family }: { family: LiveFamily }) {
   );
 }
 
-/** ⏱ next to a mission: pick minutes, then the bar on top counts down. */
-function TimerStart({ task }: { task: Task }) {
-  const [open, setOpen] = useState(false);
-  const { timer } = useTimer();
-  if (!open) return <button type="button" className="fo-kid-timerbtn" aria-label={`Timer für „${task.title}“`} onClick={() => setOpen(true)}><TimerIcon size={22} aria-hidden="true" /></button>;
-  const pick = suggestMinutes(task.title);
-  return (
-    <div className="fo-kid-timerpick" role="group" aria-label="Wie lange?">
-      {[5, 10, 15, 20, 30].map(m => (
-        <button key={m} type="button" data-suggested={m === pick} onClick={() => { startTimer(task.id, task.title, m); setOpen(false); }}>{m} Min</button>
-      ))}
-      <button type="button" className="fo-live-icon" aria-label="Kein Timer" onClick={() => setOpen(false)}><X size={16} aria-hidden="true" /></button>
-      {timer && timer.taskId !== task.id && <small>Der Timer für „{timer.title}“ wird ersetzt.</small>}
-    </div>
-  );
-}
-
-/** Running timer on every child page: ring-free bar with time left, pause, stop; at the end: chime + "Geschafft?". */
-function TimerBar() {
-  const { timer, left } = useTimer();
-  const over = !!timer && left === 0;
-  const rang = useRef<string | null>(null);
-  const key = timer ? `${timer.taskId}:${timer.minutes}` : null;
-  useEffect(() => { if (over && key && rang.current !== key) { chime(); rang.current = key; } }, [over, key]);
-  if (!timer) return null;
-  const total = timer.minutes * 60_000, paused = timer.pausedLeftMs !== null;
-  return (
-    <section className="fo-kid-timer" data-over={over} aria-live="polite" aria-label="Timer">
-      <div className="fo-kid-timer__row">
-        <TimerIcon size={20} aria-hidden="true" />
-        <span className="fo-kid-timer__title"><strong>{over ? "Zeit um!" : formatLeft(left)}</strong><small>{timer.title}</small></span>
-        {!over && <button type="button" className="fo-live-icon" aria-label={paused ? "Weiter" : "Pause"} onClick={() => (paused ? resumeTimer(timer) : pauseTimer(timer))}>
-          {paused ? <Play size={18} aria-hidden="true" /> : <Pause size={18} aria-hidden="true" />}</button>}
-        <button type="button" className="fo-live-icon" aria-label="Timer beenden" onClick={stopTimer}><X size={18} aria-hidden="true" /></button>
-      </div>
-      {!over && <div className="fo-kid-progress" role="img" aria-label={`${formatLeft(left)} übrig`}><span style={{ inlineSize: `${((total - left) / total) * 100}%` }} /></div>}
-      {over && <div className="fo-kid-timer__row">
-        <button type="button" className="fo-button fo-button--primary" onClick={() => void setTaskDone(timer.taskId, true).then(r => { stopTimer(); if (r.ok) announceChange(); })}>Geschafft – abhaken</button>
-        <button type="button" className="fo-button fo-button--secondary" onClick={() => addMinutes(timer, 5)}>5 Min mehr</button>
-      </div>}
-    </section>
-  );
-}
-
 const LOOK_LABEL: Record<Look, string> = { explorer: "Lila", tech: "Blau", forest: "Grün", sunset: "Orange" };
 /** Own colour and world; saved for the child so every device looks the same. Display only. */
 function LookPicker({ personId }: { personId: string }) {
@@ -626,7 +563,7 @@ function NewProject({ me, onCreated, onCancel }: { me: string; onCreated: (t: Ta
       setBusy(false);
       if (!r.ok) { setErr(r.message); return; }
       announceChange();
-      onCreated({ id: r.id, childId: me, title: title.trim(), dueOn: date, done: false, seriesId: null, recurrence: null, createdBy: me, byChild: true, planEventId: null, subject: null, parentTaskId: null, source: "child" });
+      onCreated({ id: r.id, childId: me, title: title.trim(), dueOn: date, done: false, seriesId: null, recurrence: null, createdBy: me, byChild: true, planEventId: null, subject: null, parentTaskId: null, source: "child", kind: null, doneAt: null });
     });
   };
   return (

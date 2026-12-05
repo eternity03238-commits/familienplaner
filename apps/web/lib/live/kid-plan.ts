@@ -6,7 +6,7 @@
  *   (e.g. "Ranzen packen", "Vokabeln täglich") belong to their own day and are left out.
  * - done: finished tasks of the last 7 days, newest first, for the folded "Erledigt" list.
  */
-export interface KidTask { id: string; title: string; dueOn: string | null; done: boolean; seriesId: string | null; planEventId?: string | null; subject?: string | null; parentTaskId?: string | null; source?: string }
+export interface KidTask { id: string; title: string; dueOn: string | null; done: boolean; seriesId: string | null; planEventId?: string | null; subject?: string | null; parentTaskId?: string | null; source?: string; kind?: string | null }
 
 const addDays = (ymd: string, n: number) => new Date(Date.parse(`${ymd}T12:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
 
@@ -47,6 +47,8 @@ const SCHOOL_WORDS = /\b(mathe|deutsch|englisch|französisch|latein|bio|biologie
  * "Ranzen packen", repeating chores, extras from the parents).
  */
 export function isSchool(t: KidTask & { source?: string }): boolean {
+  if (t.kind === "school") return true;
+  if (t.kind === "routine") return false;
   if (t.planEventId || t.parentTaskId || t.subject) return true;
   if (t.source === "beste_schule" || t.source === "learning_plan" || t.source === "project_step") return true;
   if (t.seriesId) return false;

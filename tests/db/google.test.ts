@@ -108,7 +108,7 @@ test("disconnect deletes token, imported events and mappings; reconnect starts c
     assert.equal(t, "refresh-x", "token returned once for revocation at Google");
     assert.equal((await q("select 1 from public.srv_google_connections($1)", [p.person])).length, 0);
     await as("super");
-    assert.equal((await q("select 1 from vault.secrets")).length, 0);
+    assert.equal((await q("select 1 from vault.secrets where name is distinct from 'familyos_tick_token'")).length, 0);
     assert.equal((await q("select 1 from public.external_resource_mappings")).length, 0);
     assert.equal((await q("select 1 from public.calendar_events where source = 'google_calendar'")).length, 0);
     const audit = (await q("select action from public.audit_events where action like 'integration.%' order by occurred_at")).map(r => r.action);

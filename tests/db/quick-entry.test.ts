@@ -461,3 +461,87 @@ test("patchwork (0017): guardian shares one child by link; accepter sees only gr
     await as(other); assert.equal((await q("select 1 from public.tasks")).length, 0, "revoked: nothing visible");
   });
 });
+
+test("0018: kinds, done time, school-night series, series days, tests get a learning plan, school refresh", async () => {
+  await tx(async (q, as, fails) => {
+    const w = await world(q, as);
+    const day = async (n: number) => (await q("select ((now() at time zone 'Europe/Berlin')::date + $1::int)::text d", [n]))[0].d as string;
+    await as(w.p1);
+    const series = (await q("select public.add_task_series($1, 'Ranzen packen', $2::date, 'schoolnights', $3::date) s", [w.a, await day(0), await day(13)]))[0].s;
+    const dows = (await q("select distinct extract(isodow from due_on)::int d from public.tasks where series_id = $1 order by 1", [series])).map(r => r.d);
+    assert.deepEqual(dows, [1, 2, 3, 4, 7], "Sunday to Thursday only");
+    assert.ok((await q("select bool_and(kind = 'routine') k from public.tasks where series_id = $1", [series]))[0].k, "series are routines");
+    const daily = (await q("select public.add_task_series($1, 'Lesen', $2::date, 'daily', $3::date) s", [w.a, await day(0), await day(13)]))[0].s;
+    const removed = (await q("select public.set_series_days($1, 'schooldays') n", [daily]))[0].n as number;
+    assert.ok(removed >= 3 && removed <= 5, "weekend days removed");
+    assert.equal((await q("select 1 from public.tasks where series_id = $1 and extract(isodow from due_on) in (6, 7)", [daily])).length, 0);
+    const one = (await q("select public.add_task($1, 'Zimmer aufräumen', current_date) id", [w.a]))[0].id;
+    assert.equal((await q("select public.set_task_kind($1, 'routine', true) n", [one]))[0].n, 1);
+    assert.equal(await fails("select public.set_task_kind($1, 'spass', true)", [one]), "22023");
+    await as(w.dev);
+    assert.equal(await fails("select public.set_task_kind($1, 'school', true)", [one]), "42501", "children cannot reclassify");
+    await q("select public.set_task_done($1, true)", [one]);
+    assert.ok((await q("select done_at from public.tasks where id = $1", [one]))[0].done_at, "done time recorded, child may tick");
+    await q("select public.set_task_done($1, false)", [one]);
+    assert.equal((await q("select done_at from public.tasks where id = $1", [one]))[0].done_at, null);
+    assert.equal(await fails("select public.update_task($1, 'neu', null)", [one]), "42501", "still no other changes");
+    assert.equal((await q("select public.request_school_refresh() n"))[0].n, 0, "no connection yet");
+    await as("service");
+    const con = (await q("select public.srv_save_beste_connection($1, $2, 'eltern', '{\"access_token\":\"a\"}'::jsonb) id", [w.me1, w.a]))[0].id as string;
+    await q("select public.srv_apply_beste_items($1, $2::date, $3::date, $4::jsonb)", [con, await day(0), await day(28),
+      JSON.stringify([{ external_id: "ex:5", kind: "exam", version: "1", title: "Test Geografie", subject: "Geografie", date: await day(3) }])]);
+    await as(w.dev);
+    assert.deepEqual((await q("select title from public.tasks where provenance = 'learning_plan' order by due_on")).map(r => r.title),
+      ["Geografie-Test: Stoff sammeln: Was kommt dran?", "Geografie-Test: Üben", "Geografie-Test: Probetest und Lücken schließen"]);
+    assert.equal((await q("select public.request_school_refresh() n"))[0].n, 0, "just imported: nothing to do");
+    await as("super"); await q("update public.integration_connections set last_synced_at = now() - interval '1 hour' where id = $1", [con]);
+    await as(w.dev);
+    assert.equal((await q("select public.request_school_refresh() n"))[0].n, 1, "child asks for fresh school data");
+    assert.equal((await q("select public.request_school_refresh() n"))[0].n, 0, "not again within 15 minutes");
+    await as("service");
+    assert.deepEqual((await q("select connection_id from public.srv_beste_due(3)")).map(r => r.connection_id), [con]);
+    await as(w.p1); assert.equal(await fails("select * from public.srv_beste_due(3)"), "42501");
+  });
+});
+
+test("0019: one timer per person; alarm handed out once; tick token only from Vault", async () => {
+  await tx(async (q, as, fails) => {
+    const w = await world(q, as);
+    await as(w.p1); const task = (await q("select public.add_task($1, 'Mathe S. 34', current_date) id", [w.a]))[0].id;
+    await as(w.dev);
+    await q("select public.set_timer_alarm($1, 'Mathe S. 34', 1)", [task]);
+    await q("select public.set_timer_alarm($1, 'Mathe S. 34', 1)", [task]);
+    assert.equal((await q("select 1 from public.timer_alarms")).length, 1, "one timer per person");
+    assert.equal(await fails("select public.set_timer_alarm(null, 'x', 9000)"), "22023", "max 2 hours");
+    await as(w.p2); assert.equal((await q("select 1 from public.timer_alarms")).length, 0, "others do not see it");
+    await as("service");
+    await q("select pg_sleep(1.1)");
+    assert.equal((await q("select title from public.srv_claim_timer_alarms()")).map(r => r.title).join(), "Mathe S. 34");
+    assert.equal((await q("select 1 from public.srv_claim_timer_alarms()")).length, 0, "only once");
+    assert.equal((await q("select public.srv_tick_ok('nope') ok"))[0].ok, false);
+    await as("super"); const tok = (await q("select decrypted_secret t from vault.decrypted_secrets where name = 'familyos_tick_token'"))[0].t;
+    await as("service"); assert.equal((await q("select public.srv_tick_ok($1) ok", [tok]))[0].ok, true);
+    await as(w.dev); await q("select public.cancel_timer_alarm()");
+    assert.equal(await fails("select public.srv_tick_ok('x')"), "42501");
+  });
+});
+
+test("0020: mood barometer – child writes own; guardians see mood, texts only when shared", async () => {
+  await tx(async (q, as, fails) => {
+    const w = await world(q, as);
+    await as(w.p1); assert.equal(await fails("select public.save_mood(4, 'a', 'b', 'c', false)"), "42501", "children only");
+    await as(w.dev);
+    await q("select public.save_mood(4, 'Mathe lief gut', 'früher anfangen', 'Ich freue mich aufs Wochenende', false)");
+    await q("select public.save_mood(5, 'Mathe lief gut', 'früher anfangen', 'Ich freue mich aufs Wochenende', false)");
+    assert.equal((await q("select 1 from public.mood_checkins")).length, 1, "one entry per day");
+    assert.equal(await fails("select public.save_mood(9, null, null, null, false)"), "22023");
+    await as(w.p1);
+    let m = (await q("select mood, went_well from public.family_moods($1, 7)", [w.a]))[0];
+    assert.deepEqual([m.mood, m.went_well], [5, null], "mood yes, text no");
+    assert.equal((await q("select 1 from public.mood_checkins")).length, 0, "no direct reads for parents");
+    await as(w.dev); await q("select public.save_mood(5, 'Mathe lief gut', null, null, true)");
+    await as(w.p1); m = (await q("select went_well from public.family_moods($1, 7)", [w.a]))[0];
+    assert.equal(m.went_well, "Mathe lief gut", "shared by the child");
+    await as(w.stranger); assert.equal(await fails("select * from public.family_moods($1, 7)", [w.a]), "42501");
+  });
+});

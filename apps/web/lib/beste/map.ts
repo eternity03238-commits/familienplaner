@@ -18,6 +18,9 @@ export type Lesson = z.infer<typeof Lesson>;
 export interface BesteItem { external_id: string; kind: "homework" | "exam"; version: string; title: string; subject: string | null; date: string }
 
 const HOMEWORK = /^hausaufgabe/i, EXAM = /^(klassenarbeit|klausur|leistungskontrolle|test)/i;
+/** "Sonstige Leistung" is usually an announced short test (checked with the family). Only subject and date are used –
+ *  never its text, which could carry a grade. */
+const TEST = /^sonstige leistung/i;
 const ymd = (s: string) => s.slice(0, 10);
 const firstLine = (s?: string | null) => (s ?? "").split(/\r?\n/).map(x => x.trim()).find(Boolean)?.replace(/\s+/g, " ") ?? "";
 const hash = (s: string) => { let h = 5381; for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0; return (h >>> 0).toString(36); };
@@ -40,6 +43,12 @@ export function mapLessons(raw: unknown[], today: string): BesteItem[] {
         const id = `hw:${n.id}`, same = `hw|${title.toLowerCase()}|${date}`;
         if (seen.has(id) || seen.has(same)) continue; seen.add(id); seen.add(same);
         out.push({ external_id: id, kind: "homework", version: hash(`${title}|${date}`), title, subject, date });
+      } else if (TEST.test(type)) {
+        if (date < today) continue;
+        const title = `Test${subject ? ` ${subject}` : ""}`;
+        const id = `ex:${n.id}`, same = `ex|${subject ?? ""}|${date}`;
+        if (seen.has(id) || seen.has(same)) continue; seen.add(id); seen.add(same);
+        out.push({ external_id: id, kind: "exam", version: hash(`${title}|${date}`), title, subject, date });
       } else if (EXAM.test(type)) {
         if (date < today) continue;
         const title = `${type.trim() || "Klassenarbeit"}${subject ? ` ${subject}` : ""}${text ? `: ${text}` : ""}`.slice(0, 200);

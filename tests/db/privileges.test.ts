@@ -6,7 +6,7 @@ after(closePool);
 
 /** Schema-level invariants: a future migration that forgets RLS, search_path or grants fails here. */
 
-const SELECTABLE_BY_AUTHENTICATED = ["ai_proposals", "calendar_events", "child_devices", "connection_calendars", "exams", "persons", "project_steps", "projects", "push_subscriptions", "study_sessions", "tasks", "users"];
+const SELECTABLE_BY_AUTHENTICATED = ["ai_proposals", "calendar_events", "child_devices", "connection_calendars", "exams", "mood_checkins", "persons", "project_steps", "projects", "push_subscriptions", "study_sessions", "tasks", "timer_alarms", "users"];
 
 test("every public table has RLS enabled AND forced", async () => {
   await asBackend(async q => {
@@ -14,7 +14,7 @@ test("every public table has RLS enabled AND forced", async () => {
       where n.nspname = 'public' and c.relkind in ('r','p') and not (c.relrowsecurity and c.relforcerowsecurity)`);
     assert.deepEqual(bad, []);
     const count = await q.rows<{ n: string }>(`select count(*)::text n from pg_class c join pg_namespace n on n.oid = c.relnamespace where n.nspname='public' and c.relkind='r'`);
-    assert.equal(count[0].n, "30", "table inventory changed: extend 0002/0004/0005/0009/0012/this test deliberately");
+    assert.equal(count[0].n, "32", "table inventory changed: extend 0002/0004/0005/0009/0012/0019/0020/this test deliberately");
   });
 });
 
@@ -102,10 +102,10 @@ test("public RPCs: end-user functions for authenticated only, srv_* for the serv
       from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' order by 1`);
     const user = rows.filter(r => !r.name.startsWith("srv_")), server = rows.filter(r => r.name.startsWith("srv_"));
     assert.deepEqual(user.map(r => r.name), [
-    "accept_child_share", "accept_family_invite", "add_child", "add_event", "add_event_series", "add_task", "add_task_by_child", "add_task_series", "child_shares", "create_child_pairing_code", "create_child_share", "create_family", "create_family_invite", "create_learning_plan", "delete_event", "delete_event_series", "delete_push_subscription", "delete_task", "delete_task_series", "my_family", "my_shared_children", "plan_project", "push_self_test", "rename_family", "rename_person", "request_notice", "revoke_child_device", "revoke_child_share", "save_push_subscription", "set_calendar_audience", "set_calendar_family_visible", "set_event_audience", "set_person_look", "set_task_done", "update_event", "update_task", "use_ai_photo_quota"
+    "accept_child_share", "accept_family_invite", "add_child", "add_event", "add_event_series", "add_task", "add_task_by_child", "add_task_series", "cancel_timer_alarm", "child_shares", "create_child_pairing_code", "create_child_share", "create_family", "create_family_invite", "create_learning_plan", "delete_event", "delete_event_series", "delete_push_subscription", "delete_task", "delete_task_series", "family_moods", "my_family", "my_shared_children", "plan_project", "push_self_test", "rename_family", "rename_person", "request_notice", "request_school_refresh", "revoke_child_device", "revoke_child_share", "save_mood", "save_push_subscription", "set_calendar_audience", "set_calendar_family_visible", "set_event_audience", "set_person_look", "set_series_days", "set_task_done", "set_task_kind", "set_timer_alarm", "update_event", "update_task", "use_ai_photo_quota"
   ]);
-    assert.deepEqual(server.map(r => r.name), ["srv_apply_beste_items", "srv_apply_google_events", "srv_beste_connections", "srv_check_pairing_code", "srv_claim_digest", "srv_consume_oauth_state", "srv_create_oauth_state", "srv_daily_digest",
-      "srv_disconnect_beste", "srv_disconnect_google", "srv_google_connections", "srv_mark_sync_failed", "srv_parent_person", "srv_push_result", "srv_push_targets", "srv_redeem_child_pairing", "srv_save_beste_connection", "srv_save_google_calendars", "srv_save_google_connection", "srv_update_beste_tokens"]);
+    assert.deepEqual(server.map(r => r.name), ["srv_apply_beste_items", "srv_apply_google_events", "srv_beste_connections", "srv_beste_due", "srv_check_pairing_code", "srv_claim_digest", "srv_claim_timer_alarms", "srv_consume_oauth_state", "srv_create_oauth_state", "srv_daily_digest",
+      "srv_disconnect_beste", "srv_disconnect_google", "srv_google_connections", "srv_mark_sync_failed", "srv_parent_person", "srv_push_result", "srv_push_targets", "srv_redeem_child_pairing", "srv_save_beste_connection", "srv_save_google_calendars", "srv_save_google_connection", "srv_tick_ok", "srv_update_beste_tokens"]);
     for (const r of rows) assert.equal(r.anon, false, `${r.name}: anon must not execute`);
     for (const r of user) { assert.equal(r.auth, true, r.name); assert.equal(r.svc, false, `${r.name}: service_role has no business calling end-user RPCs`); }
     for (const r of server) { assert.equal(r.auth, false, `${r.name}: end users must never reach token functions`); assert.equal(r.svc, true, r.name); }

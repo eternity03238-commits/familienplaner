@@ -81,6 +81,10 @@ export const addTaskByChild = (forPerson: string, title: string, dueOn: string |
   rpc("add_task_by_child", { p_for: forPerson, p_title: title, p_due_on: dueOn });
 export const planProject = (task: string, steps: { title: string; dueOn: string }[]) =>
   rpc("plan_project", { p_task: task, p_steps: steps.map(s => ({ title: s.title, due_on: s.dueOn })) });
+export const setTaskKind = (task: string, kind: "school" | "routine", wholeSeries = true) => rpc("set_task_kind", { p_task: task, p_kind: kind, p_whole_series: wholeSeries });
+export const setSeriesDays = (series: string, rule: "daily" | "schoolnights" | "schooldays") => rpc("set_series_days", { p_series: series, p_rule: rule });
+/** Ask the server for fresh school data (beste.schule); the one-minute tick fetches it. Rate-limited in the DB. */
+export const requestSchoolRefresh = () => rpc("request_school_refresh", {});
 export const setTaskDone = (id: string, done: boolean) => rpc("set_task_done", { p_task: id, p_done: done });
 
 export interface Task { id: string; childId: string; title: string; dueOn: string | null; done: boolean; seriesId: string | null; recurrence: string | null;
@@ -91,7 +95,9 @@ export interface Task { id: string; childId: string; title: string; dueOn: strin
   /** Step of a project (migration 0015), else null. */
   parentTaskId: string | null;
   /** Where it came from: manual, child, beste_schule, learning_plan, project_step, photo … */
-  source: string }
+  source: string;
+  /** 'school' | 'routine' set by parents (0018), else null; and when it was ticked off. */
+  kind: string | null; doneAt: string | null }
 export function useTasks() {
   const [state, setState] = useState<{ loading: boolean; tasks: Task[] }>({ loading: true, tasks: [] });
   const [tick, setTick] = useState(0);
@@ -106,7 +112,7 @@ export function useTasks() {
       const { data } = await sb.from("tasks").select("*").neq("status", "cancelled").order("due_on", { ascending: true, nullsFirst: false }).limit(300);
       if (alive) setState({ loading: false, tasks: (data ?? []).map(t => ({ id: t.id, childId: t.child_person_id, title: t.title, dueOn: t.due_on, done: t.status === "done",
         seriesId: t.series_id ?? null, recurrence: t.recurrence ?? null, createdBy: t.created_by_person_id ?? null, byChild: t.provenance === "child",
-        planEventId: t.plan_event_id ?? null, subject: t.subject ?? null, parentTaskId: t.parent_task_id ?? null, source: t.provenance ?? "manual" })) });
+        planEventId: t.plan_event_id ?? null, subject: t.subject ?? null, parentTaskId: t.parent_task_id ?? null, source: t.provenance ?? "manual", kind: t.kind ?? null, doneAt: t.done_at ?? null })) });
     })();
     return () => { alive = false; };
   }, [tick]);
