@@ -6,6 +6,7 @@ import { adminClient, json } from "../../../../lib/server/admin.ts";
 import { serverEnv } from "../../../../lib/server/env.ts";
 import { sendTo } from "../../../../lib/server/push.ts";
 import { digestText } from "../../../../lib/push/digest.ts";
+import { syncBeste, type BesteConn } from "../../../../lib/server/beste.ts";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -14,6 +15,9 @@ export async function GET(req: Request): Promise<Response> {
   if (!env?.push || !env.cronSecret) return json(503, { code: "not_configured" });
   if (req.headers.get("authorization") !== `Bearer ${env.cronSecret}`) return json(401, { code: "unauthorized" });
   const admin = adminClient(env);
+  // School data first, so tomorrow's homework from beste.schule is part of the evening overview.
+  const conns = await admin.rpc("srv_beste_connections", { p_person: null });
+  for (const c of (conns.data ?? []) as BesteConn[]) await syncBeste(admin, env.beste, c);
   const tomorrow = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Berlin", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(Date.now() + 86_400_000));
   const claim = await admin.rpc("srv_claim_digest", { p_day: tomorrow });
   if (claim.error) return json(500, { code: "claim_failed" });

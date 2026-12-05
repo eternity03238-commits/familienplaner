@@ -563,3 +563,5 @@ main.fo-pair .fo-art-enabled.fo-hero.fo-pair__hero { margin-inline: 0; inline-si
 .fo-kid-done button small { font-size: .75rem; }
 .fo-kid-done button svg { color: var(--fo-success); }
 @media (prefers-reduced-motion: reduce) { .fo-kid-missions li[data-party="true"], .fo-kid-done summary::after { transition: none; } }
+.fo-live-beste { display: grid; gap: 6px; padding: 10px 0; border-top: 1px solid var(--fo-stroke); }
+.fo-live-beste p { margin: 0; }

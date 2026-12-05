@@ -10,7 +10,7 @@ export interface Connection { id: string; account: string; status: string; lastS
 export interface CalEvent { id: string; title: string; location: string | null; allDay: boolean; date: string | null; startsAt: string | null; endsAt: string | null; source: string; ownerId?: string; visibility?: string; seriesId?: string | null; recurrence?: string | null }
 
 type ApiBody = { error?: string; url?: string; results?: { ok: boolean; reconnect?: boolean }[] };
-async function authed(path: string, body?: unknown): Promise<{ ok: boolean; data: ApiBody }> {
+export async function authed(path: string, body?: unknown): Promise<{ ok: boolean; data: ApiBody }> {
   const sb = getSupabase();
   const token = (await sb?.auth.getSession())?.data.session?.access_token;
   if (!token) return { ok: false, data: { error: "Bitte neu anmelden." } };

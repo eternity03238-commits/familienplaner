@@ -322,3 +322,35 @@ test("push (0012): own devices only; a request notifies its parent once; the eve
     assert.equal((await q("select 1 from public.srv_push_targets($1)", [w.me1])).length, 0, "gone devices are removed");
   });
 });
+
+test("beste.schule (0013): homework → child tasks, exams → family events; idempotent; vanished items go, ticked ones stay", async () => {
+  await tx(async (q, as, fails) => {
+    const w = await world(q, as);
+    await as("service");
+    assert.equal(await fails("select public.srv_save_beste_connection($1, $1, 'eltern', '{\"access_token\":\"x\"}'::jsonb)", [w.a]), "42501", "only guardians link a child");
+    const con = (await q("select public.srv_save_beste_connection($1, $2, 'eltern', '{\"access_token\":\"a\",\"refresh_token\":\"r\"}'::jsonb) id", [w.me1, w.a]))[0].id as string;
+    const items = (title: string) => JSON.stringify([
+      { external_id: "hw:1", kind: "homework", version: "1", title, subject: "Englisch", date: "2026-12-08" },
+      { external_id: "hw:2", kind: "homework", version: "1", title: "Mathe: S. 34", subject: "Mathematik", date: "2026-12-09" },
+      { external_id: "ex:9", kind: "exam", version: "1", title: "Klassenarbeit Mathematik", subject: "Mathematik", date: "2026-12-11" }]);
+    assert.equal((await q("select public.srv_apply_beste_items($1, '2026-12-01', '2026-12-31', $2::jsonb) n", [con, items("Englisch: Vokabeln")]))[0].n, 3);
+    await q("select public.srv_apply_beste_items($1, '2026-12-01', '2026-12-31', $2::jsonb)", [con, items("Englisch: Vokabeln Unit 3")]);
+    await as(w.dev);
+    const mine = await q("select id, title, provenance, subject from public.tasks where provenance = 'beste_schule' order by title");
+    assert.deepEqual(mine.map(r => r.title), ["Englisch: Vokabeln Unit 3", "Mathe: S. 34"], "updated, not duplicated");
+    await q("select public.set_task_done($1, true)", [mine[0].id]);
+    assert.equal(await fails("select public.delete_task($1)", [mine[1].id]), "42501", "children cannot delete school homework");
+    assert.equal((await q("select 1 from public.calendar_events where source = 'beste_schule'")).length, 1, "child sees the exam");
+    await as(w.p2); assert.equal((await q("select 1 from public.calendar_events where source = 'beste_schule'")).length, 1, "partner sees the exam");
+    await as("service");
+    await q("select public.srv_apply_beste_items($1, '2026-12-01', '2026-12-31', '[]'::jsonb)", [con]);
+    await as(w.p1);
+    assert.deepEqual((await q("select title, status from public.tasks where provenance = 'beste_schule'")).map(r => `${r.title}:${r.status}`), ["Englisch: Vokabeln Unit 3:done"], "open vanished task removed, done one kept");
+    assert.equal((await q("select 1 from public.calendar_events where source = 'beste_schule'")).length, 0);
+    assert.equal(await fails("select * from public.srv_beste_connections()"), "42501", "srv_* not for end users");
+    await as("service");
+    assert.equal((await q("select count(*)::int n from public.srv_beste_connections($1)", [w.me1]))[0].n, 1);
+    await q("select public.srv_disconnect_beste($1, $2)", [w.me1, con]);
+    assert.equal((await q("select count(*)::int n from public.srv_beste_connections()"))[0].n, 0);
+  });
+});

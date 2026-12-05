@@ -11,7 +11,7 @@ test("connections page never claims a connection that does not exist", () => {
     assert.doesNotMatch(text, /\bverbunden\b(?! ist)|synchronisiert|aktiv/i, `${c.id} must not sound connected`);
     assert.ok(c.how.length > 0 && c.until.length > 0, `${c.id} explains how and what until then`);
   }
-  assert.equal(CONNECTIONS.filter(c => c.status === "next").map(c => c.id).join(), "google_calendar", "Google Calendar is the first provider (CLAUDE.md)");
+  assert.equal(CONNECTIONS.filter(c => c.status === "next").map(c => c.id).join(), "google_calendar,beste_schule", "Google Calendar first; beste.schule after the official OAuth API was confirmed (ADR-0011)");
   const school = CONNECTIONS.filter(c => c.id !== "google_calendar").map(c => c.how.join(" ")).join(" ");
   assert.match(school, /offizi/, "school portals only through official ways (rule 6)");
 });

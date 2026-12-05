@@ -117,3 +117,9 @@ Siehe `SETUP_KONTEN.md`: zwei Konten anlegen (erledigt), Supabase einstellen (ca
 - Kindergerät-Tickets als kurze Codes zum Eintippen (`/verbinden`), da die Home-Bildschirm-App getrennten Speicher hat.
 - Schlüssel-Generator `/einrichten/schluessel` (nur im Browser).
 - Tests: DB 67/67, Unit 128/128, Typecheck, Lint, Build, Bundle-Check grün; 0012 down/up lokal; im Browser erzeugte Schlüssel mit web-push gegengeprüft. Echter Versand an ein iPhone ist hier nicht testbar (kein Gerät, Push-Dienste von hier nicht erreichbar) → Abnahme am iPhone.
+
+### 05.12. — Kinderansicht neu, beste.schule (0013, ADR-0011)
+- Kinderansicht: Foto zuerst, „Heute zu tun“ nur heute/überfällig, bei „alles geschafft“ Vorarbeiten (ohne wiederkehrende Routinen) + Projekte-Link, „Erledigt“ eingeklappt.
+- beste.schule: OAuth-Client „familyOS“ (ID 264, PKCE) im Eltern-Konto angelegt; Anbindung pro Kind unter Verbindungen; Hausaufgaben → Missionen, Klassenarbeiten → Kalender; keine Noten.
+- Tests: DB 68/68, Unit 135/135, Typecheck, Lint, Build, Bundle-Check grün; 0013 down/up lokal. Echter Abruf bei beste.schule erst nach dem Einspielen am Gerät testbar.
+- Als Nächstes: Lernplan je Klassenarbeit (Stufe 2), Projekte erkennen und mit dem Kind planen (Stufe 3).

@@ -9,6 +9,7 @@ import { CalendarDays, Check, Copy, Share2, CalendarPlus, LogOut, MapPin, Plug, 
 import { QuickAdd } from "./QuickAdd.tsx";
 import { DeviceTickets } from "./DeviceTickets.tsx";
 import { EditEventButton, EditTaskButton } from "./EditEntry.tsx";
+import { disconnectBeste, startBeste, syncBesteNow, useAutoBesteSync, useBesteConnections } from "../../lib/live/beste-client.ts";
 import { PushSettings } from "./PushSettings.tsx";
 import { SwitchToParent } from "./SwitchToParent.tsx";
 import { announceChange, deleteEvent, deleteEventSeries, deleteTask, deleteTaskSeries, setTaskDone, useTasks, type Task } from "../../lib/live/entries.ts";
@@ -46,13 +47,16 @@ export function LiveCommand({ state, signOut }: { state: LiveState; signOut: () 
       </div>
     );
   }
-  const view = path.endsWith("/verbindungen") ? <Connections google={<GoogleLive />} />
+  const view = path.endsWith("/verbindungen") ? <Connections live={{ google_calendar: <GoogleLive />, beste_schule: <BesteLive family={family} /> }} />
     : path.endsWith("/kalender") ? <LiveCalendar family={family} />
     : path.endsWith("/planung") ? <LivePlanning family={family} />
     : path.endsWith("/profil") ? <LiveProfile family={family} email={email} signOut={signOut} />
     : <LiveHome family={family} />;
-  return <>{view}<QuickAdd family={family} /></>;
+  return <>{view}<QuickAdd family={family} /><AutoBeste /></>;
 }
+
+/** Background refresh of school data (beste.schule) when parents open the app; renders nothing. */
+function AutoBeste() { useAutoBesteSync(); return null; }
 
 function Gate({ title, text, href, cta }: { title: string; text: string; href?: string; cta?: string }) {
   return (
@@ -324,6 +328,53 @@ function CalendarShares({ connectionId }: { connectionId: string }) {
   );
 }
 
+const BESTE_RESULT = typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("beste");
+const BESTE_TEXT: Record<string, { tone: "success" | "warning"; text: string }> = {
+  "verbunden": { tone: "success", text: "beste.schule ist verbunden. Hausaufgaben und Klassenarbeiten sind übernommen." },
+  "verbunden-ohne-daten": { tone: "warning", text: "Verbunden, aber die Daten konnten noch nicht geladen werden. Bitte „Jetzt aktualisieren“ tippen." },
+  "abgebrochen": { tone: "warning", text: "Die Verbindung wurde bei beste.schule abgebrochen. Du kannst es jederzeit noch einmal versuchen." },
+  "abgelaufen": { tone: "warning", text: "Das hat zu lange gedauert. Bitte noch einmal auf „Mit beste.schule verbinden“ tippen." },
+  "fehler": { tone: "warning", text: "Die Verbindung hat nicht geklappt. Bitte noch einmal versuchen." },
+  "nicht-eingerichtet": { tone: "warning", text: "beste.schule ist auf dem Server noch nicht eingerichtet." }
+};
+
+/** beste.schule per child: connect, refresh, disconnect. Read-only: homework and announced exams, never grades. */
+function BesteLive({ family }: { family: LiveFamily }) {
+  const conns = useBesteConnections();
+  const result = useSyncExternalStore(noSubscribe, () => BESTE_RESULT, () => null);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+  useEffect(() => { if (result) history.replaceState(null, "", window.location.pathname); }, [result]);
+  const notice = result ? BESTE_TEXT[result] : undefined;
+  const children = family.members.filter(m => m.role === "child");
+  const act = async (fn: () => Promise<string | null | void>) => { setBusy(true); setMessage(null); const m = await fn(); setBusy(false); if (m) setMessage(m); conns.reload(); };
+  return (
+    <div className="fo-live-google">
+      {notice && <p className={`fo-status fo-status--${notice.tone}`} role="status">{notice.text}</p>}
+      {conns.loading ? <Skeleton lines={1} label="Verbindung wird geladen" /> : children.map(child => {
+        const c = conns.items.find(x => x.childId === child.personId);
+        return (
+          <div key={child.personId} className="fo-live-beste">
+            <p><strong>{child.name}</strong>{c ? <> · verbunden{c.lastSyncedAt ? `, zuletzt ${new Intl.DateTimeFormat("de-DE", { timeZone: "Europe/Berlin", weekday: "short", hour: "2-digit", minute: "2-digit" }).format(new Date(c.lastSyncedAt))}` : ""}</> : null}</p>
+            {c?.status === "reauth_required" && <p className="fo-status fo-status--warning">Die Verbindung ist abgelaufen. Bitte neu verbinden.</p>}
+            {c?.status === "error" && <p className="fo-live-small">Der letzte Abgleich hat nicht geklappt ({c.lastError === "student_not_found" ? `kein Kind namens ${child.name} im beste.schule-Konto` : "beste.schule war nicht erreichbar"}).</p>}
+            <div className="fo-live-push__row">
+              {!c || c.status === "reauth_required"
+                ? <ActionButton disabled={busy} onClick={() => void act(() => startBeste(child.personId))}><Plug size={16} aria-hidden="true" />{c ? "Neu verbinden" : "Mit beste.schule verbinden"}</ActionButton>
+                : <>
+                    <ActionButton tone="secondary" disabled={busy} onClick={() => void act(async () => { const r = await syncBesteNow(); return r.ok ? null : r.message ?? "Aktualisieren hat nicht geklappt."; })}><RefreshCw size={16} aria-hidden="true" />Jetzt aktualisieren</ActionButton>
+                    <ActionButton tone="quiet" disabled={busy} onClick={() => { if (window.confirm(`beste.schule für ${child.name} trennen? Offene Hausaufgaben aus beste.schule werden entfernt, erledigte bleiben.`)) void act(() => disconnectBeste(c.id)); }}>Trennen</ActionButton>
+                  </>}
+            </div>
+          </div>
+        );
+      })}
+      {message && <p className="fo-status fo-status--warning" role="alert">{message}</p>}
+      <p className="fo-live-small">familyOS liest nur Hausaufgaben und angekündigte Klassenarbeiten. Keine Noten, keine Stundeninhalte. Abgleich beim Öffnen der App und jeden Abend.</p>
+    </div>
+  );
+}
+
 function GoogleLive() {
   const google = useConnections();
   const result = useSyncExternalStore(noSubscribe, () => GOOGLE_RESULT, () => null);
@@ -436,7 +487,8 @@ function LiveProfile({ family, email, signOut }: { family: LiveFamily; email: st
 }
 
 /** Connections overview, used in live and preview mode alike (it shows no family data). */
-export function Connections({ footer, google }: { footer?: ReactNode; google?: ReactNode }) {
+export function Connections({ footer, live }: { footer?: ReactNode; live?: Record<string, ReactNode> }) {
+  const google = live?.google_calendar;
   return (
     <div className="fo-live">
       <Head eyebrow="Verbindungen" title="Woher kommen eure Daten?" text={google ? "familyOS verbindet sich nur über offizielle Wege und nur mit eurer Zustimmung." : "familyOS verbindet sich nur über offizielle Wege und nur mit eurer Zustimmung. In dieser Vorschau ist nichts verbunden."} />
@@ -444,10 +496,10 @@ export function Connections({ footer, google }: { footer?: ReactNode; google?: R
         {CONNECTIONS.map(c => (
           <li key={c.id}>
             <SurfaceCard aria-labelledby={`con-${c.id}`}>
-              <div className="fo-section-heading"><h2 id={`con-${c.id}`}>{c.name}</h2><StatusChip tone={c.status === "next" ? "success" : c.status === "needs_info" ? "warning" : "secondary"}>{c.id === "google_calendar" && google ? "Verfügbar" : STATUS_LABEL[c.status]}</StatusChip></div>
+              <div className="fo-section-heading"><h2 id={`con-${c.id}`}>{c.name}</h2><StatusChip tone={c.status === "next" ? "success" : c.status === "needs_info" ? "warning" : "secondary"}>{live?.[c.id] ? "Verfügbar" : STATUS_LABEL[c.status]}</StatusChip></div>
               <p>{c.what}</p>
-              {c.id === "google_calendar" && google}
-              {!(c.id === "google_calendar" && google) && <>
+              {live?.[c.id]}
+              {!live?.[c.id] && <>
                 <p className="fo-live-small"><strong>So wird es funktionieren:</strong></p>
                 <ul className="fo-live-how">{c.how.map(h => <li key={h}>{h}</li>)}</ul>
                 <p className="fo-live-small">{c.until}</p>

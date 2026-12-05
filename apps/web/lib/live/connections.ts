@@ -54,10 +54,10 @@ export const CONNECTIONS: ConnectionInfo[] = [
   {
     id: "beste_schule",
     name: "beste.schule",
-    what: "Noten und Klassenarbeiten, um Lernzeiten vor Prüfungen einzuplanen.",
-    status: "planned",
-    how: ["Über die offizielle Schnittstelle von beste.schule, mit eurer Zustimmung pro Kind."],
-    until: "Die Rechte der Schnittstelle prüfen wir vor dem Einbau."
+    what: "Hausaufgaben werden zu Missionen, angekündigte Klassenarbeiten erscheinen im Kalender. Keine Noten.",
+    status: "next",
+    how: ["Ein Elternteil tippt bei seinem Kind auf „Mit beste.schule verbinden“.", "Bei beste.schule anmelden und den Zugriff für familyOS erlauben.", "familyOS liest nur Hausaufgaben und Klassenarbeiten, beim Öffnen der App und jeden Abend."],
+    until: "Offizielle Schnittstelle (OAuth) von beste.schule; trennen jederzeit möglich."
   },
   {
     id: "dls",
