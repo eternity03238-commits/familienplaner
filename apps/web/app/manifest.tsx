@@ -17,9 +17,8 @@ export default function manifest(): MetadataRoute.Manifest {
     // Versioned folder: iPhones cache icons per address; a new folder (v3, …) forces the new icon. Relative paths
     // keep the GitHub Pages subpath working.
     icons: [
-      { src: "icon.svg", sizes: "any", type: "image/svg+xml" },
-      { src: "brand/v2/icon-192.png", sizes: "192x192", type: "image/png" },
-      { src: "brand/v2/icon-512.png", sizes: "512x512", type: "image/png" }
+      { src: "brand/v3/icon-192.png", sizes: "192x192", type: "image/png" },
+      { src: "brand/v3/icon-512.png", sizes: "512x512", type: "image/png" }
     ]
   };
 }
