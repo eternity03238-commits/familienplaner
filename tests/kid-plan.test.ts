@@ -46,3 +46,13 @@ test("school vs. missions: school sources, subjects and school words are school;
   assert.equal(isSchool({ ...b, title: "Ranzen packen", seriesId: "s", source: "manual" }), false);
   assert.equal(isSchool({ ...b, title: "Zimmer aufräumen", source: "manual" }), false);
 });
+
+test("missed routine copies are not carried over to the next day; homework stays until done", () => {
+  const T = (id: string, dueOn: string, x: object = {}) => ({ id, title: id, dueOn, done: false, seriesId: null, ...x });
+  const plan = planKidDay([
+    T("stretch-yesterday", "2026-12-06", { seriesId: "s", recurrence: "daily" }),
+    T("stretch-today", "2026-12-07", { seriesId: "s", recurrence: "daily" }),
+    T("hw-yesterday", "2026-12-06", { source: "beste_schule" })
+  ], "2026-12-07");
+  assert.deepEqual(plan.today.map(t => t.id).sort(), ["hw-yesterday", "stretch-today"]);
+});

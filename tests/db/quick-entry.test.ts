@@ -545,3 +545,21 @@ test("0020: mood barometer – child writes own; guardians see mood, texts only 
     await as(w.stranger); assert.equal(await fails("select * from public.family_moods($1, 7)", [w.a]), "42501");
   });
 });
+
+test("0021: guardians learn in the evening what stayed open today; once per day; server only", async () => {
+  await tx(async (q, as, fails) => {
+    const w = await world(q, as);
+    await as(w.p1);
+    const a = (await q("select public.add_task($1, 'Dehnübungen', current_date) id", [w.a]))[0].id;
+    await q("select public.add_task($1, 'Mathe S. 34', current_date)", [w.a]);
+    await q("select public.add_task($1, 'Morgen erst', current_date + 1)", [w.a]);
+    await as(w.dev); await q("select public.set_task_done($1, true)", [a]);
+    await as("service");
+    const rows = await q("select guardian_person_id g, child_name, title from public.srv_missed_tasks(current_date) order by g, title");
+    assert.deepEqual([...new Set(rows.map(r => r.title))], ["Mathe S. 34"], "only open tasks of today");
+    assert.equal(new Set(rows.map(r => r.g)).size, 2, "both verified guardians");
+    assert.equal((await q("select public.srv_claim_missed(current_date) c"))[0].c, true);
+    assert.equal((await q("select public.srv_claim_missed(current_date) c"))[0].c, false, "once per day");
+    await as(w.p1); assert.equal(await fails("select * from public.srv_missed_tasks(current_date)"), "42501");
+  });
+});

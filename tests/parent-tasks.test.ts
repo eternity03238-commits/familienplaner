@@ -21,3 +21,14 @@ test("parents see today done (with time) and open; routines folded per series; s
   assert.deepEqual([v.routines[0].rule, v.routines[0].today?.id, v.routines[0].weekDone, v.routines[0].weekTotal], ["schoolnights", "r2", 1, 2]);
   assert.deepEqual(v.doneWeek.map(t => t.id), ["h1", "r1"]);
 });
+
+test("parents: missed routines leave 'today' and show under 'nicht geschafft' (7 days)", () => {
+  const v = parentView([
+    T("old", "Dehnübungen", "2026-12-06", { seriesId: "s", recurrence: "daily" }),
+    T("now", "Dehnübungen", "2026-12-07", { seriesId: "s", recurrence: "daily" }),
+    T("hw", "Mathe S. 34", "2026-12-05", { source: "beste_schule" }),
+    T("ancient", "Lesen", "2026-11-20", { seriesId: "s2", recurrence: "daily" })
+  ], TODAY);
+  assert.deepEqual(v.openToday.map(t => t.id).sort(), ["hw", "now"]);
+  assert.deepEqual(v.missed.map(t => t.id), ["old", "hw"]);
+});

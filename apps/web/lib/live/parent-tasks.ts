@@ -12,7 +12,10 @@ export function parentView<T extends PTask>(tasks: T[], today: string) {
   const isRoutine = (t: T) => !!t.seriesId && !isSchool(t);
   const todayAll = tasks.filter(t => t.dueOn !== null && t.dueOn <= today && (!t.done || (t.doneAt ?? "").slice(0, 10) >= today || t.dueOn === today));
   const doneToday = todayAll.filter(t => t.done).sort((a, b) => (a.doneAt ?? "").localeCompare(b.doneAt ?? ""));
-  const openToday = todayAll.filter(t => !t.done);
+  // Missed routine copies are not "open today" – they are listed under "nicht geschafft" instead.
+  const openToday = todayAll.filter(t => !t.done && (t.dueOn === today || !isRoutine(t)));
+  const missed = tasks.filter(t => !t.done && t.dueOn !== null && t.dueOn < today && t.dueOn > addDays(today, -8))
+    .sort((a, b) => b.dueOn!.localeCompare(a.dueOn!) || a.title.localeCompare(b.title));
   const school = tasks.filter(t => !t.done && !isRoutine(t) && (t.dueOn === null || t.dueOn > today))
     .sort((a, b) => (a.dueOn ?? "9999").localeCompare(b.dueOn ?? "9999"));
   const bySeries = new Map<string, T[]>();
@@ -23,5 +26,5 @@ export function parentView<T extends PTask>(tasks: T[], today: string) {
     return { series, title: list[0].title, rule: list[0].recurrence ?? "daily", today: todayOne, weekDone: week.filter(t => t.done).length, weekTotal: week.length, sample: list[0] };
   }).sort((a, b) => a.title.localeCompare(b.title));
   const doneWeek = tasks.filter(t => t.done && t.doneAt && t.doneAt.slice(0, 10) > addDays(today, -7)).sort((a, b) => (b.doneAt ?? "").localeCompare(a.doneAt ?? ""));
-  return { doneToday, openToday, school, routines, doneWeek };
+  return { doneToday, openToday, school, routines, doneWeek, missed };
 }

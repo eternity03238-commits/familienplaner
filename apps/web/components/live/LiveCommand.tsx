@@ -551,6 +551,15 @@ function LivePlanning({ family }: { family: LiveFamily }) {
             </ul>
           </section>
         )}
+        {v.missed.length > 0 && (
+          <details className="fo-kid-done">
+            <summary>Nicht geschafft – letzte 7 Tage ({v.missed.length})</summary>
+            <ul className="fo-live-donelist fo-live-missed">
+              {v.missed.map(t => <li key={t.id}><X size={16} aria-hidden="true" /><span>{t.title}</span><time>{weekdayYmd(t.dueOn!)}</time></li>)}
+            </ul>
+            <p className="fo-live-small">Routinen fallen am nächsten Tag weg und kommen neu. Hausaufgaben bleiben offen, bis sie erledigt sind. Abends um 20:30 bekommt ihr eine Mitteilung, wenn etwas liegen geblieben ist.</p>
+          </details>
+        )}
         <MoodSummary child={child.personId} name={child.name} />
         {v.doneWeek.length > 0 && (
           <details className="fo-kid-done">

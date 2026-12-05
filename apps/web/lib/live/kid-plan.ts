@@ -10,9 +10,13 @@ export interface KidTask { id: string; title: string; dueOn: string | null; done
 
 const addDays = (ymd: string, n: number) => new Date(Date.parse(`${ymd}T12:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
 
+const isRoutineCopy = (t: KidTask & { source?: string; kind?: string | null }) => !!t.seriesId && !isSchool(t);
+
 export function planKidDay<T extends KidTask>(tasks: T[], today: string) {
   const open = tasks.filter(t => !t.done);
-  const todayOpen = open.filter(t => t.dueOn !== null && t.dueOn <= today).sort((a, b) => a.dueOn!.localeCompare(b.dueOn!) || a.title.localeCompare(b.title));
+  // Routines (series copies) count only on their own day – a missed "Dehnübungen" is not carried over, it comes
+  // back tomorrow anyway. Homework and study steps stay until they are done.
+  const todayOpen = open.filter(t => t.dueOn !== null && (t.dueOn === today || (t.dueOn < today && !isRoutineCopy(t)))).sort((a, b) => a.dueOn!.localeCompare(b.dueOn!) || a.title.localeCompare(b.title));
   const doneToday = tasks.filter(t => t.done && t.dueOn !== null && t.dueOn <= today && t.dueOn >= addDays(today, -1));
   // Study and project steps are shown on their own cards, not again here.
   const ahead = open.filter(t => t.seriesId === null && !t.planEventId && !t.parentTaskId && (t.dueOn === null || t.dueOn > today))
