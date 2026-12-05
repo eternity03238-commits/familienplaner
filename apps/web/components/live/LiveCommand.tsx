@@ -276,7 +276,7 @@ function LiveCalendar({ family }: { family: LiveFamily }) {
             </EmptyState>
           : <>
             <MonthPicker today={range.day} days={CAL_DAYS} busy={busy} picked={picked} onPick={d => setPicked(p => p === d ? null : d)} />
-            {everyDay.length > 0 && <p className="fo-agenda__daily"><Repeat2 size={14} aria-hidden="true" />{everyDay.map(e => `${e.title} (${REPEAT_LABEL[e.recurrence as Repeat]})`).join(", ")}</p>}
+            {everyDay.length > 0 && <p className="fo-agenda__daily"><Repeat2 size={14} aria-hidden="true" />Wiederkehrend, nicht bei jedem Tag gezeigt: {everyDay.map(e => `${e.title} (${REPEAT_LABEL[e.recurrence as Repeat].toLowerCase()})`).join(", ")}</p>}
             {picked && <button type="button" className="fo-live-link" onClick={() => setPicked(null)}>Alle Tage zeigen</button>}
             {list.map(d => (
               <section key={d.day} className="fo-agenda" aria-label={dayLabel(d.day)}>
@@ -596,7 +596,7 @@ function LivePlanning({ family }: { family: LiveFamily }) {
   const v = parentView(tasks.filter(t => t.childId === child.personId), day);
   return (
     <div className="fo-live">
-      <Head eyebrow="Aufgaben" title={child.name} text="Was heute erledigt ist, was offen ist – Routinen kompakt." />
+      <Head eyebrow="Aufgaben" title={child.name} text="Was heute noch offen ist. Erledigtes findest du eingeklappt darunter." />
       {children.length > 1 && (
         <div className="fo-live-segment" role="group" aria-label="Kind wählen">
           {children.map(c => <label key={c.personId}><input type="radio" name="plan-kid" checked={c.personId === child.personId} onChange={() => setPicked(c.personId)} /><span>{c.name}</span></label>)}
