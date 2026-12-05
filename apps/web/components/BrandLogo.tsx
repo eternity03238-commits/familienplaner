@@ -1,10 +1,16 @@
-/** The approved familyOS monogram and wordmark, traced from the original artwork. */
+import { BRAND_MARK_URL } from "../lib/art/paths.ts";
+
+/**
+ * familyOS brand: the approved 3D app icon „Gemeinsamer Takt“ as mark (docs/design/brand/familyos-app-icon-3d.png)
+ * plus the unchanged familyOS wordmark, traced from the original artwork.
+ */
 export function BrandLogo() {
   return (
-    <svg className="fo-brand" viewBox="0 0 1277 310" width="128" height="31" aria-hidden="true" focusable="false">
-      <path className="fo-brand__monogram" d="M153 1C172-2 187 7 202 19L270 68C292 85 305 113 305 143V175H160C160 143 179 118 211 118H221V78H199C145 78 103 111 103 170V310H1V151C1 116 16 93 41 75L126 14C136 7 144 3 153 1Z"/>
-      <path className="fo-brand__accent" d="M305 177V310H160C160 236 224 177 305 177Z"/>
-      <path fill="currentColor" fillRule="evenodd" d="
+    <span className="fo-brand" aria-hidden="true">
+      {/* eslint-disable-next-line @next/next/no-img-element -- 96 px static mark, also used in the static Pages export */}
+      <img className="fo-brand__mark" src={BRAND_MARK_URL} alt="" width={48} height={48} decoding="async" />
+      <svg className="fo-brand__word" viewBox="355 80 925 226" width="94" height="23" focusable="false">
+        <path fill="currentColor" fillRule="evenodd" d="
         M782 85L790 85L797 88L801 92L804 99L804 106L801 113L797 117L790 120L782 120L775 117L771 113L768 105L771 92L775 88Z
         M827 85L850 86L850 251L821 251L821 86Z
         M1060 88L1074 88L1091 91L1104 96L1122 108L1134 121L1144 139L1148 152L1150 167L1149 185L1144 204L1137 218L1127 229L1127 231L1114 242L1099 250L1073 256L1061 256L1043 253L1024 245L1014 238L1002 226L994 214L987 197L984 182L984 162L987 147L995 128L1002 118L1014 106L1028 97L1047 90Z
@@ -17,6 +23,7 @@ export function BrandLogo() {
         M861 139L894 140L921 211L923 211L925 202L938 172L949 140L981 139L925 278L918 288L909 296L891 303L871 303L856 298L864 274L873 277L886 277L893 274L899 268L907 250Z
         M498 163L489 166L478 176L473 190L474 204L479 214L486 221L498 226L515 225L523 221L532 211L536 200L535 185L530 175L523 168L512 163Z
       "/>
-    </svg>
+      </svg>
+    </span>
   );
 }

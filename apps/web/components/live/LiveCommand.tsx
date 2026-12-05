@@ -136,7 +136,9 @@ function LiveHome({ family }: { family: LiveFamily }) {
               </>
             : <div className="fo-tile__spotrow">
                 <span><strong className="fo-tile__big">Frei</strong><span className="fo-tile__meta">{google.items.length ? "Heute steht nichts mehr an." : "Google Kalender unter Familie verbinden."}</span></span>
-                <img className="fo-tile__spot" src={artUrl("parent/parent-free-day-240.webp")} alt="" width={96} height={96} loading="lazy" decoding="async" />
+                {/* eslint-disable-next-line @next/next/no-img-element -- small decorative WebP */}
+                {/* eslint-disable-next-line @next/next/no-img-element -- small decorative WebP */}
+              <img className="fo-tile__spot" src={artUrl("parent/parent-free-day-240.webp")} alt="" width={96} height={96} loading="lazy" decoding="async" />
               </div>}
         </Link>
         {children.map(c => (
@@ -162,6 +164,7 @@ function LiveHome({ family }: { family: LiveFamily }) {
             </ul>
           ) : <div className="fo-tile__spotrow">
               <span><span className="fo-tile__title">Alles erledigt</span><span className="fo-tile__meta">Für dich ist nichts offen. Genieß die Zeit.</span></span>
+              {/* eslint-disable-next-line @next/next/no-img-element -- small decorative WebP */}
               <img className="fo-tile__spot" src={artUrl("parent/parent-all-done-240.webp")} alt="" width={96} height={96} loading="lazy" decoding="async" />
             </div>}
         </section>

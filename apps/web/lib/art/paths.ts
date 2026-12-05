@@ -15,3 +15,6 @@ export function vectorSceneUrl(scene: string): string {
   if (!SCENES.has(scene)) throw new Error("Unknown scene: " + scene);
   return BASE + "/art/v3/" + scene + ".svg";
 }
+
+/** The approved 3D app icon as the small brand mark (fixed file, basePath-aware). */
+export const BRAND_MARK_URL = BASE + "/brand/v3/mark-96.png";
