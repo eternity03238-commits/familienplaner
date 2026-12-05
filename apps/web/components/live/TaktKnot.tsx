@@ -1,21 +1,21 @@
 "use client";
 /**
- * The Familien-Takt sign (Design 2): the four interlocking shapes of the app icon, one per person. Each shape
- * fills with that person's share of today; when all are full the sign "snaps" (scale + short vibration).
- * Colours come from the person tokens (--fo-person-*); no hex here.
+ * The Familien-Takt sign (Design 2) built from the ORIGINAL 3D app icon: its four shapes are separate layers
+ * (public/brand/v3/takt, cut from docs/design/brand/familyos-app-icon-3d.png). Each person is one shape; the
+ * shape fills from the bottom with that person's share of today (a light, airy version shows what is open).
+ * When everyone is done the layers form the original icon exactly and the sign snaps (scale + short vibration).
  */
 import Link from "next/link";
 import { useEffect, useRef, type CSSProperties } from "react";
 import type { PersonColor } from "../../lib/live/takt.ts";
+import { taktLayerUrl } from "../../lib/art/paths.ts";
 
 export interface TaktPart { id: string; name: string; color: PersonColor; done: number; total: number; href?: string }
-const SLOTS = [
-  { left: 40, top: 10, w: 150, h: 90 }, { left: 160, top: 40, w: 90, h: 150 },
-  { left: 70, top: 160, w: 150, h: 90 }, { left: 10, top: 70, w: 90, h: 150 }
-];
+const LAYERS: PersonColor[] = ["violet", "lilac", "tangerine", "coral"];
 const pct = (p: TaktPart) => (p.total === 0 ? 100 : Math.round((p.done / p.total) * 100));
 
 export function TaktKnot({ parts, size = 240, label, mutedOthers }: { parts: TaktPart[]; size?: number; label: string; mutedOthers?: string }) {
+  const byColor = new Map(parts.map(p => [p.color, p]));
   const shown = parts.slice(0, 4);
   const complete = shown.length > 0 && shown.every(p => pct(p) === 100);
   const was = useRef(complete);
@@ -23,21 +23,22 @@ export function TaktKnot({ parts, size = 240, label, mutedOthers }: { parts: Tak
     if (complete && !was.current) { try { navigator.vibrate?.([30, 40, 60]); } catch { /* none */ } }
     was.current = complete;
   }, [complete]);
-  const scale = size / 300;
   return (
     <div className="fo-takt" style={{ width: size, height: size }} role="img" aria-label={label} data-complete={complete}>
-      <div className="fo-takt__inner" style={{ transform: `rotate(45deg) scale(${scale})` }}>
-        {SLOTS.map((s, i) => {
-          const p = shown[i];
-          const style = {
-            left: s.left, top: s.top, width: s.w, height: s.h,
-            ["--c" as string]: p ? `var(--fo-person-${p.color})` : "var(--fo-stroke)",
-            ["--cd" as string]: p ? `var(--fo-person-${p.color}-deep)` : "var(--fo-stroke)",
-            ["--p" as string]: `${p ? pct(p) : 100}%`
-          } as CSSProperties;
-          return <span key={i} className="fo-takt__petal" data-empty={!p} data-muted={!!p && mutedOthers !== undefined && p.id !== mutedOthers} style={style} />;
-        })}
-      </div>
+      {LAYERS.map(c => {
+        const p = byColor.get(c);
+        const muted = !!p && mutedOthers !== undefined && p.id !== mutedOthers;
+        const fill = !p ? 0 : muted ? 100 : pct(p);
+        const src = taktLayerUrl(c);
+        return (
+          <span key={c} className="fo-takt__layer" data-empty={!p} data-muted={muted} style={{ ["--p" as string]: `${fill}%` } as CSSProperties}>
+            {/* eslint-disable-next-line @next/next/no-img-element -- static layer of the original icon, also in the Pages export */}
+            <img className="fo-takt__pale" src={src} alt="" width={size} height={size} decoding="async" />
+            {/* eslint-disable-next-line @next/next/no-img-element -- static layer of the original icon, also in the Pages export */}
+            <img className="fo-takt__full" src={src} alt="" width={size} height={size} decoding="async" />
+          </span>
+        );
+      })}
     </div>
   );
 }

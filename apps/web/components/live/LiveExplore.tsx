@@ -135,7 +135,7 @@ function ChildToday({ family }: { family: LiveFamily }) {
           <p className="fo-home-date">{dayLabel(range.day)}{!ev.loading && todays.length > 0 ? ` · ${todays.slice(0, 2).map(e => `${e.allDay ? "" : `${timeOf(e.startsAt!)} `}${e.title}`).join(" · ")}` : ""}</p>
           <TaktKnot size={64} label="Familien-Takt: dein Teil leuchtet" mutedOthers={me.personId}
             parts={[{ id: "a1", name: "", color: "violet", done: 1, total: 1 }, { id: "a2", name: "", color: "tangerine", done: 1, total: 1 },
-              { id: me.personId, name: me.name, color: myColor, done: plan.doneCount, total: plan.total }, { id: "a3", name: "", color: myColor === "lilac" ? "teal" : "lilac", done: 1, total: 1 }]} />
+              { id: me.personId, name: me.name, color: myColor, done: plan.doneCount, total: plan.total }, { id: "a3", name: "", color: myColor === "lilac" ? "coral" : "lilac", done: 1, total: 1 }]} />
         </div>
         <h1 id="kid-hello">{loading ? `Hallo ${me.name}!` : plan.total === 0 ? `Hallo ${me.name}! Heute ist frei.` : plan.allDone ? "Geschafft! Dein Teil ist geschlossen." : `Noch ${plan.today.length}, dann rastet dein Teil ein.`}</h1>
         <div className="fo-kid-takt__bar" style={{ ["--c" as string]: `var(--fo-person-${myColor})`, ["--cd" as string]: `var(--fo-person-${myColor}-deep)`, ["--p" as string]: `${plan.total ? Math.round((plan.doneCount / plan.total) * 100) : 100}%` } as React.CSSProperties}
@@ -478,8 +478,8 @@ function LookPicker({ personId }: { personId: string }) {
     <section aria-labelledby="look-h" className="fo-kid-plan">
       <p className="fo-kid-plan__head" id="look-h"><Sparkles size={18} aria-hidden="true" /><strong>Dein Design</strong></p>
       <fieldset className="fo-kid-look">
-        <legend>Deine Farbe</legend>
-        {LOOKS.map(l => <label key={l} data-fo-look={l}><input type="radio" name="look" checked={look === l} onChange={() => save(l, world)} /><span className="fo-kid-swatch" aria-hidden="true" />{LOOK_LABEL[l]}</label>)}
+        <legend>Deine Farbe im Familien-Takt</legend>
+        {LOOKS.filter(l => l === "sunset" || l === "explorer").map(l => <label key={l} data-fo-look={l}><input type="radio" name="look" checked={look === l} onChange={() => save(l, world)} /><span className="fo-kid-swatch" aria-hidden="true" />{LOOK_LABEL[l]}</label>)}
       </fieldset>
 
       {saved === false && <p className="fo-status fo-status--warning" role="alert">Konnte nicht gespeichert werden – auf diesem Gerät ist es trotzdem eingestellt.</p>}

@@ -94,10 +94,11 @@
 
 /* Personenfarben des Familien-Takts (Formen des 3D-Icons): hell + tief für das Ton-Material. */
 :root {
-  --fo-person-violet: #7A5BE0; --fo-person-violet-deep: #4A2DB0;
-  --fo-person-tangerine: #FFB24D; --fo-person-tangerine-deep: #E8801A;
-  --fo-person-coral: #F07170; --fo-person-coral-deep: #D63E3E;
-  --fo-person-lilac: #CB98F0; --fo-person-lilac-deep: #9F62D4;
+  /* gemessen am Original-Icon (Mittelton / Schattenton jeder Form) */
+  --fo-person-violet: #792DB9; --fo-person-violet-deep: #491080;
+  --fo-person-tangerine: #FDB046; --fo-person-tangerine-deep: #E16F28;
+  --fo-person-coral: #F66571; --fo-person-coral-deep: #AA2B47;
+  --fo-person-lilac: #D884E1; --fo-person-lilac-deep: #AC53A9;
   --fo-person-teal: #5CCFC0; --fo-person-teal-deep: #1F8E80;
   --fo-person-green: #8BD48F; --fo-person-green-deep: #3E9B4F;
 }

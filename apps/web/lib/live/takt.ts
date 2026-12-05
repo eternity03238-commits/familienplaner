@@ -3,9 +3,10 @@
  * every child finished everything due that day). Colours: adults violet, tangerine; children the colour they
  * picked (look), else coral, lilac, … – never two people with the same colour.
  */
-export type PersonColor = "violet" | "tangerine" | "coral" | "lilac" | "teal" | "green";
-const LOOK_COLOR: Record<string, PersonColor> = { explorer: "lilac", sunset: "coral", tech: "teal", forest: "green" };
-const ORDER: PersonColor[] = ["violet", "tangerine", "coral", "lilac", "teal", "green"];
+/** Only the four colours of the original 3D icon: each person is one of its shapes. */
+export type PersonColor = "violet" | "tangerine" | "coral" | "lilac";
+const LOOK_COLOR: Record<string, PersonColor> = { explorer: "lilac", sunset: "coral" };
+const ORDER: PersonColor[] = ["violet", "tangerine", "coral", "lilac"];
 
 export function familyColors(members: { personId: string; role: string }[], looks: Record<string, string>): Record<string, PersonColor> {
   const out: Record<string, PersonColor> = {}, used = new Set<PersonColor>();

@@ -7,7 +7,8 @@ test("person colours: adults violet/tangerine, kids their look, never twice", ()
   assert.deepEqual(familyColors(m, { f: "sunset", l: "explorer" }), { k: "violet", p: "tangerine", f: "coral", l: "lilac" });
   assert.deepEqual(familyColors(m, {}), { k: "violet", p: "tangerine", f: "coral", l: "lilac" });
   const c = familyColors(m, { f: "tech", l: "tech" });
-  assert.equal(c.f, "teal"); assert.notEqual(c.l, "teal");
+  assert.deepEqual([c.f, c.l], ["coral", "lilac"], "only the four colours of the original icon");
+  assert.deepEqual(familyColors(m, { f: "explorer", l: "sunset" }), { k: "violet", p: "tangerine", f: "lilac", l: "coral" });
 });
 
 test("Takt-Tage: consecutive days with nothing open; empty days don't break; today counts once finished", () => {

@@ -18,3 +18,7 @@ export function vectorSceneUrl(scene: string): string {
 
 /** The approved 3D app icon as the small brand mark (fixed file, basePath-aware). */
 export const BRAND_MARK_URL = BASE + "/brand/v3/mark-96.png";
+
+/** The four shapes of the original 3D icon as separate layers (cut from docs/design/brand/familyos-app-icon-3d.png). */
+export type TaktLayer = "violet" | "lilac" | "coral" | "tangerine";
+export const taktLayerUrl = (c: TaktLayer) => `${BASE}/brand/v3/takt/${c}-600.webp`;
