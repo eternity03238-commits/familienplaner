@@ -10,6 +10,7 @@ import { QuickAdd } from "./QuickAdd.tsx";
 import { DeviceTickets } from "./DeviceTickets.tsx";
 import { ChildShares } from "./ChildShares.tsx";
 import { getSupabase } from "../../lib/supabase/browser.ts";
+import { artUrl } from "../../lib/art/paths.ts";
 import { EditEventButton, EditTaskButton } from "./EditEntry.tsx";
 import { disconnectBeste, startBeste, syncBesteNow, useAutoBesteSync, useBesteConnections } from "../../lib/live/beste-client.ts";
 import { PushSettings } from "./PushSettings.tsx";
@@ -119,7 +120,7 @@ function LiveHome({ family }: { family: LiveFamily }) {
   const calm = !loading && upcoming.length <= 2 && openKids <= 2 && myTasks.length <= 2;
   return (
     <div className="fo-live">
-      <header className="fo-home-head">
+      <header className="fo-home-head" style={{ backgroundImage: `url(${artUrl("parent/parent-hero-evening-1200.webp")})` }}>
         <p className="fo-home-date">{today()}</p>
         <h1>{greeting()}{me ? `, ${me.name}` : ""}.</h1>
         {mood && <p className="fo-home-mood">{calm ? "Heute ist es ruhig: " : "Heute: "}{mood}.</p>}
@@ -133,7 +134,10 @@ function LiveHome({ family }: { family: LiveFamily }) {
                 <span className="fo-tile__title">{next.title}</span>
                 {upcoming.length > 1 && <span className="fo-tile__meta">danach {upcoming.filter(e => e !== next).slice(0, 2).map(e => `${e.allDay ? "" : `${timeOf(e.startsAt!)} `}${e.title}`).join(" · ")}{upcoming.length > 3 ? " …" : ""}</span>}
               </>
-            : <><strong className="fo-tile__big">Frei</strong><span className="fo-tile__meta">{google.items.length ? "Heute steht nichts mehr an." : "Google Kalender unter Familie verbinden."}</span></>}
+            : <div className="fo-tile__spotrow">
+                <span><strong className="fo-tile__big">Frei</strong><span className="fo-tile__meta">{google.items.length ? "Heute steht nichts mehr an." : "Google Kalender unter Familie verbinden."}</span></span>
+                <img className="fo-tile__spot" src={artUrl("parent/parent-free-day-240.webp")} alt="" width={96} height={96} loading="lazy" decoding="async" />
+              </div>}
         </Link>
         {children.map(c => (
           <Link key={c.personId} href="/command/planung" className="fo-tile fo-tile--kid" data-fo-look={looks[c.personId] ?? "explorer"}>
@@ -156,15 +160,21 @@ function LiveHome({ family }: { family: LiveFamily }) {
               ))}
               {myTasks.length > 3 && <li><Link className="fo-live-link" href="/command/planung">+ {myTasks.length - 3} weitere</Link></li>}
             </ul>
-          ) : <><strong className="fo-tile__big">0</strong><span className="fo-tile__meta">Nichts für dich offen.</span></>}
+          ) : <div className="fo-tile__spotrow">
+              <span><span className="fo-tile__title">Alles erledigt</span><span className="fo-tile__meta">Für dich ist nichts offen. Genieß die Zeit.</span></span>
+              <img className="fo-tile__spot" src={artUrl("parent/parent-all-done-240.webp")} alt="" width={96} height={96} loading="lazy" decoding="async" />
+            </div>}
         </section>
-        <Link href="/command/kalender" className="fo-tile fo-tile--tomorrow">
+        <Link href="/command/kalender" className="fo-tile fo-tile--wide fo-tile--tomorrow">
           <span className="fo-tile__label"><CalendarPlus size={16} aria-hidden="true" />Morgen</span>
-          {ev.loading ? <Skeleton lines={1} label="Wird geladen" /> : <>
-            <strong className="fo-tile__big">{tomorrowEv.length ? (tomorrowEv.find(e => !e.allDay) ? timeOf(tomorrowEv.find(e => !e.allDay)!.startsAt!) : "Ganztägig") : "Frei"}</strong>
-            <span className="fo-tile__meta">{tomorrowEv.length ? `${tomorrowEv[0].title}${tomorrowEv.length > 1 ? ` + ${tomorrowEv.length - 1}` : ""}` : "Keine Termine"}</span>
-            {children.some(c => c.dueTomorrow) && <span className="fo-tile__meta">Bis morgen: {children.filter(c => c.dueTomorrow).map(c => `${c.name} ${c.dueTomorrow}`).join(", ")}</span>}
-          </>}
+          {ev.loading ? <Skeleton lines={1} label="Wird geladen" /> : (() => {
+            const timed = tomorrowEv.find(e => !e.allDay), first = timed ?? tomorrowEv[0];
+            return <>
+              {first ? <span className="fo-tile__title">{timed ? `${timeOf(timed.startsAt!)} · ` : ""}{first.title}{tomorrowEv.length > 1 ? ` + ${tomorrowEv.length - 1} weitere` : ""}</span>
+                : <span className="fo-tile__title">Keine Termine</span>}
+              {children.some(c => c.dueTomorrow) && <span className="fo-tile__meta">Bis morgen fällig: {children.filter(c => c.dueTomorrow).map(c => `${c.name} ${c.dueTomorrow}`).join(", ")}</span>}
+            </>;
+          })()}
         </Link>
       </div>
     </div>
@@ -180,7 +190,7 @@ function Ring({ done, total }: { done: number; total: number }) {
   return (
     <span className="fo-ring" role="img" aria-label={total ? `${done} von ${total} erledigt` : "nichts zu tun"}>
       <svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r={r} className="fo-ring__track" /><circle cx="32" cy="32" r={r} className="fo-ring__bar" strokeDasharray={`${c * part} ${c}`} /></svg>
-      <span className="fo-ring__num">{total ? `${done}/${total}` : "–"}</span>
+      <span className="fo-ring__num">{total ? `${done}/${total}` : "frei"}</span>
     </span>
   );
 }

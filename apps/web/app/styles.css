@@ -632,3 +632,12 @@ a.fo-tile:active { transform: scale(0.985); }
 .fo-tile__box { flex: none; inline-size: 20px; block-size: 20px; margin-block-start: 2px; border-radius: 6px; border: 2px solid var(--fo-interactive); }
 .fo-tile--mine { grid-column: 1 / -1; min-block-size: 0; }
 @media (min-width: 560px) { .fo-tile--mine { grid-column: auto; } }
+/* Startseite mit Bildern (ChatGPT-Illustrationen, Sprint 2): ruhiger Kopf, zwei „alles gut“-Momente. */
+.fo-home-head { position: relative; padding: var(--fo-space-5) var(--fo-space-4) var(--fo-space-6); margin: calc(var(--fo-space-4) * -1) calc(var(--fo-space-4) * -1) var(--fo-space-4); background-color: var(--fo-canvas); background-size: cover; background-position: 70% 40%; isolation: isolate; }
+.fo-home-head::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(to bottom, color-mix(in srgb, var(--fo-canvas) 55%, transparent), transparent 45%, var(--fo-canvas) 100%); }
+.fo-home-head::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(to right, color-mix(in srgb, var(--fo-canvas) 70%, transparent), transparent 70%); }
+.fo-home-mood { color: var(--fo-ink); }
+.fo-tile__spotrow { display: flex; align-items: center; justify-content: space-between; gap: var(--fo-space-3); }
+.fo-tile__spotrow > span { display: grid; gap: var(--fo-space-1); min-inline-size: 0; }
+.fo-tile__spot { flex: none; inline-size: 88px; block-size: 88px; object-fit: contain; }
+.fo-bento { padding-block-end: 5.5rem; }
