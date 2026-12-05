@@ -10,14 +10,29 @@ const b64ToBytes = (s: string) => { const b = atob(s.replace(/-/g, "+").replace(
 
 async function token() { return (await getSupabase()?.auth.getSession())?.data.session?.access_token ?? null; }
 
+/** What this device reports; shown in the "Erinnerungen" card so a screenshot is enough to diagnose. */
+export interface PushDiag { ios: boolean; homeScreen: boolean; serviceWorker: boolean; pushApi: boolean; permission: string }
+export function pushDiag(): PushDiag {
+  return {
+    ios: isIos(), homeScreen: standalone(),
+    serviceWorker: "serviceWorker" in navigator, pushApi: "PushManager" in window,
+    permission: "Notification" in window ? Notification.permission : "fehlt"
+  };
+}
+
+const withTimeout = <T,>(p: Promise<T>, ms: number, fallback: T) => Promise.race([p, new Promise<T>(r => setTimeout(() => r(fallback), ms))]);
+
 export async function pushStatus(): Promise<PushStatus> {
-  if (typeof window === "undefined") return "unsupported";
-  if (isIos() && !standalone()) return "needs_install";
-  if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) return "unsupported";
-  if (Notification.permission === "denied") return "denied";
-  const reg = await navigator.serviceWorker.getRegistration("/");
-  const sub = await reg?.pushManager.getSubscription();
-  return sub && Notification.permission === "granted" ? "on" : "off";
+  try {
+    if (typeof window === "undefined") return "unsupported";
+    const d = pushDiag();
+    if (d.ios && !d.homeScreen) return "needs_install";
+    if (!d.serviceWorker || !d.pushApi || d.permission === "fehlt") return "unsupported";
+    if (d.permission === "denied") return "denied";
+    const reg = await withTimeout(navigator.serviceWorker.getRegistration("/"), 3000, undefined);
+    const sub = reg ? await withTimeout(reg.pushManager.getSubscription(), 3000, null) : null;
+    return sub && d.permission === "granted" ? "on" : "off";
+  } catch { return "off"; }
 }
 
 /** Must run from a tap (iOS asks for permission only then). */

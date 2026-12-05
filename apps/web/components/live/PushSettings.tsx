@@ -2,15 +2,20 @@
 /** "Erinnerungen" card: explains Home-Bildschirm on iPhone, switches reminders on/off, sends a test. */
 import { Bell, BellOff, Share } from "lucide-react";
 import { useEffect, useState } from "react";
-import { disablePush, enablePush, pushStatus, sendTest, type PushStatus } from "../../lib/live/push-client.ts";
+import { disablePush, enablePush, pushDiag, pushStatus, sendTest, type PushDiag, type PushStatus } from "../../lib/live/push-client.ts";
 import { SectionHeading } from "../ui.tsx";
 
 export function PushSettings({ child = false }: { child?: boolean }) {
   const [status, setStatus] = useState<PushStatus | null>(null);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
-  useEffect(() => { let alive = true; void pushStatus().then(s => { if (alive) setStatus(s); }); return () => { alive = false; }; }, []);
-  if (status === null || status === "unsupported") return null;
+  const [diag, setDiag] = useState<PushDiag | null>(null);
+  useEffect(() => {
+    let alive = true;
+    void pushStatus().then(s => { if (alive) { setStatus(s); setDiag(pushDiag()); } });
+    return () => { alive = false; };
+  }, []);
+  if (status === null) return null;
   const what = child ? "Abends siehst du, was morgen ansteht." : "Abends siehst du, was morgen ansteht, und sofort, wenn ein Kind dich um etwas bittet.";
   const on = async () => {
     setBusy(true); setMsg(null);
@@ -23,7 +28,9 @@ export function PushSettings({ child = false }: { child?: boolean }) {
   return (
     <section aria-labelledby="live-push" className="fo-live-push">
       <SectionHeading id="live-push" title="Erinnerungen" />
-      {status === "needs_install" ? <>
+      {status === "unsupported" ? <>
+        <p className="fo-live-small">Dieser Browser kann keine Mitteilungen empfangen. Auf dem iPhone geht das ab iOS 16.4, und nur wenn familyOS über das Symbol auf dem Home-Bildschirm geöffnet ist.</p>
+      </> : status === "needs_install" ? <>
         <p className="fo-live-small">Damit dein iPhone Erinnerungen zeigen kann, leg familyOS einmal auf den Home-Bildschirm:</p>
         <ol className="fo-live-how">
           <li>Unten in Safari auf <Share size={14} aria-label="Teilen" /> tippen.</li>
@@ -47,6 +54,7 @@ export function PushSettings({ child = false }: { child?: boolean }) {
         )}
       </>}
       {msg && <p className={`fo-status ${msg.ok ? "fo-status--success" : "fo-status--warning"}`} role="status">{msg.text}</p>}
+      {diag && status !== "on" && <p className="fo-live-diag">Gerät: {diag.ios ? "iPhone/iPad" : "anderes"} · Home-Bildschirm: {diag.homeScreen ? "ja" : "nein"} · Service Worker: {diag.serviceWorker ? "ja" : "nein"} · Push: {diag.pushApi ? "ja" : "nein"} · Erlaubnis: {diag.permission}</p>}
     </section>
   );
 }

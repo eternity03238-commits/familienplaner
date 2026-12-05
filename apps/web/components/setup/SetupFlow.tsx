@@ -292,7 +292,7 @@ export function SetupFlow() {
               <p>Gib eurem gemeinsamen Kalender einen Namen und trag deinen Vornamen ein.</p>
               {!st.familyId && account && <div className={styles.accountNote} role="note">
                 <p>Angemeldet als <strong>{account}</strong>.</p>
-                <p>Habt ihr FamilyOS schon eingerichtet? Dann gehört eure Familie zu einem anderen Konto. Melde dich mit dem Konto an, mit dem du sie angelegt hast, statt hier eine zweite Familie zu gründen.</p>
+                <p>Habt ihr familyOS schon eingerichtet? Dann gehört eure Familie zu einem anderen Konto. Melde dich mit dem Konto an, mit dem du sie angelegt hast, statt hier eine zweite Familie zu gründen.</p>
                 <button type="button" className={styles.quiet} onClick={() => void switchAccount()}>Mit anderem Konto anmelden</button>
               </div>}
               <Field label="Familienname" error={touched && !family ? "Bitte einen Familiennamen eingeben (bis 60 Zeichen)." : null}>
