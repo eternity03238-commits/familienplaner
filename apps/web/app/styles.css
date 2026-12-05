@@ -684,3 +684,27 @@ a.fo-tile:active { transform: scale(0.985); }
 .fo-timer-dock__text strong { font-size: 1.375rem; font-variant-numeric: tabular-nums; }
 .fo-timer-dock__text small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; opacity: .8; }
 .fo-app--child main { padding-block-end: calc(9rem + env(safe-area-inset-bottom)); }
+/* Eltern: Aufgaben je Kind (Sprint 2). */
+.fo-live-donelist { list-style: none; margin: 0 0 var(--fo-space-2); padding: 0; display: grid; gap: var(--fo-space-1); }
+.fo-live-donelist li { display: grid; grid-template-columns: auto 1fr auto; gap: var(--fo-space-2); align-items: center; color: var(--fo-ink-muted); }
+.fo-live-donelist svg { color: var(--fo-interactive); }
+.fo-live-donelist time { font-variant-numeric: tabular-nums; font-size: 0.875rem; }
+.fo-live-routines { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--fo-space-2); }
+.fo-live-routines li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--fo-space-2); padding: var(--fo-space-3); border-radius: var(--fo-radius-md); background: var(--fo-surface); border: 1px solid var(--fo-stroke); }
+.fo-live-routines__main { flex: 1 1 12rem; display: grid; gap: 2px; min-inline-size: 0; }
+.fo-live-routines__main small { color: var(--fo-ink-muted); }
+.fo-live-routines select { min-block-size: 40px; border-radius: var(--fo-radius-sm); background: var(--fo-surface-raised); color: var(--fo-ink); border: 1px solid var(--fo-stroke); padding: 0 var(--fo-space-2); }
+.fo-live-mood { display: flex; gap: var(--fo-space-3); margin: 0; font-size: 1.75rem; }
+.fo-live-mood span { display: grid; justify-items: center; }
+.fo-live-mood small { font-size: 0.75rem; color: var(--fo-ink-muted); }
+.fo-live-moodnote { margin: var(--fo-space-2) 0 0; padding-inline-start: var(--fo-space-3); border-inline-start: 3px solid var(--fo-interactive); }
+/* Gefühlsbarometer (0020). */
+.fo-mood label { font-weight: 600; }
+.fo-mood textarea { inline-size: 100%; border-radius: var(--fo-radius-sm); border: 1px solid var(--fo-stroke); background: var(--fo-surface); color: var(--fo-ink); padding: var(--fo-space-2); font: inherit; resize: vertical; }
+.fo-mood__faces { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--fo-space-1); }
+.fo-mood__faces button { display: grid; justify-items: center; gap: 2px; min-block-size: 64px; padding: var(--fo-space-1) 0; border-radius: var(--fo-radius-md); border: 1px solid transparent; background: var(--fo-surface); color: var(--fo-ink); }
+.fo-mood__faces button span { font-size: 1.75rem; line-height: 1; }
+.fo-mood__faces button small { font-size: 0.6875rem; color: var(--fo-ink-muted); text-align: center; }
+.fo-mood__faces button[aria-checked="true"] { border-color: var(--fo-interactive); background: var(--fo-interactive-tint); }
+.fo-mood__share { display: flex; align-items: center; gap: var(--fo-space-2); min-block-size: 44px; }
+.fo-mood__share input { inline-size: 22px; block-size: 22px; accent-color: var(--fo-interactive); }

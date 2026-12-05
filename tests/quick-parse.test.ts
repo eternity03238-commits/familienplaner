@@ -65,3 +65,12 @@ test("repetitions: every weekday, plural weekdays, two-weekly, monthly, 'bis' en
   assert.equal(p("Mia Freitag 15 Uhr Schwimmen").repeat, null, "no repetition unless asked");
   assert.equal(p("Ben Mathe bis Donnerstag").kind, "task", "'bis' without repetition stays a deadline");
 });
+
+test("school-night and school-day repeats (tasks only)", async () => {
+  const { parseQuick } = await import("../apps/web/lib/quick/parse.ts");
+  const ctx = { children: [{ id: "c1", name: "Friedrich" }], meId: "me", now: new Date("2026-12-06T10:00:00Z") };
+  const a = parseQuick("Friedrich Ranzen packen So-Do", ctx);
+  assert.equal(a.repeat, "schoolnights"); assert.equal(a.kind, "task"); assert.equal(a.title, "Ranzen packen");
+  const b = parseQuick("Friedrich Lesen werktags", ctx);
+  assert.equal(b.repeat, "schooldays");
+});

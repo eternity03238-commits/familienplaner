@@ -22,6 +22,7 @@ import { checkPin, hasPin, isOwnDevice, isUnlocked, lockNow, setOwnDevice, setPi
 import type { LiveFamily } from "../../lib/live/session.ts";
 import { PinPad } from "./PinPad.tsx";
 import { MissionList, TimerDock, dueHint } from "./KidTasks.tsx";
+import { MoodCard } from "./MoodCard.tsx";
 import { createContext, useContext, useEffect } from "react";
 import { savePersonLook, usePersonLook, type World } from "../../lib/live/look-client.ts";
 import { LOOKS, usePrefs, type Look } from "../Prefs.tsx";
@@ -164,6 +165,7 @@ function ChildToday({ family }: { family: LiveFamily }) {
         </section>
       )}
       {!loading && plan.done.length > 0 && <DoneDrawer tasks={plan.done} />}
+      <MoodCard />
       {asks.length > 0 && <Requests tasks={asks} family={family} />}
     </div>
   );

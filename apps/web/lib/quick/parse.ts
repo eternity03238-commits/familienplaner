@@ -8,8 +8,10 @@
  *   "Wir Samstag Oma besuchen"                → all-day family event
  */
 export interface Child { id: string; name: string }
-export type Repeat = "daily" | "weekly" | "biweekly" | "monthly";
-export const REPEAT_LABEL: Record<Repeat, string> = { daily: "Täglich", weekly: "Wöchentlich", biweekly: "Alle 2 Wochen", monthly: "Monatlich" };
+export type Repeat = "daily" | "schoolnights" | "schooldays" | "weekly" | "biweekly" | "monthly";
+export const REPEAT_LABEL: Record<Repeat, string> = { daily: "Täglich", schoolnights: "So–Do (Schulabende)", schooldays: "Mo–Fr (Schultage)", weekly: "Wöchentlich", biweekly: "Alle 2 Wochen", monthly: "Monatlich" };
+/** Only tasks can skip weekdays (migration 0018); events use the simple rules. */
+export const TASK_ONLY_REPEATS: Repeat[] = ["schoolnights", "schooldays"];
 export interface QuickContext { children: Child[]; meId: string; now: Date }
 export interface Draft {
   kind: "event" | "task";
@@ -94,7 +96,9 @@ export function parseQuick(input: string, ctx: QuickContext): Draft {
   tokens.forEach((_, i) => {
     const w = low(i), next = i + 1 < tokens.length ? low(i + 1) : "", next2 = i + 2 < tokens.length ? low(i + 2) : "";
     const set = (r: Repeat, n = 1) => { if (!draft.repeat) { draft.repeat = r; for (let k = 0; k < n; k++) used.add(i + k); } };
-    if (w === "täglich" || (w === "jeden" && next === "tag")) set("daily", w === "jeden" ? 2 : 1);
+    if (["schulabends", "schulabende", "so-do", "so–do"].includes(w) || (w === "so" && ["-", "–", "bis"].includes(next) && ["do", "donnerstag"].includes(next2))) set("schoolnights", w.startsWith("schul") ? 1 : 3);
+    else if (["werktags", "schultags", "schultage", "mo-fr", "mo–fr"].includes(w) || (w === "mo" && ["-", "–", "bis"].includes(next) && ["fr", "freitag"].includes(next2))) set("schooldays", ["mo"].includes(w) ? 3 : 1);
+    else if (w === "täglich" || (w === "jeden" && next === "tag")) set("daily", w === "jeden" ? 2 : 1);
     else if (w === "wöchentlich" || ((w === "jede" || w === "jeder") && next === "woche")) set("weekly", w === "wöchentlich" ? 1 : 2);
     else if (["zweiwöchentlich", "14-tägig", "vierzehntägig"].includes(w) || (w === "alle" && ["zwei", "2"].includes(next) && next2 === "wochen")) set("biweekly", w === "alle" ? 3 : 1);
     else if (w === "monatlich" || ((w === "jeden" || w === "jede") && next === "monat")) set("monthly", w === "monatlich" ? 1 : 2);
@@ -186,6 +190,7 @@ export function parseQuick(input: string, ctx: QuickContext): Draft {
   draft.title = rest ? rest[0].toUpperCase() + rest.slice(1) : draft.kind === "task" ? "Aufgabe" : "Termin";
 
   if (draft.repeat && !draft.date) draft.date = today;
+  if (draft.repeat && TASK_ONLY_REPEATS.includes(draft.repeat)) draft.kind = "task";
   if (draft.kind === "event") {
     if (draft.start && !draft.end) draft.end = addMinutes(draft.start, 60);
     draft.allDay = !draft.start;

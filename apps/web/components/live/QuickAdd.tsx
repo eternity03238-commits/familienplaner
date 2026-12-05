@@ -6,7 +6,7 @@
  */
 import { CalendarDays, CheckSquare, Plus, Sparkles, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { addMinutes, berlinToday, parseQuick, REPEAT_LABEL, type Draft, type Repeat } from "../../lib/quick/parse.ts";
+import { addMinutes, berlinToday, parseQuick, REPEAT_LABEL, TASK_ONLY_REPEATS, type Draft, type Repeat } from "../../lib/quick/parse.ts";
 import { announceChange, defaultUntil, deleteEvent, deleteEventSeries, deleteTask, deleteTaskSeries, saveDraft } from "../../lib/live/entries.ts";
 import type { LiveFamily } from "../../lib/live/session.ts";
 
@@ -123,7 +123,7 @@ export function QuickAdd({ family }: { family: LiveFamily }) {
                 <label htmlFor="quick-repeat">Wiederholen</label>
                 <select id="quick-repeat" value={draft.repeat ?? ""} onChange={e => set({ repeat: (e.target.value || null) as Repeat | null })}>
                   <option value="">Nicht wiederholen</option>
-                  {(Object.keys(REPEAT_LABEL) as Repeat[]).map(r => <option key={r} value={r}>{REPEAT_LABEL[r]}</option>)}
+                  {(Object.keys(REPEAT_LABEL) as Repeat[]).filter(r => draft.kind === "task" || !TASK_ONLY_REPEATS.includes(r)).map(r => <option key={r} value={r}>{REPEAT_LABEL[r]}</option>)}
                 </select>
               </div>
               {draft.repeat && draft.date && (

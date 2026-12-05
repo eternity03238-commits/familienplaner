@@ -16,7 +16,9 @@ import { disconnectBeste, startBeste, syncBesteNow, useAutoBesteSync, useBesteCo
 import { PushSettings } from "./PushSettings.tsx";
 import { planKidDay, studyPlans } from "../../lib/live/kid-plan.ts";
 import { SwitchToParent } from "./SwitchToParent.tsx";
-import { announceChange, deleteEvent, deleteEventSeries, deleteTask, deleteTaskSeries, setTaskDone, useTasks, type Task } from "../../lib/live/entries.ts";
+import { announceChange, deleteEvent, deleteEventSeries, deleteTask, deleteTaskSeries, setSeriesDays, setTaskDone, setTaskKind, useTasks, type Task } from "../../lib/live/entries.ts";
+import { parentView, RULE_LABEL } from "../../lib/live/parent-tasks.ts";
+import { moodFace, useChildMoods } from "../../lib/live/mood-client.ts";
 import { REPEAT_LABEL, type Repeat } from "../../lib/quick/parse.ts";
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { setCalendarAudience, useCalendars, type Audience, berlinDate, byDay, dayLabel, disconnectGoogle, sinceText, startGoogle, syncGoogle, timeOf, useConnections, useEvents, type CalEvent, type Connection } from "../../lib/live/google-client.ts";
@@ -141,7 +143,7 @@ function LiveHome({ family }: { family: LiveFamily }) {
               </div>}
         </Link>
         {children.map(c => (
-          <Link key={c.personId} href="/command/planung" className="fo-tile fo-tile--kid" data-fo-look={looks[c.personId] ?? "explorer"}>
+          <Link key={c.personId} href={`/command/planung?kind=${c.personId}`} className="fo-tile fo-tile--kid" data-fo-look={looks[c.personId] ?? "explorer"}>
             <span className="fo-tile__label"><span className="fo-tile__avatar" aria-hidden="true">{c.name[0]}</span>{c.name}</span>
             {loading ? <Skeleton lines={1} label="Wird geladen" /> : <>
               <Ring done={c.day.doneCount} total={c.day.total} />
@@ -504,28 +506,110 @@ function GoogleLive() {
   );
 }
 
+/**
+ * Aufgaben (parents, Sprint 2): one child at a time. Today done (with time) and open, school by due date,
+ * routines folded to one line per series (days adjustable), done this week, mood. Routine copies never flood it.
+ */
 function LivePlanning({ family }: { family: LiveFamily }) {
   const children = kids(family);
   const { loading, tasks } = useTasks();
+  const [picked, setPicked] = useState<string | null>(() => (typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("kind")));
+  const child = children.find(c => c.personId === picked) ?? children[0];
+  const day = berlinDate(new Date());
+  if (!children.length) return (
+    <div className="fo-live"><Head eyebrow="Aufgaben" title="Aufgaben" />
+      <EmptyState title="Noch keine Kinder eingetragen." action={<Link className="fo-button fo-button--primary" href="/einrichten?bearbeiten=1">Kinder eintragen</Link>} /></div>
+  );
+  const v = parentView(tasks.filter(t => t.childId === child.personId), day);
   return (
     <div className="fo-live">
-      <Head eyebrow="Planung" title="Aufgaben" text="Die Kinder haken ab, ihr seht es sofort." />
-      {children.length === 0
-        ? <EmptyState title="Noch keine Kinder eingetragen." action={<Link className="fo-button fo-button--primary" href="/einrichten">Kinder eintragen</Link>} />
-        : loading ? <Skeleton lines={3} label="Aufgaben werden geladen" />
-        : children.map(c => {
-          const own = tasks.filter(t => t.childId === c.personId).sort((a, b) => Number(a.done) - Number(b.done));
-          return (
-            <SurfaceCard key={c.personId} aria-label={c.name}>
-              <SectionHeading level={3} title={c.name} />
-              {own.length ? <TaskList tasks={own} family={family} />
-                : <p className="fo-live-small">Noch keine Aufgaben. Tippe auf „Eintragen“, zum Beispiel „{c.name} Mathe-Hausaufgabe bis Donnerstag“.</p>}
-            </SurfaceCard>
-          );
-        })}
+      <Head eyebrow="Aufgaben" title={child.name} text="Was heute erledigt ist, was offen ist – Routinen kompakt." />
+      {children.length > 1 && (
+        <div className="fo-live-segment" role="group" aria-label="Kind wählen">
+          {children.map(c => <label key={c.personId}><input type="radio" name="plan-kid" checked={c.personId === child.personId} onChange={() => setPicked(c.personId)} /><span>{c.name}</span></label>)}
+        </div>
+      )}
+      {loading ? <Skeleton lines={4} label="Aufgaben werden geladen" /> : <>
+        <section aria-labelledby="pl-today">
+          <SectionHeading id="pl-today" title={`Heute · ${v.doneToday.length} von ${v.doneToday.length + v.openToday.length} erledigt`} />
+          {v.doneToday.length > 0 && (
+            <ul className="fo-live-donelist">
+              {v.doneToday.map(t => <li key={t.id}><Check size={16} aria-hidden="true" /><span>{t.title}</span><time>{t.doneAt ? clock(t.doneAt) : ""}</time></li>)}
+            </ul>
+          )}
+          {v.openToday.length ? <TaskList tasks={v.openToday} family={family} /> : <p className="fo-live-small">{v.doneToday.length ? "Alles für heute erledigt ✓" : "Heute steht nichts an."}</p>}
+        </section>
+        <section aria-labelledby="pl-school">
+          <SectionHeading id="pl-school" title="Schule – kommt noch" />
+          {v.school.length ? <TaskList tasks={v.school} family={family} /> : <p className="fo-live-small">Keine offenen Schulaufgaben.</p>}
+        </section>
+        {v.routines.length > 0 && (
+          <section aria-labelledby="pl-routines">
+            <SectionHeading id="pl-routines" title="Routinen" />
+            <ul className="fo-live-routines">
+              {v.routines.map(r => <RoutineRow key={r.series} r={r} />)}
+            </ul>
+          </section>
+        )}
+        <MoodSummary child={child.personId} name={child.name} />
+        {v.doneWeek.length > 0 && (
+          <details className="fo-kid-done">
+            <summary><Check size={16} aria-hidden="true" />Diese Woche erledigt ({v.doneWeek.length})</summary>
+            <ul className="fo-live-donelist">
+              {v.doneWeek.map(t => <li key={t.id}><Check size={16} aria-hidden="true" /><span>{t.title}</span><time>{t.doneAt ? `${weekday(t.doneAt)} ${clock(t.doneAt)}` : ""}</time></li>)}
+            </ul>
+          </details>
+        )}
+      </>}
     </div>
   );
 }
+
+const clock = (iso: string) => new Intl.DateTimeFormat("de-DE", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Berlin" }).format(new Date(iso));
+const weekday = (iso: string) => new Intl.DateTimeFormat("de-DE", { weekday: "short", timeZone: "Europe/Berlin" }).format(new Date(iso));
+
+/** One routine series: today's status, this week, days (täglich / So–Do / Mo–Fr), or mark as school. */
+function RoutineRow({ r }: { r: ReturnType<typeof parentView>["routines"][number] }) {
+  const [busy, setBusy] = useState(false);
+  const run = (p: Promise<unknown>) => { setBusy(true); void p.then(() => { setBusy(false); announceChange(); }); };
+  const status = r.today ? (r.today.done ? `heute ✓${r.today.doneAt ? ` ${clock(r.today.doneAt)}` : ""}` : "heute offen") : "heute frei";
+  return (
+    <li>
+      <span className="fo-live-routines__main"><strong>{r.title}</strong><small>{RULE_LABEL[r.rule] ?? r.rule} · {status} · Woche {r.weekDone}/{r.weekTotal}</small></span>
+      {["daily", "schoolnights", "schooldays"].includes(r.rule) && (
+        <select aria-label={`Tage für ${r.title}`} value={r.rule} disabled={busy}
+          onChange={e => run(setSeriesDays(r.series, e.target.value as "daily" | "schoolnights" | "schooldays"))}>
+          <option value="daily">Jeden Tag</option><option value="schoolnights">So–Do (Schulabende)</option><option value="schooldays">Mo–Fr (Schultage)</option>
+        </select>
+      )}
+      <button type="button" className="fo-live-link" disabled={busy} onClick={() => run(setTaskKind(r.sample.id, "school", true))}>Ist Schule</button>
+    </li>
+  );
+}
+
+/** Mood of the last days (Gefühlsbarometer). Texts only where the child shared them. */
+function MoodSummary({ child, name }: { child: string; name: string }) {
+  const moods = useChildMoods(child, 7);
+  if (!moods.length) return null;
+  const shared = moods.find(m => m.shared && (m.went_well || m.do_better || m.thoughts));
+  return (
+    <section aria-labelledby="pl-mood">
+      <SectionHeading id="pl-mood" title="Stimmung" />
+      <p className="fo-live-mood" aria-label={`Stimmung der letzten Tage von ${name}`}>
+        {moods.slice().reverse().map(m => <span key={m.day} title={weekdayYmd(m.day)}>{moodFace(m.mood)}<small>{weekdayYmd(m.day)}</small></span>)}
+      </p>
+      {shared && (
+        <blockquote className="fo-live-small fo-live-moodnote">
+          {name} hat mit euch geteilt ({weekdayYmd(shared.day)}):
+          {shared.went_well && <><br />Lief gut: {shared.went_well}</>}
+          {shared.do_better && <><br />Besser machen: {shared.do_better}</>}
+          {shared.thoughts && <><br />Gedanken: {shared.thoughts}</>}
+        </blockquote>
+      )}
+    </section>
+  );
+}
+const weekdayYmd = (ymd: string) => new Intl.DateTimeFormat("de-DE", { weekday: "short", timeZone: "UTC" }).format(new Date(`${ymd}T12:00:00Z`));
 
 /** Invite the other parent from the profile (not only during setup). Link: 7 days, single use. */
 function PartnerInvite({ family }: { family: LiveFamily }) {

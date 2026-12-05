@@ -5,7 +5,8 @@
  */
 import { Pencil, X } from "lucide-react";
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
-import { announceChange, setEventAudience, updateEvent, updateTask, type Audience, type Task } from "../../lib/live/entries.ts";
+import { announceChange, setEventAudience, updateEvent, updateTask, type Audience, type Task, setTaskKind } from "../../lib/live/entries.ts";
+import { isSchool } from "../../lib/live/kid-plan.ts";
 import { berlinDate, timeOf, type CalEvent } from "../../lib/live/google-client.ts";
 
 const AUDIENCE: { id: Audience; label: string }[] = [
@@ -93,6 +94,8 @@ function TaskForm({ task, done }: { task: Task; done: () => void }) {
   const uid = useId();
   const [title, setTitle] = useState(task.title);
   const [due, setDue] = useState(task.dueOn ?? "");
+  const startKind = (isSchool(task) ? "school" : "routine") as "school" | "routine";
+  const [kind, setKind] = useState<"school" | "routine">(startKind);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const submit = async (e: FormEvent) => {
@@ -100,8 +103,10 @@ function TaskForm({ task, done }: { task: Task; done: () => void }) {
     if (!title.trim() || busy) return;
     setBusy(true); setError(null);
     const r = await updateTask(task.id, title.trim(), due || null);
+    const k = r.ok && kind !== startKind ? await setTaskKind(task.id, kind, true) : r;
     setBusy(false);
     if (!r.ok) { setError(r.message); return; }
+    if (!k.ok) { setError(k.message); return; }
     announceChange(); done();
   };
   return (
@@ -109,6 +114,13 @@ function TaskForm({ task, done }: { task: Task; done: () => void }) {
       <div className="fo-quick__head"><h2>Aufgabe bearbeiten</h2><button type="button" className="fo-quick__close" aria-label="Schließen" onClick={done}><X size={20} aria-hidden="true" /></button></div>
       <div className="fo-quick__row"><label htmlFor={`${uid}-t`}>Titel</label><input id={`${uid}-t`} value={title} maxLength={200} onChange={e => setTitle(e.target.value)} /></div>
       <div className="fo-quick__row"><label htmlFor={`${uid}-d`}>Fällig bis</label><input id={`${uid}-d`} type="date" value={due} onChange={e => setDue(e.target.value)} /></div>
+      <fieldset className="fo-quick__row">
+        <legend>Art</legend>
+        <div className="fo-live-segment">
+          <label><input type="radio" name={`${uid}-k`} checked={kind === "school"} onChange={() => setKind("school")} /><span>Schule</span></label>
+          <label><input type="radio" name={`${uid}-k`} checked={kind === "routine"} onChange={() => setKind("routine")} /><span>Routine</span></label>
+        </div>
+      </fieldset>
       <p className="fo-live-small">Leer lassen heißt: ohne Frist.</p>
       {!title.trim() && <p className="fo-quick__hint" role="status">Bitte einen Titel eingeben.</p>}
       {error && <p className="fo-status fo-status--warning" role="alert">{error}</p>}
