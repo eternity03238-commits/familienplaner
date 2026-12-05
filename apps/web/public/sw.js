@@ -7,7 +7,7 @@ self.addEventListener("push", event => {
   try { msg = { ...msg, ...event.data.json() }; } catch { /* plain text or empty */ }
   const url = typeof msg.url === "string" && msg.url.startsWith("/") ? msg.url : "/";
   event.waitUntil(self.registration.showNotification(msg.title, {
-    body: msg.body, tag: msg.tag, data: { url }, icon: "/apple-icon.png", badge: "/brand/v2/icon-192.png", lang: "de"
+    body: msg.body, tag: msg.tag, data: { url }, icon: "/apple-icon.png", badge: "/brand/v3/icon-192.png", lang: "de"
   }));
 });
 
