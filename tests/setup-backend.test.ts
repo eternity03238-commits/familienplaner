@@ -64,3 +64,18 @@ test("Google sign-in checks the Supabase provider switch first (no raw JSON erro
   assert.equal(await googleEnabled(sb, fake({ external: { google: false } })), false);
   assert.equal(await googleEnabled(sb, fake({}, false)), null, "unknown on errors: then the normal flow decides");
 });
+
+test("push settings check names the problem without revealing values", async () => {
+  const { normaliseVapid, vapidProblems } = await import("../apps/web/lib/push/vapid.ts");
+  const pub = "B" + "A".repeat(86), priv = "x".repeat(43);
+  assert.deepEqual(vapidProblems(undefined, undefined, "c"), ["VAPID_PUBLIC_KEY fehlt", "VAPID_PRIVATE_KEY fehlt"]);
+  assert.deepEqual(vapidProblems(priv, pub, "c"), ["VAPID_PUBLIC_KEY und VAPID_PRIVATE_KEY sind vertauscht"]);
+  const odd = vapidProblems(pub + "zzz", priv, "");
+  assert.match(odd[0], /90 statt 87/);
+  assert.match(odd[1], /CRON_SECRET fehlt/);
+  assert.ok(!odd.join(" ").includes(pub), "never echoes a value");
+  // tolerant: spaces, line breaks, quotes, standard base64 with padding
+  const k = normaliseVapid(` "${pub.slice(0, 40)}\n${pub.slice(40)}" `, priv.replace(/x/g, "+") + "=");
+  assert.equal(k?.publicKey, pub);
+  assert.equal(k?.privateKey, "-".repeat(43));
+});

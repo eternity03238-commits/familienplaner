@@ -20,7 +20,7 @@ export function pushDiag(): PushDiag {
   };
 }
 
-const withTimeout = <T,>(p: Promise<T>, ms: number, fallback: T) => Promise.race([p, new Promise<T>(r => setTimeout(() => r(fallback), ms))]);
+function withTimeout<T>(p: Promise<T>, ms: number, fallback: T): Promise<T> { return Promise.race([p, new Promise<T>(r => setTimeout(() => r(fallback), ms))]); }
 
 export async function pushStatus(): Promise<PushStatus> {
   try {
@@ -51,7 +51,11 @@ export async function enablePush(): Promise<{ ok: true } | { ok: false; message:
     ? "Mitteilungen wurden abgelehnt. Auf dem iPhone: Einstellungen → Mitteilungen → familyOS → Mitteilungen erlauben."
     : "Die Frage nach der Erlaubnis wurde geschlossen. Bitte noch einmal auf „Einschalten“ tippen und „Erlauben“ wählen.", status: permission === "denied" ? "denied" : undefined };
   const keyRes = await fetch("/api/push/key").catch(() => null);
-  if (!keyRes?.ok) return { ok: false, message: "Mitteilungen sind auf dem Server noch nicht eingerichtet (Schlüssel fehlen in Vercel).", status: "not_configured" };
+  if (!keyRes?.ok) {
+    const info = await keyRes?.json().catch(() => null) as { problems?: string[]; environment?: string } | null;
+    const detail = info?.problems?.length ? ` In Vercel (${info.environment === "preview" ? "Preview" : info.environment ?? "?"}): ${info.problems.join("; ")}.` : "";
+    return { ok: false, message: `Mitteilungen sind auf dem Server noch nicht eingerichtet.${detail}`, status: "not_configured" };
+  }
   const { publicKey } = await keyRes.json() as { publicKey: string };
   try {
     const reg = await navigator.serviceWorker.register("/sw.js", { scope: "/" });

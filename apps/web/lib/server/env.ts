@@ -1,4 +1,5 @@
 import "server-only";
+import { normaliseVapid, vapidProblems } from "../push/vapid.ts";
 /** Server-only configuration. Missing values disable the feature with a clear message instead of failing silently. */
 export interface GoogleEnv { clientId: string; clientSecret: string; redirectUri?: string }
 export interface AnthropicEnv { apiKey: string; model: string }
@@ -15,12 +16,20 @@ export function serverEnv(env: Record<string, string | undefined> = process.env)
   const apiKey = tidy(env.ANTHROPIC_API_KEY);
   return { supabaseUrl, supabaseSecret, publishableKey: tidy(env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY) ?? null, google: clientId && clientSecret ? { clientId, clientSecret, redirectUri: tidy(env.GOOGLE_REDIRECT_URI) } : null,
     anthropic: apiKey ? { apiKey, model: tidy(env.ANTHROPIC_MODEL) ?? "claude-sonnet-5-5" } : null,
-    push: pushEnv(tidy(env.VAPID_PUBLIC_KEY), tidy(env.VAPID_PRIVATE_KEY), tidy(env.VAPID_SUBJECT)),
+    push: pushEnv(env.VAPID_PUBLIC_KEY, env.VAPID_PRIVATE_KEY, tidy(env.VAPID_SUBJECT)),
     cronSecret: tidy(env.CRON_SECRET) ?? null };
 }
 
-/** VAPID keys as produced by /einrichten/schluessel (base64url; public 65 bytes, private 32 bytes). */
-function pushEnv(publicKey?: string, privateKey?: string, subject?: string): PushEnv | null {
-  if (!publicKey || !privateKey || !/^[A-Za-z0-9_-]{86,88}$/.test(publicKey) || !/^[A-Za-z0-9_-]{42,44}$/.test(privateKey)) return null;
-  return { publicKey, privateKey, subject: subject && /^(mailto:|https:\/\/)/.test(subject) ? subject : "https://familienplaner-rho-nine.vercel.app" };
+function pushEnv(publicRaw?: string, privateRaw?: string, subject?: string): PushEnv | null {
+  const keys = normaliseVapid(publicRaw, privateRaw);
+  if (!keys) return null;
+  return { ...keys, subject: subject && /^(mailto:|https:\/\/)/.test(subject) ? subject : "https://familienplaner-rho-nine.vercel.app" };
+}
+
+/** "preview" | "production" | "development" on Vercel, "lokal" elsewhere. */
+export const deployEnvironment = () => process.env.VERCEL_ENV ?? "lokal";
+
+/** Names-only check of the reminder settings for the "not configured" message. Never returns values. */
+export function pushConfigProblems(env: Record<string, string | undefined> = process.env): string[] {
+  return [...(env.SUPABASE_SECRET_KEY?.trim() ? [] : ["SUPABASE_SECRET_KEY fehlt"]), ...vapidProblems(env.VAPID_PUBLIC_KEY, env.VAPID_PRIVATE_KEY, env.CRON_SECRET)];
 }
