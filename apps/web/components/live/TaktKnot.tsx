@@ -35,7 +35,7 @@ export function TaktKnot({ parts, size = 240, label, mutedOthers }: { parts: Tak
             ["--cd" as string]: p ? `var(--fo-person-${p.color}-deep)` : "var(--fo-stroke)",
             ["--p" as string]: `${p ? pct(p) : 100}%`
           } as CSSProperties;
-          return <span key={i} className="fo-takt__petal" data-muted={!!p && mutedOthers !== undefined && p.id !== mutedOthers} style={style} />;
+          return <span key={i} className="fo-takt__petal" data-empty={!p} data-muted={!!p && mutedOthers !== undefined && p.id !== mutedOthers} style={style} />;
         })}
       </div>
     </div>
