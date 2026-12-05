@@ -708,3 +708,5 @@ a.fo-tile:active { transform: scale(0.985); }
 .fo-mood__faces button[aria-checked="true"] { border-color: var(--fo-interactive); background: var(--fo-interactive-tint); }
 .fo-mood__share { display: flex; align-items: center; gap: var(--fo-space-2); min-block-size: 44px; }
 .fo-mood__share input { inline-size: 22px; block-size: 22px; accent-color: var(--fo-interactive); }
+.fo-live-routines .fo-live-routines__kind { min-block-size: 40px; padding: 0 var(--fo-space-3); border-radius: var(--fo-radius-sm); border: 1px solid var(--fo-stroke); background: transparent; color: var(--fo-ink); font: inherit; font-size: 0.875rem; font-weight: 700; }
+.fo-app--parent main { padding-block-end: calc(7rem + env(safe-area-inset-bottom)); }

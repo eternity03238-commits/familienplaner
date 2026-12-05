@@ -582,7 +582,7 @@ function RoutineRow({ r }: { r: ReturnType<typeof parentView>["routines"][number
           <option value="daily">Jeden Tag</option><option value="schoolnights">So–Do (Schulabende)</option><option value="schooldays">Mo–Fr (Schultage)</option>
         </select>
       )}
-      <button type="button" className="fo-live-link" disabled={busy} onClick={() => run(setTaskKind(r.sample.id, "school", true))}>Ist Schule</button>
+      <button type="button" className="fo-live-routines__kind" disabled={busy} onClick={() => run(setTaskKind(r.sample.id, "school", true))}>Ist Schule</button>
     </li>
   );
 }
