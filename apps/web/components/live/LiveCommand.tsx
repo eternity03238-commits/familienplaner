@@ -9,6 +9,7 @@ import { CalendarDays, Check, Copy, Share2, CalendarPlus, LogOut, MapPin, Plug, 
 import { QuickAdd } from "./QuickAdd.tsx";
 import { DeviceTickets } from "./DeviceTickets.tsx";
 import { ChildShares } from "./ChildShares.tsx";
+import { RewardsAdmin, RewardsNudge } from "./Rewards.tsx";
 import { TaktKnot, TaktLegend, type TaktPart } from "./TaktKnot.tsx";
 import { familyColors, taktStreak } from "../../lib/live/takt.ts";
 import { getSupabase } from "../../lib/supabase/browser.ts";
@@ -143,6 +144,7 @@ function LiveHome({ family }: { family: LiveFamily }) {
         {streak >= 2 && <p className="fo-takt-streak">{streak} Takt-Tage in Folge</p>}
       </section>
       <div className="fo-bento">
+        <RewardsNudge />
         <Link href="/command/kalender" className="fo-tile fo-tile--wide fo-tile--next">
           <span className="fo-tile__label"><CalendarDays size={16} aria-hidden="true" />Als Nächstes</span>
           {ev.loading ? <Skeleton lines={1} label="Termine werden geladen" />
@@ -680,6 +682,7 @@ function LiveProfile({ family, email, signOut }: { family: LiveFamily; email: st
         <h3 className="fo-live-subhead">Weitere Bezugspersonen (Patchwork)</h3>
         <ChildShares family={family} />
       </section>
+      <RewardsAdmin family={family} />
       <section aria-labelledby="live-adults">
         <SectionHeading id="live-adults" title="Erwachsene" />
         <MemberList members={adults(family)} />

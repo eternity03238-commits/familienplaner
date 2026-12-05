@@ -22,6 +22,7 @@ import type { LiveFamily } from "../../lib/live/session.ts";
 import { PinPad } from "./PinPad.tsx";
 import { MissionList, TimerDock, dueHint } from "./KidTasks.tsx";
 import { MoodCard } from "./MoodCard.tsx";
+import { KidRewards } from "./Rewards.tsx";
 import { TaktKnot } from "./TaktKnot.tsx";
 import { familyColors, taktStreak } from "../../lib/live/takt.ts";
 import { createContext, useContext, useEffect } from "react";
@@ -175,6 +176,7 @@ function ChildToday({ family }: { family: LiveFamily }) {
         </section>
       )}
       {!loading && plan.done.length > 0 && <DoneDrawer tasks={plan.done} />}
+      <KidRewards me={me.personId} />
       <MoodCard />
       {asks.length > 0 && <Requests tasks={asks} family={family} />}
     </div>

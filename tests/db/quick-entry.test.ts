@@ -563,3 +563,38 @@ test("0021: guardians learn in the evening what stayed open today; once per day;
     await as(w.p1); assert.equal(await fails("select * from public.srv_missed_tasks(current_date)"), "42501");
   });
 });
+
+test("0022: stars by the server on tick-off (once), steps and early count, re-open takes back; goals, wishes, redeem; siblings blind", async () => {
+  await tx(async (q, as, fails) => {
+    const w = await world(q, as);
+    await as(w.p1);
+    const t1 = (await q("select public.add_task($1, 'Mathe S. 34', current_date) id", [w.a]))[0].id;
+    const t2 = (await q("select public.add_task($1, 'Vokabeln', current_date + 2) id", [w.a]))[0].id;
+    const goal = (await q("select public.create_reward_goal($1, 'Kinoabend', 'stars', 3) id", [w.a]))[0].id;
+    const fam = (await q("select public.create_reward_goal(null, 'Pizza-Abend', 'takt_days', 5) id"))[0].id;
+    await q("select public.add_task($1, 'Beta-Aufgabe', current_date)", [w.b]);
+    await as(w.dev);
+    assert.equal(await fails("insert into public.star_ledger(child_person_id, reason, delta) values ($1, 'task', 5)", [w.a]), "42501", "no self-awarded stars");
+    await q("select public.set_task_done($1, true)", [t1]);
+    await q("select public.set_task_done($1, true)", [t2]);
+    const s = (await q("select * from public.star_summary($1)", [w.a]))[0];
+    assert.equal(s.total, 3, "1 + (1 + 1 early)");
+    await q("select public.set_task_done($1, false)", [t1]); await q("select public.set_task_done($1, true)", [t1]);
+    assert.equal((await q("select * from public.star_summary($1)", [w.a]))[0].total, 3, "re-tick does not double");
+    const goals = await q("select title, progress, status from public.my_reward_goals() order by title");
+    assert.deepEqual(goals.map(g => `${g.title}:${g.progress}`), ["Kinoabend:3", "Pizza-Abend:0"]);
+    await q("select public.redeem_reward($1)", [goal]);
+    assert.equal(await fails("select public.redeem_reward($1)", [fam]), "22023", "family goal not reached");
+    const wish = (await q("select public.propose_reward('Zoo-Besuch') id"))[0].id;
+    assert.equal(await fails("select public.create_reward_goal($1, 'x', 'stars', 1)", [w.a]), "42501", "children do not set goals");
+    assert.equal(await fails("select * from public.star_summary($1)", [w.b]), "42501", "sibling stars hidden");
+    await as(w.p2);
+    const seen = await q("select title, status from public.my_reward_goals() order by title");
+    assert.deepEqual(seen.map(g => `${g.title}:${g.status}`), ["Kinoabend:redeem_requested", "Pizza-Abend:active", "Zoo-Besuch:proposed"]);
+    await q("select public.decide_reward($1, true, 'stars', 20)", [wish]);
+    await q("select public.close_reward($1, true)", [goal]);
+    await as(w.stranger);
+    assert.equal((await q("select 1 from public.my_reward_goals()")).length, 0);
+    assert.equal(await fails("select public.close_reward($1, true)", [fam]), "42501");
+  });
+});

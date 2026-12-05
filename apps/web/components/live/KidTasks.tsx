@@ -40,7 +40,7 @@ export function MissionList({ tasks, today }: { tasks: Task[]; today: string }) 
             <li key={t.id} data-done={done} data-party={party === t.id}>
               <button type="button" className="fo-kid-check" onClick={() => toggle(t)} aria-pressed={t.done} aria-label={t.done ? `„${t.title}“ wieder öffnen` : `„${t.title}“ abhaken`}>
                 {done ? <CheckCircle2 size={30} aria-hidden="true" /> : <Circle size={30} aria-hidden="true" />}
-                {party === t.id && <Sparkles className="fo-kid-sparkle" size={22} aria-hidden="true" />}
+                {party === t.id && <><Sparkles className="fo-kid-sparkle" size={22} aria-hidden="true" />{!t.done && <span className="fo-kid-plusone" aria-hidden="true">+1 ★</span>}</>}
               </button>
               <button type="button" className="fo-kid-open" onClick={() => setOpen(t)} aria-haspopup="dialog">
                 <strong>{t.title}</strong>

@@ -749,3 +749,22 @@ a.fo-tile:active { transform: scale(0.985); }
   box-shadow: inset -10px -12px 20px rgba(0,0,0,.12), 0 16px 30px color-mix(in srgb, var(--c) 30%, transparent);
   transition: --p 900ms cubic-bezier(.2,.8,.2,1); }
 .fo-kid-takt__bar span { position: absolute; left: 24px; bottom: 16px; font-size: 2.75rem; font-weight: 800; color: var(--fo-on-art); text-shadow: 0 2px 10px rgba(0,0,0,.25); }
+/* Sterne und Wunschziele (0022). */
+.fo-rewards { display: grid; gap: var(--fo-space-2); }
+.fo-goal { display: grid; gap: var(--fo-space-1); padding: var(--fo-space-3); border-radius: var(--fo-radius-md); background: var(--fo-surface); box-shadow: var(--fo-shadow-soft, none); }
+.fo-goal--ask { border: 2px solid var(--fo-interactive); }
+.fo-goal__title { display: flex; flex-wrap: wrap; align-items: center; gap: var(--fo-space-2); margin: 0; }
+.fo-goal__title small { color: var(--fo-ink-muted); font-weight: 600; }
+.fo-goal__bar { block-size: 12px; border-radius: 999px; background: var(--fo-surface-hover); overflow: hidden; }
+.fo-goal__bar span { display: block; block-size: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--fo-person-tangerine-deep), var(--fo-person-tangerine)); transition: inline-size var(--fo-motion-normal) ease-out; }
+.fo-goal__wish div, .fo-goal__decide { display: flex; flex-wrap: wrap; gap: var(--fo-space-2); align-items: center; }
+.fo-goal__wish input, .fo-goal__new > input, .fo-goal__decide input, .fo-goal__decide select { min-block-size: 44px; padding: 0 var(--fo-space-3); border-radius: var(--fo-radius-sm); border: 1px solid var(--fo-stroke); background: var(--fo-surface); color: var(--fo-ink); font: inherit; }
+.fo-goal__wish input { flex: 1 1 10rem; }
+.fo-goal__decide input { inline-size: 6rem; }
+.fo-goal__new { display: grid; gap: var(--fo-space-2); margin-block-start: var(--fo-space-3); }
+.fo-rewards__kids { list-style: none; margin: 0 0 var(--fo-space-2); padding: 0; display: grid; gap: var(--fo-space-1); }
+.fo-rewards__kids li { display: flex; gap: var(--fo-space-2); align-items: center; }
+.fo-rewards__kids svg, .fo-rewards .fo-kid-plan__head svg { color: var(--fo-person-tangerine-deep); }
+.fo-rewards__nudge { border: 2px solid var(--fo-interactive); }
+.fo-kid-plusone { position: absolute; inset-inline-start: 40px; inset-block-start: -6px; font-weight: 800; font-size: .875rem; color: var(--fo-person-tangerine-deep); animation: fo-plusone 900ms ease-out both; }
+@keyframes fo-plusone { from { opacity: 0; translate: 0 6px; } 30% { opacity: 1; } to { opacity: 0; translate: 0 -14px; } }

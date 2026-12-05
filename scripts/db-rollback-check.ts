@@ -39,7 +39,7 @@ try {
   assert.equal(await count("select count(*) n from pg_policies where policyname='calendar_owner_read' and qual not like '%is_my_child%'"), 1, "0002 calendar policy restored");
   for (const f of migrationFiles().slice(2)) await applySqlFile(c, join(MIGRATIONS_DIR, f));
   assert.equal(await count(guards), 3, "guards must be re-creatable after rollback");
-  assert.equal(await count("select count(*) n from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname='public' and c.relkind='r'"), 32, "0004/0005 must re-apply (32 public tables after 0020)");
+  assert.equal(await count("select count(*) n from pg_class c join pg_namespace n on n.oid=c.relnamespace where n.nspname='public' and c.relkind='r'"), 34, "0004/0005 must re-apply (34 public tables after 0022)");
   console.log("rollback check ok: 0003+0004 apply, roll back cleanly and re-apply; 0001/0002 RLS baseline intact");
 } catch (e) {
   console.error(e);
