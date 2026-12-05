@@ -118,6 +118,8 @@ export function SetupFlow() {
     finally { setBusy(false); }
   }
 
+  const EDIT = typeof window !== "undefined" && new URLSearchParams(window.location.search).has("bearbeiten");
+
   async function afterSignIn(b: SetupBackend, justJoined = false) {
     const existing = await b.loadFamily();
     if (existing && INVITE && !justJoined) {
@@ -125,8 +127,13 @@ export function SetupFlow() {
       try { sessionStorage.removeItem(INVITE_KEY); } catch { /* ignore */ }
       throw new SetupError(`Dieses Konto gehört schon zur Familie „${existing.familyName}“. Bitte mit einem anderen Konto anmelden, zum Beispiel über „Lieber mit E-Mail und Passwort“ → „Neu hier“.`);
     }
+    if (existing && live && !EDIT) {
+      // Signed in to an existing family: straight to the start page, no "… ist startklar" stop in between.
+      window.location.replace("/command");
+      return;
+    }
     if (existing) {
-      // Already set up (e.g. second visit): show the family instead of creating a second one.
+      // Editing from "Familie" (or preview): show the family instead of creating a second one.
       setSt(s => ({ ...s, signedIn: true, familyId: existing.familyId, familyName: existing.familyName, myName: existing.myName, invite: null,
         myId: existing.myId, savedFamilyName: existing.familyName, savedMyName: existing.myName,
         children: existing.children.length ? existing.children.map((c, i) => ({ key: `db${i}`, name: c.name, id: c.id, savedName: c.name })) : s.children,
@@ -207,6 +214,8 @@ export function SetupFlow() {
   const kids = flow.namedChildren(st);
   const family = flow.cleanName(st.familyName);
   const done = st.step === "fertig";
+  // A freshly set-up family also goes straight to its start page (live only; the preview keeps the summary).
+  useEffect(() => { if (done && live && !EDIT) window.location.replace("/command"); }, [done, live, EDIT]);
   const steps = flow.stepsFor(view);
   const num = done ? null : steps.indexOf(st.step) + 1;
   const count = steps.length - 1;

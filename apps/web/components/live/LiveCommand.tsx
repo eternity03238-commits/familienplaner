@@ -5,15 +5,15 @@
  */
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { CalendarDays, Check, Copy, Share2, CalendarPlus, LogOut, MapPin, Plug, RefreshCw, Repeat2, Smartphone, Trash2, Unplug, UserPlus, Users, X } from "lucide-react";
+import { CalendarDays, Check, Copy, Share2, CalendarPlus, LogOut, MapPin, Plug, RefreshCw, Repeat2, Trash2, Unplug, UserPlus, Users, X } from "lucide-react";
 import { QuickAdd } from "./QuickAdd.tsx";
 import { DeviceTickets } from "./DeviceTickets.tsx";
 import { ChildShares } from "./ChildShares.tsx";
+import { getSupabase } from "../../lib/supabase/browser.ts";
 import { EditEventButton, EditTaskButton } from "./EditEntry.tsx";
 import { disconnectBeste, startBeste, syncBesteNow, useAutoBesteSync, useBesteConnections } from "../../lib/live/beste-client.ts";
 import { PushSettings } from "./PushSettings.tsx";
 import { planKidDay, studyPlans } from "../../lib/live/kid-plan.ts";
-import { childProjects } from "../../lib/live/projects.ts";
 import { SwitchToParent } from "./SwitchToParent.tsx";
 import { announceChange, deleteEvent, deleteEventSeries, deleteTask, deleteTaskSeries, setTaskDone, useTasks, type Task } from "../../lib/live/entries.ts";
 import { REPEAT_LABEL, type Repeat } from "../../lib/quick/parse.ts";
@@ -87,78 +87,140 @@ function Head({ eyebrow, title, text }: { eyebrow: string; title: string; text?:
 const kids = (f: LiveFamily) => f.members.filter(m => m.role === "child");
 const adults = (f: LiveFamily) => f.members.filter(m => m.role !== "child");
 
+/**
+ * Heute (Sprint 2, B1 – reworked): a calm bento start page. One sentence says how the day looks, then tiles,
+ * each with one job: what's next, one tile per child in the child's own colour (progress ring, next test),
+ * my own tasks and the children's requests (tick off right here), tomorrow. Setup steps live in "Familie".
+ */
 function LiveHome({ family }: { family: LiveFamily }) {
   const me = family.members.find(m => m.isMe);
   const google = useConnections();
-  const range = useRange(1);
+  const range = useRange(2);
   const ev = useEvents(range.from, range.to);
   useAutoSync(google.items, () => { google.reload(); ev.reload(); });
-  const connected = google.items.length > 0;
-  const todayEvents = byDay(ev.events, range.day, 1)[0].events;
-  const children = kids(family);
-  const steps: { done: boolean; title: string; text: string; href: string; Icon: typeof Users }[] = [
-    { done: children.length > 0, title: "Kinder eintragen", text: children.length ? children.map(c => c.name).join(", ") : "Noch keine Kinder.", href: "/einrichten", Icon: Users },
-    { done: adults(family).length > 1, title: "Partner einladen", text: adults(family).length > 1 ? "Ihr plant zu zweit." : "Teile einen Einladungslink.", href: "/command/profil#live-invite", Icon: UserPlus },
-    { done: connected, title: "Google Kalender verbinden", text: connected ? `Verbunden: ${google.items.map(c => c.account).join(", ")}` : "Dann erscheinen deine Termine hier.", href: "/command/profil#live-calendars", Icon: CalendarDays },
-    { done: false, title: "Kindergeräte verbinden", text: "Ticket zeigen, Kind scannt, PIN wählen, fertig.", href: "/command/profil#live-kids", Icon: Smartphone }
-  ];
+  const { loading, tasks } = useTasks();
+  const looks = useChildLooks(kids(family).map(c => c.personId));
+  const [now] = useState(() => Date.now());
+  const tomorrow = addDaysYmd(range.day, 1);
+  const [todayEv, tomorrowEv] = byDay(ev.events, range.day, 2).map(d => d.events);
+  const upcoming = todayEv.filter(e => e.allDay || Date.parse(e.endsAt ?? "") > now);
+  const next = upcoming.find(e => !e.allDay) ?? upcoming[0];
+  const children = kids(family).map(c => {
+    const mine = tasks.filter(t => t.childId === c.personId);
+    return { ...c, day: planKidDay(mine, range.day), exam: studyPlans(mine, range.day)[0], dueTomorrow: mine.filter(t => !t.done && t.dueOn === tomorrow).length };
+  });
+  const myTasks = tasks.filter(t => !t.done && me && t.childId === me.personId)
+    .sort((x, y) => Number(y.byChild) - Number(x.byChild) || (x.dueOn ?? "9999").localeCompare(y.dueOn ?? "9999"));
+  const openKids = children.reduce((n, c) => n + c.day.today.length, 0);
+  const mood = loading || ev.loading ? "" : [
+    upcoming.length ? `${upcoming.length} ${upcoming.length === 1 ? "Termin" : "Termine"}` : "keine Termine mehr",
+    ...children.filter(c => c.day.today.length).map(c => `${c.name} hat noch ${c.day.today.length} ${c.day.today.length === 1 ? "Aufgabe" : "Aufgaben"}`)
+  ].join(", ");
+  const calm = !loading && upcoming.length <= 2 && openKids <= 2 && myTasks.length <= 2;
   return (
     <div className="fo-live">
-      <Head eyebrow={today()} title={`Hallo${me ? ` ${me.name}` : ""}.`} text={family.familyName} />
-      <KidsToday family={family} />
-      <section aria-labelledby="live-today">
-        <SectionHeading id="live-today" title="Heute" />
-        {ev.loading ? <Skeleton lines={2} label="Termine werden geladen" />
-          : todayEvents.length ? <EventList events={todayEvents} family={family} />
-          : connected ? <EmptyState title="Heute steht nichts an.">Dein Google Kalender ist verbunden. Neue Termine erscheinen hier automatisch.</EmptyState>
-          : <EmptyState title="Noch keine Termine." action={<Link className="fo-button fo-button--secondary" href="/command/profil#live-calendars"><Plug size={16} aria-hidden="true" />Google Kalender verbinden</Link>}>
-              Verbinde deinen Google Kalender, dann steht hier, was heute ansteht.
-            </EmptyState>}
-      </section>
-      <OpenTasks family={family} />
-      {steps.slice(0, 3).some(x => !x.done) && <section aria-labelledby="live-start">
-        <SectionHeading id="live-start" title="So geht es weiter" />
-        <ol className="fo-live-steps">
-          {steps.map(s => (
-            <li key={s.title} data-done={s.done}>
-              <Link href={s.href}>
-                <s.Icon size={20} aria-hidden="true" />
-                <span><strong>{s.title}</strong><small>{s.text}</small></span>
-                {s.done ? <StatusChip tone="success">Erledigt</StatusChip> : <StatusChip>Offen</StatusChip>}
-              </Link>
-            </li>
-          ))}
-        </ol>
-      </section>}
+      <header className="fo-home-head">
+        <p className="fo-home-date">{today()}</p>
+        <h1>{greeting()}{me ? `, ${me.name}` : ""}.</h1>
+        {mood && <p className="fo-home-mood">{calm ? "Heute ist es ruhig: " : "Heute: "}{mood}.</p>}
+      </header>
+      <div className="fo-bento">
+        <Link href="/command/kalender" className="fo-tile fo-tile--wide fo-tile--next">
+          <span className="fo-tile__label"><CalendarDays size={16} aria-hidden="true" />Als Nächstes</span>
+          {ev.loading ? <Skeleton lines={1} label="Termine werden geladen" />
+            : next ? <>
+                <strong className="fo-tile__big">{next.allDay ? "Ganztägig" : timeOf(next.startsAt!)}</strong>
+                <span className="fo-tile__title">{next.title}</span>
+                {upcoming.length > 1 && <span className="fo-tile__meta">danach {upcoming.filter(e => e !== next).slice(0, 2).map(e => `${e.allDay ? "" : `${timeOf(e.startsAt!)} `}${e.title}`).join(" · ")}{upcoming.length > 3 ? " …" : ""}</span>}
+              </>
+            : <><strong className="fo-tile__big">Frei</strong><span className="fo-tile__meta">{google.items.length ? "Heute steht nichts mehr an." : "Google Kalender unter Familie verbinden."}</span></>}
+        </Link>
+        {children.map(c => (
+          <Link key={c.personId} href="/command/planung" className="fo-tile fo-tile--kid" data-fo-look={looks[c.personId] ?? "explorer"}>
+            <span className="fo-tile__label"><span className="fo-tile__avatar" aria-hidden="true">{c.name[0]}</span>{c.name}</span>
+            {loading ? <Skeleton lines={1} label="Wird geladen" /> : <>
+              <Ring done={c.day.doneCount} total={c.day.total} />
+              <span className="fo-tile__meta">{c.day.total === 0 ? "Heute nichts zu tun" : c.day.allDone ? "Alles erledigt ✓" : `noch ${c.day.today.length} offen`}</span>
+              {c.exam && <span className="fo-tile__meta">{c.exam.subject}-Arbeit {shortDay(c.exam.testDay, range.day)} · Lernplan {c.exam.done}/{c.exam.steps.length}</span>}
+            </>}
+          </Link>
+        ))}
+        <section className="fo-tile fo-tile--mine" aria-labelledby="tile-mine">
+          <span className="fo-tile__label" id="tile-mine"><Check size={16} aria-hidden="true" />Meine Aufgaben</span>
+          {loading ? <Skeleton lines={1} label="Wird geladen" /> : myTasks.length ? (
+            <ul className="fo-tile__checks">
+              {myTasks.slice(0, 3).map(t => (
+                <li key={t.id}><button type="button" onClick={() => void setTaskDone(t.id, true).then(r => { if (r.ok) announceChange(); })}>
+                  <span className="fo-tile__box" aria-hidden="true" /><span>{t.title}{t.byChild && <small> · Bitte von {family.members.find(m => m.personId === t.createdBy)?.name ?? "einem Kind"}</small>}</span>
+                </button></li>
+              ))}
+              {myTasks.length > 3 && <li><Link className="fo-live-link" href="/command/planung">+ {myTasks.length - 3} weitere</Link></li>}
+            </ul>
+          ) : <><strong className="fo-tile__big">0</strong><span className="fo-tile__meta">Nichts für dich offen.</span></>}
+        </section>
+        <Link href="/command/kalender" className="fo-tile fo-tile--tomorrow">
+          <span className="fo-tile__label"><CalendarPlus size={16} aria-hidden="true" />Morgen</span>
+          {ev.loading ? <Skeleton lines={1} label="Wird geladen" /> : <>
+            <strong className="fo-tile__big">{tomorrowEv.length ? (tomorrowEv.find(e => !e.allDay) ? timeOf(tomorrowEv.find(e => !e.allDay)!.startsAt!) : "Ganztägig") : "Frei"}</strong>
+            <span className="fo-tile__meta">{tomorrowEv.length ? `${tomorrowEv[0].title}${tomorrowEv.length > 1 ? ` + ${tomorrowEv.length - 1}` : ""}` : "Keine Termine"}</span>
+            {children.some(c => c.dueTomorrow) && <span className="fo-tile__meta">Bis morgen: {children.filter(c => c.dueTomorrow).map(c => `${c.name} ${c.dueTomorrow}`).join(", ")}</span>}
+          </>}
+        </Link>
+      </div>
     </div>
   );
 }
 
-/** One line per child: today's homework, next class test with learning-plan progress, running project (B1). */
-function KidsToday({ family }: { family: LiveFamily }) {
-  const { loading, tasks } = useTasks();
-  const day = berlinDate(new Date());
-  const children = kids(family);
-  if (!children.length) return null;
+const greeting = () => { const h = Number(new Intl.DateTimeFormat("de-DE", { timeZone: "Europe/Berlin", hour: "numeric", hourCycle: "h23" }).format(new Date())); return h < 11 ? "Guten Morgen" : h < 18 ? "Hallo" : "Guten Abend"; };
+const shortDay = (ymd: string, todayYmd: string) => ymd === addDaysYmd(todayYmd, 1) ? "morgen" : new Intl.DateTimeFormat("de-DE", { weekday: "short", day: "numeric", month: "numeric", timeZone: "UTC" }).format(new Date(`${ymd}T12:00:00Z`));
+
+/** Progress ring in the tile's own accent (tokens only). */
+function Ring({ done, total }: { done: number; total: number }) {
+  const r = 26, c = 2 * Math.PI * r, part = total ? done / total : 1;
   return (
-    <section aria-labelledby="live-kids-today">
-      <SectionHeading id="live-kids-today" title="Kinder heute" />
-      {loading ? <Skeleton lines={2} label="Kinder werden geladen" /> : (
-        <ul className="fo-live-kids">
-          {children.map(c => {
-            const mine = tasks.filter(t => t.childId === c.personId);
-            const d = planKidDay(mine, day), exam = studyPlans(mine, day)[0], proj = childProjects(mine, day).planned[0];
-            return (
-              <li key={c.personId}>
-                <strong>{c.name}</strong>
-                <span>{d.total ? `Heute ${d.doneCount} von ${d.total} erledigt${d.allDone ? " ✓" : ""}` : "Heute nichts zu tun"}</span>
-                {exam && <span>{exam.subject}-Arbeit {dayLabel(exam.testDay)} · Lernplan {exam.done}/{exam.steps.length}</span>}
-                {proj && <span>{proj.project.title} · {proj.done}/{proj.steps.length} Schritte</span>}
-              </li>
-            );
-          })}
-        </ul>
-      )}
+    <span className="fo-ring" role="img" aria-label={total ? `${done} von ${total} erledigt` : "nichts zu tun"}>
+      <svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r={r} className="fo-ring__track" /><circle cx="32" cy="32" r={r} className="fo-ring__bar" strokeDasharray={`${c * part} ${c}`} /></svg>
+      <span className="fo-ring__num">{total ? `${done}/${total}` : "–"}</span>
+    </span>
+  );
+}
+
+/** The colour each child picked (migration 0016), read from the person rows guardians may see. */
+function useChildLooks(ids: string[]) {
+  const key = ids.join(",");
+  const [looks, setLooks] = useState<Record<string, string>>({});
+  useEffect(() => {
+    let alive = true;
+    void (async () => {
+      const sb = getSupabase();
+      if (!sb || !key) return;
+      const { data } = await sb.from("persons").select("*").in("id", key.split(","));
+      if (alive && data) setLooks(Object.fromEntries(data.filter(p => p.look).map(p => [p.id as string, p.look as string])));
+    })();
+    return () => { alive = false; };
+  }, [key]);
+  return looks;
+}
+
+/** Setup checklist, now in "Familie" and only while something is still open. */
+function SetupSteps({ family }: { family: LiveFamily }) {
+  const google = useConnections();
+  const children = kids(family);
+  const connected = google.items.length > 0;
+  const steps = [
+    { done: children.length > 0, title: "Kinder eintragen", href: "/einrichten?bearbeiten=1", Icon: Users },
+    { done: adults(family).length > 1, title: "Partner einladen", href: "#live-invite", Icon: UserPlus },
+    { done: connected, title: "Google Kalender verbinden", href: "#live-calendars", Icon: CalendarDays }
+  ];
+  if (google.loading || steps.every(x => x.done)) return null;
+  return (
+    <section aria-labelledby="live-start">
+      <SectionHeading id="live-start" title="Noch einrichten" />
+      <ol className="fo-live-steps">
+        {steps.filter(x => !x.done).map(x => (
+          <li key={x.title}><Link href={x.href}><x.Icon size={20} aria-hidden="true" /><span><strong>{x.title}</strong></span><StatusChip>Offen</StatusChip></Link></li>
+        ))}
+      </ol>
     </section>
   );
 }
@@ -275,21 +337,6 @@ function TaskList({ tasks, family }: { tasks: Task[]; family: LiveFamily }) {
   );
 }
 
-function OpenTasks({ family }: { family: LiveFamily }) {
-  const { loading, tasks } = useTasks();
-  const today = berlinDate(new Date());
-  const meId = family.members.find(m => m.isMe)?.personId;
-  // Requests a child sent to me always show; other tasks when due within two days.
-  const soon = tasks.filter(t => !t.done && ((t.byChild && t.childId === meId) || !t.dueOn || t.dueOn <= addDaysYmd(today, 2)))
-    .sort((a, b) => Number(b.byChild && b.childId === meId) - Number(a.byChild && a.childId === meId)).slice(0, 6);
-  if (loading || soon.length === 0) return null;
-  return (
-    <section aria-labelledby="live-tasks">
-      <SectionHeading id="live-tasks" title="Aufgaben" action={<Link className="fo-live-link" href="/command/planung">Alle</Link>} />
-      <TaskList tasks={soon} family={family} />
-    </section>
-  );
-}
 const addDaysYmd = (ymd: string, n: number) => new Date(Date.parse(`${ymd}T12:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
 
 /** Today (Berlin) and a window of n days as ISO bounds. Stable for the life of the component. */
@@ -511,8 +558,9 @@ function LiveProfile({ family, email, signOut }: { family: LiveFamily; email: st
   return (
     <div className="fo-live">
       <Head eyebrow="Familie" title={family.familyName} text="Hier richtest du alles ein – nach Personen sortiert." />
+      <SetupSteps family={family} />
       <section aria-labelledby="live-kids" id="live-kids">
-        <SectionHeading id="live-kids-h" title="Kinder" action={<Link className="fo-live-link" href="/einrichten">Kind hinzufügen</Link>} />
+        <SectionHeading id="live-kids-h" title="Kinder" action={<Link className="fo-live-link" href="/einrichten?bearbeiten=1">Kind hinzufügen</Link>} />
         <MemberList members={kids(family)} />
         <h3 className="fo-live-subhead">Geräte der Kinder</h3>
         <DeviceTickets family={family} />
