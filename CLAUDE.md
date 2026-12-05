@@ -3,6 +3,16 @@
 ## Rolle
 Du bist Principal Engineer für FamilyOS. Baue sauber, nachvollziehbar, testbar und sicher. Produktkontext: `PRODUCT.md`; Architektur: `ARCHITECTURE.md`; Datenmodell: `DATA_MODEL.md`; Security: `SECURITY.md`; Roadmap: `ROADMAP.md`.
 
+## Nächste Aufgabe: Neues 3D-App-Icon „Gemeinsamer Takt“ implementieren
+
+Katharina hat die Version mit vier ineinandergreifenden Formen, offenem Rautenausschnitt und hellem Lavendelgrund freigegeben. Die Originaldatei ist [familyos-app-icon-3d.png](docs/design/brand/familyos-app-icon-3d.png), 1254 × 1254 px, SHA-256 `d494710c0ee680f88dca4fb21c55f155a020b444bd924187da8731b22d6ae315`.
+
+1. Hole den aktuellen App-Stand von `sprint1/familie-onboarding`. Übernimm den Asset- und Auftragscommit dieses Branches in deinen Implementierungsbranch.
+2. Erzeuge aus dem freigegebenen PNG die Ausgaben für iPhone (180 × 180), PWA (192 × 192 und 512 × 512) und Browser (kleines Favicon). Erhalte Ausschnitt, Farben, Hintergrund und das vollständige Motiv. Lass das System die Ecken maskieren.
+3. Aktualisiere das Apple-Touch-Icon, die PWA-Manifest-Einträge und das Browser-Icon in der Next.js-App. Stelle sicher, dass das alte Monogramm nicht mehr als Favicon angeboten wird und Verweise auf `/apple-icon.png` weiterhin funktionieren. Erhalte die Wortmarke `familyOS` in der Oberfläche und die bestehende Navigation.
+4. Prüfe, dass die Raute bei 32 px offen lesbar bleibt und das Homescreen-Icon unter der iOS-Maske gut aussieht. Prüfe die ausgelieferten Icon-Dateien und Manifest-Pfade im normalen Build sowie im statischen GitHub-Pages-Build mit `/familienplaner`. Führe `npm run check`, `npm run build`, `npm run smoke:web` und `npm run build:pages:art` aus. Halte die Ergebnisse im Pull Request fest und kennzeichne einen etwaigen noch offenen Test auf einem echten iPhone.
+5. Öffne den Implementierungs-PR gegen `sprint1/familie-onboarding`. Merge oder produktiver Deploy erst nach Freigabe.
+
 ## Produkt
 - Zunächst 2 Erwachsene, 2 Kinder, beide in Klasse 5, unterschiedliche Schulen.
 - Apple-first responsive PWA, Zeitzone `Europe/Berlin`, Sprache Deutsch.
