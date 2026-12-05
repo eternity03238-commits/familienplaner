@@ -10,13 +10,14 @@ import { useCallback, useId, useRef, useState, useSyncExternalStore, type FormEv
 import { readHomeworkPhoto, type Proposal } from "../../lib/live/homework-client.ts";
 import { notifyRequest } from "../../lib/live/push-client.ts";
 import { planKidDay, stepLabel, studyPlans } from "../../lib/live/kid-plan.ts";
+import { childProjects, KIND_LABEL, projectKind, suggestSteps, type ProjectKind, type StepDraft } from "../../lib/live/projects.ts";
 import { PushSettings } from "./PushSettings.tsx";
 import { SwitchToParent } from "./SwitchToParent.tsx";
 import { SceneHero } from "../art/SceneHero.tsx";
 import { EmptyState, Skeleton } from "../EmptyState.tsx";
 import { SectionHeading } from "../ui.tsx";
 import { berlinDate, byDay, dayLabel, timeOf, useEvents, type CalEvent } from "../../lib/live/google-client.ts";
-import { addTaskByChild, announceChange, deleteTask, setTaskDone, useTasks, type Task } from "../../lib/live/entries.ts";
+import { addTaskByChild, announceChange, deleteTask, planProject, setTaskDone, useTasks, type Task } from "../../lib/live/entries.ts";
 import { checkPin, hasPin, isUnlocked, lockNow, setPin } from "../../lib/live/pin.ts";
 import type { LiveFamily } from "../../lib/live/session.ts";
 import { PinPad } from "./PinPad.tsx";
@@ -69,7 +70,7 @@ function ChildViews({ family }: { family: LiveFamily }) {
   const path = usePathname().replace(/\/$/, "");
   if (path.endsWith("/kalender")) return <ChildCalendar />;
   if (path.endsWith("/missionen")) return <ChildMissions family={family} />;
-  if (path.endsWith("/projekt")) return <div className="fo-live"><EmptyState title="Projekte kommen bald.">Hier planst du bald größere Sachen, zum Beispiel ein Referat, Schritt für Schritt.</EmptyState></div>;
+  if (path.endsWith("/projekt")) return <ChildProjects family={family} />;
   if (path.endsWith("/profil")) return <ChildProfile family={family} />;
   return <ChildToday family={family} />;
 }
@@ -89,6 +90,7 @@ function ChildToday({ family }: { family: LiveFamily }) {
   const todays = byDay(ev.events, range.day, 1)[0].events;
   const plan = planKidDay(tasks.filter(t => t.childId === me.personId), range.day);
   const plans = studyPlans(tasks.filter(t => t.childId === me.personId), range.day);
+  const unplanned = childProjects(tasks.filter(t => t.childId === me.personId), range.day).toPlan[0];
   const asks = tasks.filter(t => t.childId !== me.personId && t.createdBy === me.personId);
   return (
     <div className="fo-live">
@@ -107,6 +109,10 @@ function ChildToday({ family }: { family: LiveFamily }) {
             : <MissionList tasks={plan.today} today={range.day} />}
         </>}
       </section>
+      {!loading && unplanned && (
+        <Link className="fo-kid-projectlink" href="/explore/projekt"><Rocket size={20} aria-hidden="true" />
+          <span><strong>{KIND_LABEL[unplanned.kind]} erkannt: {unplanned.project.title}</strong><small>{dueHint(unplanned.project.dueOn, range.day)} · Jetzt in kleine Schritte aufteilen</small></span></Link>
+      )}
       {!loading && plans.length > 0 && (
         <section aria-labelledby="kid-plans">
           <SectionHeading id="kid-plans" title="Lernplan" />
@@ -417,6 +423,127 @@ function KidAdd({ family }: { family: LiveFamily }) {
       {touched && problem && <p className="fo-status fo-status--warning" role="alert">{problem}</p>}
       {msg && !msg.ok && <p className="fo-status fo-status--warning" role="alert">{msg.text}</p>}
       <button type="submit" className="fo-button fo-button--primary" disabled={busy} aria-busy={busy}>{forId === me.personId ? "Eintragen" : "Bitte schicken"}</button>
+    </form>
+  );
+}
+
+/**
+ * Projekte: bigger things (Referat, Plakat, Lesetagebuch …) planned in small steps. Detected projects wait with a
+ * "Schritte planen" button; the planner suggests steps and dates that the child edits (ideally with a parent).
+ */
+function ChildProjects({ family }: { family: LiveFamily }) {
+  const me = family.members.find(m => m.isMe)!;
+  const { loading, tasks } = useTasks();
+  const day = today();
+  const { planned, toPlan } = childProjects(tasks.filter(t => t.childId === me.personId), day);
+  const [editing, setEditing] = useState<{ task: Task; kind: ProjectKind; steps: StepDraft[] } | null>(null);
+  const [adding, setAdding] = useState(false);
+  const plan = (task: Task, kind: ProjectKind, steps?: StepDraft[]) =>
+    setEditing({ task, kind, steps: steps ?? suggestSteps(kind, day, task.dueOn) });
+  if (editing) return <div className="fo-live"><ProjectPlanner {...editing} today={day} onDone={() => setEditing(null)} /></div>;
+  return (
+    <div className="fo-live">
+      <header className="fo-viewhead"><h1>Projekte</h1><p>Große Sachen in kleinen Schritten.</p></header>
+      {loading ? <Skeleton lines={3} label="Projekte werden geladen" /> : <>
+        {toPlan.length > 0 && (
+          <section aria-labelledby="proj-new">
+            <SectionHeading id="proj-new" title="Noch zu planen" />
+            <ul className="fo-kid-missions">
+              {toPlan.map(({ project, kind }) => (
+                <li key={project.id}>
+                  <button type="button" onClick={() => plan(project, kind)}>
+                    <Rocket size={26} aria-hidden="true" />
+                    <span><strong>{project.title}</strong><small>{KIND_LABEL[kind]} · {dueHint(project.dueOn, day)} · Schritte planen</small></span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+        {planned.map(p => (
+          <article key={p.project.id} className="fo-kid-plan" aria-label={`Projekt ${p.project.title}`}>
+            <p className="fo-kid-plan__head"><Rocket size={20} aria-hidden="true" /><strong>{p.project.title}</strong><span>{p.done} von {p.steps.length} ✓</span></p>
+            <div className="fo-kid-progress" role="img" aria-label={`${p.done} von ${p.steps.length} Schritten geschafft`}>
+              <span style={{ inlineSize: `${(p.done / p.steps.length) * 100}%` }} />
+            </div>
+            <p className="fo-live-small">{p.next ? <>Als Nächstes: <strong>{p.next.title}</strong> ({dueHint(p.next.dueOn, day)})</> : "Alle Schritte geschafft – jetzt nur noch abgeben! 🎉"}</p>
+            <MissionList tasks={p.steps} today={day} />
+            <button type="button" className="fo-button fo-button--secondary" onClick={() => plan(p.project, projectKind({ ...p.project, done: false }, "0000-01-01") ?? "projekt",
+              p.steps.filter(s => !s.done).map(s => ({ title: s.title, dueOn: s.dueOn ?? day })))}>Schritte ändern</button>
+          </article>
+        ))}
+        {!planned.length && !toPlan.length && <EmptyState title="Gerade kein Projekt.">Wenn ein Referat, Plakat oder Lesetagebuch ansteht, erscheint es hier – oder du trägst es selbst ein.</EmptyState>}
+        {adding ? <NewProject me={me.personId} onCreated={t => { setAdding(false); plan(t, projectKind(t, day) ?? "projekt"); }} onCancel={() => setAdding(false)} />
+          : <button type="button" className="fo-kid-addbtn" onClick={() => setAdding(true)}><Plus size={20} aria-hidden="true" />Neues Projekt</button>}
+      </>}
+    </div>
+  );
+}
+
+function NewProject({ me, onCreated, onCancel }: { me: string; onCreated: (t: Task) => void; onCancel: () => void }) {
+  const uid = useId();
+  const [title, setTitle] = useState(""), [date, setDate] = useState(""), [busy, setBusy] = useState(false), [err, setErr] = useState<string | null>(null);
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    if (!title.trim() || !date) { setErr("Bitte sag, worum es geht und bis wann es fertig sein muss."); return; }
+    setBusy(true);
+    void addTaskByChild(me, title.trim(), date).then(r => {
+      setBusy(false);
+      if (!r.ok) { setErr(r.message); return; }
+      announceChange();
+      onCreated({ id: r.id, childId: me, title: title.trim(), dueOn: date, done: false, seriesId: null, recurrence: null, createdBy: me, byChild: true, planEventId: null, subject: null, parentTaskId: null });
+    });
+  };
+  return (
+    <form className="fo-kid-add" onSubmit={submit} noValidate aria-labelledby={`${uid}-h`}>
+      <div className="fo-kid-add__head">
+        <h3 id={`${uid}-h`}>Neues Projekt</h3>
+        <button type="button" className="fo-live-icon" aria-label="Schließen" onClick={onCancel}><X size={18} aria-hidden="true" /></button>
+      </div>
+      <label htmlFor={`${uid}-t`}>Worum geht es?</label>
+      <input id={`${uid}-t`} value={title} maxLength={200} autoFocus placeholder="z. B. Referat über die Römer" onChange={e => setTitle(e.target.value)} />
+      <label htmlFor={`${uid}-d`}>Bis wann muss es fertig sein?</label>
+      <input id={`${uid}-d`} type="date" value={date} min={addDays(today(), 1)} max={addDays(today(), 365)} onChange={e => setDate(e.target.value)} />
+      {err && <p className="fo-status fo-status--warning" role="alert">{err}</p>}
+      <button type="submit" className="fo-button fo-button--primary" disabled={busy} aria-busy={busy}>Weiter zu den Schritten</button>
+    </form>
+  );
+}
+
+/** Edit the suggested steps: rename, move a date, remove, add. Dates must stay before the deadline. */
+function ProjectPlanner({ task, kind, steps: initial, today: day, onDone }: { task: Task; kind: ProjectKind; steps: StepDraft[]; today: string; onDone: () => void }) {
+  const uid = useId();
+  const [steps, setSteps] = useState(initial);
+  const [busy, setBusy] = useState(false), [err, setErr] = useState<string | null>(null);
+  const last = task.dueOn ?? addDays(day, 366);
+  const set = (i: number, patch: Partial<StepDraft>) => setSteps(s => s.map((x, j) => (j === i ? { ...x, ...patch } : x)));
+  const save = (e: FormEvent) => {
+    e.preventDefault();
+    const clean = steps.map(s => ({ ...s, title: s.title.trim() })).filter(s => s.title);
+    if (!clean.length) { setErr("Mindestens ein Schritt, bitte."); return; }
+    if (clean.some(s => !s.dueOn || s.dueOn < day || s.dueOn > last)) { setErr(`Jeder Schritt braucht einen Tag zwischen heute und ${dayLabel(last)}.`); return; }
+    setBusy(true);
+    void planProject(task.id, clean).then(r => { setBusy(false); if (!r.ok) { setErr(r.message); return; } announceChange(); onDone(); });
+  };
+  return (
+    <form className="fo-kid-add" onSubmit={save} noValidate aria-labelledby={`${uid}-h`}>
+      <div className="fo-kid-add__head">
+        <h3 id={`${uid}-h`}>{KIND_LABEL[kind]}: Schritte planen</h3>
+        <button type="button" className="fo-live-icon" aria-label="Abbrechen" onClick={onDone}><X size={18} aria-hidden="true" /></button>
+      </div>
+      <p className="fo-live-small"><strong>{task.title}</strong>{task.dueOn && <> · fertig bis {dayLabel(task.dueOn)}</>}. Mein Vorschlag – ändere ihn ruhig, am besten zusammen mit Mama oder Papa.</p>
+      <ol className="fo-kid-steps">
+        {steps.map((s, i) => (
+          <li key={i}>
+            <input aria-label={`Schritt ${i + 1}`} value={s.title} maxLength={120} onChange={e => set(i, { title: e.target.value })} />
+            <input type="date" aria-label={`Tag für Schritt ${i + 1}`} value={s.dueOn} min={day} max={last} onChange={e => set(i, { dueOn: e.target.value })} />
+            <button type="button" className="fo-live-icon" aria-label={`Schritt ${i + 1} entfernen`} onClick={() => setSteps(x => x.filter((_, j) => j !== i))}><Trash2 size={16} aria-hidden="true" /></button>
+          </li>
+        ))}
+      </ol>
+      {steps.length < 8 && <button type="button" className="fo-kid-addbtn" onClick={() => setSteps(x => [...x, { title: "", dueOn: x.at(-1)?.dueOn ?? day }])}><Plus size={18} aria-hidden="true" />Schritt hinzufügen</button>}
+      {err && <p className="fo-status fo-status--warning" role="alert">{err}</p>}
+      <button type="submit" className="fo-button fo-button--primary" disabled={busy} aria-busy={busy}>Plan speichern</button>
     </form>
   );
 }

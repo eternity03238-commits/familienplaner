@@ -388,3 +388,26 @@ test("learning plans (0014): exam gets study steps before the date; moves re-pla
     await as(w.dev); assert.equal((await steps()).length, 0, "test gone: its plan goes too");
   });
 });
+
+test("projects (0015): child plans steps for its own task; steps not after the deadline; re-plan keeps done steps; others blocked", async () => {
+  await tx(async (q, as, fails) => {
+    const w = await world(q, as);
+    const day = async (n: number) => (await q("select ((now() at time zone 'Europe/Berlin')::date + $1::int)::text d", [n]))[0].d as string;
+    await as(w.dev);
+    const me = (await q("select person_id from public.users where auth_user_id = auth.uid()"))[0]?.person_id as string ?? w.a;
+    const proj = (await q("select public.add_task_by_child($1, 'Referat Römer', $2::date) id", [w.a, await day(10)]))[0].id as string;
+    const plan = async (steps: [string, number][]) => JSON.stringify(await Promise.all(steps.map(async ([title, n]) => ({ title, due_on: await day(n) }))));
+    assert.equal((await q("select public.plan_project($1, $2::jsonb) n", [proj, await plan([["Thema klären", 1], ["Infos sammeln", 3], ["Plakat gestalten", 6], ["Vortrag üben", 9]])]))[0].n, 4);
+    assert.equal(await fails("select public.plan_project($1, $2::jsonb)", [proj, await plan([["Zu spät", 11]])]), "22023", "no step after the deadline");
+    const steps = async () => (await q("select title, status from public.tasks where parent_task_id = $1 order by due_on", [proj])).map(r => `${r.title}:${r.status}`);
+    await q("select public.set_task_done(id, true) from public.tasks where parent_task_id = $1 and title = 'Thema klären'", [proj]);
+    await q("select public.plan_project($1, $2::jsonb)", [proj, await plan([["Thema klären", 1], ["Infos sammeln", 4], ["Vortrag üben", 9]])]);
+    assert.deepEqual(await steps(), ["Thema klären:done", "Infos sammeln:open", "Vortrag üben:open"], "done kept, open replaced");
+    assert.equal((await q("select due_on::text d from public.tasks where id = $1", [proj]))[0].d, await day(10), "deadline untouched");
+    const step = (await q("select id from public.tasks where parent_task_id = $1 limit 1", [proj]))[0].id;
+    assert.equal(await fails("select public.plan_project($1, '[]'::jsonb)", [step]), "22023", "a step is not a project");
+    await as(w.p1); assert.equal((await q("select public.plan_project($1, $2::jsonb) n", [proj, await plan([["Gliederung", 5]])]))[0].n, 1, "guardian may plan too");
+    await as(w.stranger); assert.equal(await fails("select public.plan_project($1, '[]'::jsonb)", [proj]), "42501");
+    void me;
+  });
+});

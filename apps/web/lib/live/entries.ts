@@ -79,13 +79,17 @@ export const deleteTaskSeries = (series: string) => rpc("delete_task_series", { 
 /** A child enters a task for itself (e.g. homework) or asks a parent (p_for = parent). */
 export const addTaskByChild = (forPerson: string, title: string, dueOn: string | null) =>
   rpc("add_task_by_child", { p_for: forPerson, p_title: title, p_due_on: dueOn });
+export const planProject = (task: string, steps: { title: string; dueOn: string }[]) =>
+  rpc("plan_project", { p_task: task, p_steps: steps.map(s => ({ title: s.title, due_on: s.dueOn })) });
 export const setTaskDone = (id: string, done: boolean) => rpc("set_task_done", { p_task: id, p_done: done });
 
 export interface Task { id: string; childId: string; title: string; dueOn: string | null; done: boolean; seriesId: string | null; recurrence: string | null;
   /** Who entered it (null for older entries) and whether a child did (provenance "child"). */
   createdBy: string | null; byChild: boolean;
   /** Study step of a class test's learning plan (migration 0014), else null. */
-  planEventId: string | null; subject: string | null }
+  planEventId: string | null; subject: string | null;
+  /** Step of a project (migration 0015), else null. */
+  parentTaskId: string | null }
 export function useTasks() {
   const [state, setState] = useState<{ loading: boolean; tasks: Task[] }>({ loading: true, tasks: [] });
   const [tick, setTick] = useState(0);
@@ -100,7 +104,7 @@ export function useTasks() {
       const { data } = await sb.from("tasks").select("*").neq("status", "cancelled").order("due_on", { ascending: true, nullsFirst: false }).limit(300);
       if (alive) setState({ loading: false, tasks: (data ?? []).map(t => ({ id: t.id, childId: t.child_person_id, title: t.title, dueOn: t.due_on, done: t.status === "done",
         seriesId: t.series_id ?? null, recurrence: t.recurrence ?? null, createdBy: t.created_by_person_id ?? null, byChild: t.provenance === "child",
-        planEventId: t.plan_event_id ?? null, subject: t.subject ?? null })) });
+        planEventId: t.plan_event_id ?? null, subject: t.subject ?? null, parentTaskId: t.parent_task_id ?? null })) });
     })();
     return () => { alive = false; };
   }, [tick]);

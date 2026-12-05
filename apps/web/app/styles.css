@@ -570,3 +570,8 @@ main.fo-pair .fo-art-enabled.fo-hero.fo-pair__hero { margin-inline: 0; inline-si
 .fo-kid-plan__head { display: flex; align-items: center; gap: var(--fo-space-2); margin: 0; }
 .fo-kid-plan__head span { margin-inline-start: auto; font-weight: 800; color: var(--fo-ink-muted); white-space: nowrap; }
 .fo-kid-plan .fo-kid-done { border-top: 0; padding-top: 0; }
+/* Project planner (0015): one row per step – text, day, remove. */
+.fo-kid-steps { display: grid; gap: var(--fo-space-2); margin: 0; padding-inline-start: var(--fo-space-4); }
+.fo-kid-steps li { display: grid; grid-template-columns: 1fr auto auto; gap: var(--fo-space-2); align-items: center; }
+.fo-kid-steps input[type="date"] { inline-size: 9.5rem; }
+@media (max-width: 400px) { .fo-kid-steps li { grid-template-columns: 1fr auto; } .fo-kid-steps input:first-child { grid-column: 1 / -1; } }
