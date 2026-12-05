@@ -82,6 +82,21 @@ Eltern-Navigation: **Heute · Kalender · Aufgaben · Familie**. „Verbindungen
 
 **Umsetzung in Stufen:** (1) Datenbank und Rechte mit Tests (Einladung, Freigabe, Widerruf, keine Leaks), (2) Oberfläche Einladen und Verwalten, (3) Umgangsplan. Laut CLAUDE.md erst nach ausdrücklicher Freigabe dieses Konzepts.
 
+## D. Timer für eine Aufgabe
+
+**Umsetzung:** Neben jeder offenen Aufgabe gibt es einen ⏱-Knopf. Das Kind wählt 5, 10, 15, 20 oder 30 Minuten; der passende Wert ist vorgeschlagen (Lernen und Projekte 20, sonst 15).
+- Oben erscheint eine Leiste mit Restzeit, Pause und Beenden auf allen Kinderseiten. Der Bildschirm bleibt an (Screen Wake Lock).
+- Die Endzeit ist auf dem Gerät gespeichert. Der Timer läuft weiter, wenn die App kurz geschlossen wird; beim Zurückkommen stimmt die Restzeit.
+- Am Ende: Ton (und Vibration, wo möglich), dann „Geschafft – abhaken“ oder „5 Min mehr“.
+**Grenze:** iPhone-Web-Apps können keine lokalen Erinnerungen planen. Ein Ton bei geschlossener App bräuchte eine Mitteilung vom Server zur Endzeit, also einen minütlichen Server-Job (Supabase pg_cron + Warteschlange, Migration mit Freigabe). Vorgesehen als nächste Ausbaustufe.
+
+## Stand 05.12.2026 (umgesetzt im Branch)
+- A1 eigenes iPhone ohne PIN ✓ · A2/A3 Startseite mit Schule/Missionen, Seite Schule, neues Kindermenü ✓ · A4 Farbe und Welt je Kind (Migration 0016) ✓
+- B1 Eltern-Startseite „Kinder heute“ ✓ · B4 Menü Heute · Kalender · Aufgaben · Familie ✓ · B5 Familie-Seite nach Personen ✓
+- C Patchwork Stufe 1+2: Einladen, Annehmen, Sehen, Abhaken, Beenden (Migration 0017, ADR-0014) ✓
+- D Timer ✓
+- Offen: B2 neuer Termin-Weg, B3 Google-Branding (gemeinsam im Browser) und eigene Domain, C Termine für Bezugspersonen und Umgangsplan, Server-Mitteilung am Timer-Ende.
+
 ## Reihenfolge (Vorschlag)
 1. A1 Geräteschutz (schnell, keine DB) und B3 Schritt 1 Google-Branding
 2. B4 + B5 Navigation und „Familie“-Seite

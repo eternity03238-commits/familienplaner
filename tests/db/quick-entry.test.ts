@@ -424,3 +424,40 @@ test("looks (0016): child sets its own look, guardians may too, others not; only
     await as(w.stranger); assert.equal(await fails("select public.set_person_look($1, 'tech', 'observatory')", [w.a]), "42501");
   });
 });
+
+test("patchwork (0017): guardian shares one child by link; accepter sees only granted areas, never family data; revoke ends it", async () => {
+  await tx(async (q, as, fails) => {
+    const w = await world(q, as);
+    const other = await account(q, as);
+    await as(w.p1);
+    await q("select public.add_task($1, 'Mathe S. 34', current_date)", [w.a]);
+    await q("select public.add_task($1, 'Beta-Aufgabe', current_date)", [w.b]);
+    assert.equal(await fails("select public.create_child_share($1, array['tasks','money'], false)", [w.a]), "22023", "only known areas");
+    const token = (await q("select public.create_child_share($1, array['tasks','exams'], false, null) t", [w.a]))[0].t as string;
+    await as(w.dev); assert.equal(await fails("select public.create_child_share($1, array['tasks'], false)", [w.a]), "42501", "children cannot share");
+    await as(other);
+    assert.equal(await fails("select public.accept_child_share('wrong', 'Papa')"), "22023");
+    const child = (await q("select public.accept_child_share($1, 'Papa') c", [token]))[0].c;
+    assert.equal(child, w.a);
+    assert.equal(await fails("select public.accept_child_share($1, 'Papa')", [token]), "22023", "single use");
+    assert.deepEqual((await q("select title from public.tasks order by title")).map(r => r.title), ["Mathe S. 34"], "only the shared child's tasks");
+    assert.deepEqual((await q("select child_name, scopes from public.my_shared_children()")).map(r => `${r.child_name}:${(r.scopes as string[]).join(",")}`), ["Alpha:exams,school,tasks"]);
+    assert.equal((await q("select count(*)::int n from public.my_family()"))[0].n, 0, "not a family member");
+    assert.equal((await q("select 1 from public.persons where id = $1", [w.b])).length, 0, "sibling invisible");
+    assert.equal(await fails("select * from public.child_shares($1)", [w.a]), "42501", "cannot see other shares");
+    const tid = (await q("select id from public.tasks"))[0].id;
+    assert.equal(await fails("select public.set_task_done($1, true)", [tid]), "42501", "read-only share cannot tick off");
+    await as(w.p1);
+    const t2 = (await q("select public.create_child_share($1, array['tasks'], true, null) t", [w.a]))[0].t as string;
+    const third = await account(q, as); await as(third);
+    await q("select public.accept_child_share($1, 'Oma')", [t2]);
+    await q("select public.set_task_done($1, true)", [tid]);
+    assert.equal(await fails("select public.update_task($1, 'neu', null)", [tid]), "42501", "but no other changes");
+    await as(other);
+    await as(w.p2);
+    const shares = await q("select grantee_person_id, grantee_name from public.child_shares($1)", [w.a]);
+    assert.deepEqual(shares.map(r => r.grantee_name), ["Oma", "Papa"], "second guardian sees the shares");
+    assert.equal((await q("select public.revoke_child_share($1, $2) n", [w.a, shares[1].grantee_person_id]))[0].n, 3);
+    await as(other); assert.equal((await q("select 1 from public.tasks")).length, 0, "revoked: nothing visible");
+  });
+});

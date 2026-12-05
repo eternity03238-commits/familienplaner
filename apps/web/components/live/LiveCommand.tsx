@@ -8,6 +8,7 @@ import { usePathname } from "next/navigation";
 import { CalendarDays, Check, Copy, Share2, CalendarPlus, LogOut, MapPin, Plug, RefreshCw, Repeat2, Smartphone, Trash2, Unplug, UserPlus, Users, X } from "lucide-react";
 import { QuickAdd } from "./QuickAdd.tsx";
 import { DeviceTickets } from "./DeviceTickets.tsx";
+import { ChildShares } from "./ChildShares.tsx";
 import { EditEventButton, EditTaskButton } from "./EditEntry.tsx";
 import { disconnectBeste, startBeste, syncBesteNow, useAutoBesteSync, useBesteConnections } from "../../lib/live/beste-client.ts";
 import { PushSettings } from "./PushSettings.tsx";
@@ -37,7 +38,12 @@ export function LiveCommand({ state, signOut }: { state: LiveState; signOut: () 
     return <Gate title="Bitte melde dich an." text="Mit deiner E-Mail-Adresse und deinem Passwort siehst du eure Familie." href="/einrichten" cta="Zur Anmeldung" />;
   }
   if (state.kind === "noFamily") {
-    return <Gate title="Noch keine Familie eingerichtet." text="Leg in wenigen Schritten eure Familie an." href="/einrichten" cta="Familie einrichten" />;
+    return (
+      <div className="fo-live">
+        <Gate title="Noch keine Familie eingerichtet." text="Leg in wenigen Schritten eure Familie an." href="/einrichten" cta="Familie einrichten" />
+        <p className="fo-live-small">Du begleitest ein Kind aus einer anderen Familie? <Link href="/begleiten">Zu „Kind begleiten“</Link></p>
+      </div>
+    );
   }
   const { family, email } = state;
   const meMember = family.members.find(m => m.isMe);
@@ -512,6 +518,8 @@ function LiveProfile({ family, email, signOut }: { family: LiveFamily; email: st
         <DeviceTickets family={family} />
         <h3 className="fo-live-subhead">Schule (beste.schule)</h3>
         <BesteLive family={family} />
+        <h3 className="fo-live-subhead">Weitere Bezugspersonen (Patchwork)</h3>
+        <ChildShares family={family} />
       </section>
       <section aria-labelledby="live-adults">
         <SectionHeading id="live-adults" title="Erwachsene" />
