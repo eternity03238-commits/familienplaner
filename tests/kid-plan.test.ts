@@ -36,3 +36,13 @@ test("learning plans: steps grouped per test, progress, next step, test day; ste
   assert.deepEqual(planKidDay(tasks, "2026-12-05").ahead.map(t => t.id), ["5"]);
   assert.deepEqual(studyPlans(tasks, "2026-12-10"), [], "past tests disappear");
 });
+
+test("school vs. missions: school sources, subjects and school words are school; routines are missions", async () => {
+  const { isSchool } = await import("../apps/web/lib/live/kid-plan.ts");
+  const b = { id: "x", dueOn: null, done: false, seriesId: null };
+  assert.equal(isSchool({ ...b, title: "Vokabeln Unit 3", source: "beste_schule" }), true);
+  assert.equal(isSchool({ ...b, title: "Mathe S. 34 Nr. 2", source: "child" }), true);
+  assert.equal(isSchool({ ...b, title: "Infos sammeln", parentTaskId: "p" }), true);
+  assert.equal(isSchool({ ...b, title: "Ranzen packen", seriesId: "s", source: "manual" }), false);
+  assert.equal(isSchool({ ...b, title: "Zimmer aufräumen", source: "manual" }), false);
+});

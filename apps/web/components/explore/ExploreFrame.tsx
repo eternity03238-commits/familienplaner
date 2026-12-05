@@ -9,10 +9,10 @@ import { LiveExplore } from "../live/LiveExplore.tsx";
 import { Skeleton } from "../EmptyState.tsx";
 
 const nav = [
-  { href: "/explore", label: "Mein Tag", Icon: House },
-  { href: "/explore/kalender", label: "Kalender", Icon: CalendarDays },
+  { href: "/explore", label: "Heute", Icon: House },
+  { href: "/explore/schule", label: "Schule", Icon: Layers3 },
   { href: "/explore/missionen", label: "Missionen", Icon: Zap },
-  { href: "/explore/projekt", label: "Projekte", Icon: Layers3 },
+  { href: "/explore/kalender", label: "Kalender", Icon: CalendarDays },
   { href: "/explore/profil", label: "Profil", Icon: UserRound }
 ];
 /** Live build: the child view stays an example until a child device is paired (next step), and says so. */

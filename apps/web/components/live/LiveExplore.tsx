@@ -9,7 +9,7 @@ import { BookOpen, Camera, Pause, Play, Timer as TimerIcon, CheckCircle2, Circle
 import { useCallback, useId, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
 import { readHomeworkPhoto, type Proposal } from "../../lib/live/homework-client.ts";
 import { notifyRequest } from "../../lib/live/push-client.ts";
-import { planKidDay, stepLabel, studyPlans } from "../../lib/live/kid-plan.ts";
+import { isSchool, planKidDay, stepLabel, studyPlans } from "../../lib/live/kid-plan.ts";
 import { childProjects, KIND_LABEL, projectKind, suggestSteps, type ProjectKind, type StepDraft } from "../../lib/live/projects.ts";
 import { PushSettings } from "./PushSettings.tsx";
 import { SwitchToParent } from "./SwitchToParent.tsx";
@@ -78,6 +78,7 @@ function ChildView({ family }: { family: LiveFamily }) {
   const path = usePathname().replace(/\/$/, "");
   if (path.endsWith("/kalender")) return <ChildCalendar />;
   if (path.endsWith("/missionen")) return <ChildMissions family={family} />;
+  if (path.endsWith("/schule")) return <ChildSchool family={family} />;
   if (path.endsWith("/projekt")) return <ChildProjects family={family} />;
   if (path.endsWith("/profil")) return <ChildProfile family={family} />;
   return <ChildToday family={family} />;
@@ -89,6 +90,10 @@ const rangeFor = (days: number) => {
   return { day: d, from: new Date(Date.parse(`${d}T00:00:00Z`) - 2 * 3600e3).toISOString(), to: new Date(Date.parse(`${d}T00:00:00Z`) + days * 86_400_000).toISOString() };
 };
 
+/**
+ * Mein Tag (Sprint 2, A3) answers three questions: Was muss ich heute? (Schule, dann Missionen, one progress bar) ·
+ * Was kommt bald? (Lernpläne, erkanntes Projekt) · Fertig? (cheer + "Wenn du Lust hast"). Today's events sit in the hero.
+ */
 function ChildToday({ family }: { family: LiveFamily }) {
   const me = family.members.find(m => m.isMe)!;
   const [range] = useState(() => rangeFor(1));
@@ -96,9 +101,11 @@ function ChildToday({ family }: { family: LiveFamily }) {
   const { loading, tasks } = useTasks();
   const evening = Number(new Intl.DateTimeFormat("de-DE", { timeZone: "Europe/Berlin", hour: "numeric", hourCycle: "h23" }).format(new Date())) >= 18;
   const todays = byDay(ev.events, range.day, 1)[0].events;
-  const plan = planKidDay(tasks.filter(t => t.childId === me.personId), range.day);
-  const plans = studyPlans(tasks.filter(t => t.childId === me.personId), range.day);
-  const unplanned = childProjects(tasks.filter(t => t.childId === me.personId), range.day).toPlan[0];
+  const mine = tasks.filter(t => t.childId === me.personId);
+  const plan = planKidDay(mine, range.day);
+  const school = plan.today.filter(isSchool), missions = plan.today.filter(t => !isSchool(t));
+  const plans = studyPlans(mine, range.day);
+  const unplanned = childProjects(mine, range.day).toPlan[0];
   const asks = tasks.filter(t => t.childId !== me.personId && t.createdBy === me.personId);
   return (
     <div className="fo-live">
@@ -106,25 +113,27 @@ function ChildToday({ family }: { family: LiveFamily }) {
         <SceneHero scene="observatory" time={evening ? "night" : "dusk"} eager toggleable />
         <p className="fo-eyebrow">{dayLabel(range.day)}</p>
         <h1 id="kid-hello">Hallo {me.name}!</h1>
+        {!ev.loading && todays.length > 0 && <p className="fo-kid-herotimes">{todays.slice(0, 3).map(e => `${e.allDay ? "" : `${timeOf(e.startsAt!)} `}${e.title}`).join(" · ")}</p>}
       </section>
       <KidAdd family={family} />
       <section aria-labelledby="kid-missions">
         <SectionHeading id="kid-missions" title="Heute zu tun" />
-        {loading ? <Skeleton lines={2} label="Missionen werden geladen" /> : <>
+        {loading ? <Skeleton lines={2} label="Aufgaben werden geladen" /> : <>
           {plan.total > 0 && <Progress done={plan.doneCount} total={plan.total} />}
           {plan.allDone
             ? <p className="fo-kid-cheer">{plan.total > 0 ? "Alles für heute geschafft! 🌟" : "Für heute steht nichts an. 🌟"}</p>
-            : <MissionList tasks={plan.today} today={range.day} />}
+            : <>
+                {school.length > 0 && <><h3 className="fo-live-subhead">📚 Schule</h3><MissionList tasks={school} today={range.day} /></>}
+                {missions.length > 0 && <><h3 className="fo-live-subhead">⭐ Missionen</h3><MissionList tasks={missions} today={range.day} /></>}
+              </>}
         </>}
       </section>
-      {!loading && unplanned && (
-        <Link className="fo-kid-projectlink" href="/explore/projekt"><Rocket size={20} aria-hidden="true" />
-          <span><strong>{KIND_LABEL[unplanned.kind]} erkannt: {unplanned.project.title}</strong><small>{dueHint(unplanned.project.dueOn, range.day)} · Jetzt in kleine Schritte aufteilen</small></span></Link>
-      )}
-      {!loading && plans.length > 0 && (
-        <section aria-labelledby="kid-plans">
-          <SectionHeading id="kid-plans" title="Lernplan" />
+      {!loading && (plans.length > 0 || unplanned) && (
+        <section aria-labelledby="kid-soon">
+          <SectionHeading id="kid-soon" title="Kommt bald" />
           {plans.map(p => <StudyPlanCard key={p.eventId} plan={p} today={range.day} />)}
+          {unplanned && <Link className="fo-kid-projectlink" href="/explore/projekt"><Rocket size={20} aria-hidden="true" />
+            <span><strong>{KIND_LABEL[unplanned.kind]} erkannt: {unplanned.project.title}</strong><small>{dueHint(unplanned.project.dueOn, range.day)} · Jetzt in kleine Schritte aufteilen</small></span></Link>}
         </section>
       )}
       {!loading && plan.allDone && (
@@ -133,18 +142,40 @@ function ChildToday({ family }: { family: LiveFamily }) {
           {plan.ahead.length > 0
             ? <><p className="fo-live-small">Das kannst du schon für die nächsten Tage erledigen:</p><MissionList tasks={plan.ahead} today={range.day} /></>
             : <p className="fo-live-small">Für die nächsten Tage ist auch schon alles erledigt.</p>}
-          <Link className="fo-kid-projectlink" href="/explore/projekt"><Rocket size={20} aria-hidden="true" /><span><strong>An einem Projekt weiterarbeiten</strong><small>Referat, Lesetagebuch oder Lernplan – Schritt für Schritt</small></span></Link>
+          <Link className="fo-kid-projectlink" href="/explore/projekt"><Rocket size={20} aria-hidden="true" /><span><strong>An einem Projekt weiterarbeiten</strong><small>Referat, Lesetagebuch oder Plakat – Schritt für Schritt</small></span></Link>
         </section>
       )}
       {!loading && plan.done.length > 0 && <DoneDrawer tasks={plan.done} />}
       {asks.length > 0 && <Requests tasks={asks} family={family} />}
-      <section aria-labelledby="kid-today">
-        <SectionHeading id="kid-today" title="Termine heute" />
-        {ev.loading ? <Skeleton lines={2} label="Termine werden geladen" /> : todays.length ? <Events events={todays} /> : <p className="fo-live-small">Heute keine Termine.</p>}
-      </section>
     </div>
   );
 }
+
+/** Schule: open homework by day, learning plans, projects (A2). */
+function ChildSchool({ family }: { family: LiveFamily }) {
+  const me = family.members.find(m => m.isMe)!;
+  const { loading, tasks } = useTasks();
+  const day = today();
+  const mine = tasks.filter(t => t.childId === me.personId);
+  const open = mine.filter(t => !t.done && isSchool(t) && !t.planEventId && !t.parentTaskId).sort((a, b) => (a.dueOn ?? "9999").localeCompare(b.dueOn ?? "9999"));
+  const plans = studyPlans(mine, day), proj = childProjects(mine, day);
+  return (
+    <div className="fo-live">
+      <header className="fo-viewhead"><h1>Schule</h1><p>Hausaufgaben, Lernpläne und Projekte.</p></header>
+      {loading ? <Skeleton lines={3} label="Schule wird geladen" /> : <>
+        <section aria-labelledby="school-hw">
+          <SectionHeading id="school-hw" title="Hausaufgaben" />
+          {open.length ? <MissionList tasks={open} today={day} /> : <p className="fo-kid-cheer">Keine offenen Hausaufgaben. 🌟</p>}
+        </section>
+        {plans.length > 0 && <section aria-labelledby="school-plans"><SectionHeading id="school-plans" title="Lernpläne" />
+          {plans.map(p => <StudyPlanCard key={p.eventId} plan={p} today={day} />)}</section>}
+        <Link className="fo-kid-projectlink" href="/explore/projekt"><Rocket size={20} aria-hidden="true" />
+          <span><strong>Projekte</strong><small>{proj.planned.length ? `${proj.planned.length} geplant` : "Keins geplant"}{proj.toPlan.length ? ` · ${proj.toPlan.length} zu planen` : ""}</small></span></Link>
+      </>}
+    </div>
+  );
+}
+
 const addDays = (ymd: string, n: number) => new Date(Date.parse(`${ymd}T12:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
 
 function Progress({ done, total }: { done: number; total: number }) {
@@ -263,12 +294,12 @@ function ChildMissions({ family }: { family: LiveFamily }) {
   const { loading, tasks } = useTasks();
   const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Berlin" }).format(new Date());
   const mine = tasks.filter(t => t.childId === me.personId);
-  const open = mine.filter(t => !t.done).sort((a, b) => (a.dueOn ?? "9999").localeCompare(b.dueOn ?? "9999"));
-  const done = planKidDay(mine, today).done;
+  const open = mine.filter(t => !t.done && !isSchool(t)).sort((a, b) => (a.dueOn ?? "9999").localeCompare(b.dueOn ?? "9999"));
+  const done = planKidDay(mine, today).done.filter(t => !isSchool(t));
   const asks = tasks.filter(t => t.childId !== me.personId && t.createdBy === me.personId);
   return (
     <div className="fo-live">
-      <header className="fo-viewhead"><h1>Alle Missionen</h1></header>
+      <header className="fo-viewhead"><h1>Missionen</h1><p>Routinen und Extras – Schulsachen findest du unter Schule.</p></header>
       <KidAdd family={family} />
       {loading ? <Skeleton lines={3} label="Missionen werden geladen" /> : open.length ? <MissionList tasks={open} today={today} /> : <p className="fo-kid-cheer">Keine offenen Missionen. 🌟</p>}
       {!loading && done.length > 0 && <DoneDrawer tasks={done} />}
@@ -564,7 +595,7 @@ function NewProject({ me, onCreated, onCancel }: { me: string; onCreated: (t: Ta
       setBusy(false);
       if (!r.ok) { setErr(r.message); return; }
       announceChange();
-      onCreated({ id: r.id, childId: me, title: title.trim(), dueOn: date, done: false, seriesId: null, recurrence: null, createdBy: me, byChild: true, planEventId: null, subject: null, parentTaskId: null });
+      onCreated({ id: r.id, childId: me, title: title.trim(), dueOn: date, done: false, seriesId: null, recurrence: null, createdBy: me, byChild: true, planEventId: null, subject: null, parentTaskId: null, source: "child" });
     });
   };
   return (

@@ -89,7 +89,9 @@ export interface Task { id: string; childId: string; title: string; dueOn: strin
   /** Study step of a class test's learning plan (migration 0014), else null. */
   planEventId: string | null; subject: string | null;
   /** Step of a project (migration 0015), else null. */
-  parentTaskId: string | null }
+  parentTaskId: string | null;
+  /** Where it came from: manual, child, beste_schule, learning_plan, project_step, photo … */
+  source: string }
 export function useTasks() {
   const [state, setState] = useState<{ loading: boolean; tasks: Task[] }>({ loading: true, tasks: [] });
   const [tick, setTick] = useState(0);
@@ -104,7 +106,7 @@ export function useTasks() {
       const { data } = await sb.from("tasks").select("*").neq("status", "cancelled").order("due_on", { ascending: true, nullsFirst: false }).limit(300);
       if (alive) setState({ loading: false, tasks: (data ?? []).map(t => ({ id: t.id, childId: t.child_person_id, title: t.title, dueOn: t.due_on, done: t.status === "done",
         seriesId: t.series_id ?? null, recurrence: t.recurrence ?? null, createdBy: t.created_by_person_id ?? null, byChild: t.provenance === "child",
-        planEventId: t.plan_event_id ?? null, subject: t.subject ?? null, parentTaskId: t.parent_task_id ?? null })) });
+        planEventId: t.plan_event_id ?? null, subject: t.subject ?? null, parentTaskId: t.parent_task_id ?? null, source: t.provenance ?? "manual" })) });
     })();
     return () => { alive = false; };
   }, [tick]);

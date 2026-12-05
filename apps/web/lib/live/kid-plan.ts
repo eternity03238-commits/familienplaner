@@ -6,7 +6,7 @@
  *   (e.g. "Ranzen packen", "Vokabeln täglich") belong to their own day and are left out.
  * - done: finished tasks of the last 7 days, newest first, for the folded "Erledigt" list.
  */
-export interface KidTask { id: string; title: string; dueOn: string | null; done: boolean; seriesId: string | null; planEventId?: string | null; subject?: string | null; parentTaskId?: string | null }
+export interface KidTask { id: string; title: string; dueOn: string | null; done: boolean; seriesId: string | null; planEventId?: string | null; subject?: string | null; parentTaskId?: string | null; source?: string }
 
 const addDays = (ymd: string, n: number) => new Date(Date.parse(`${ymd}T12:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
 
@@ -39,3 +39,16 @@ export function studyPlans<T extends KidTask>(tasks: T[], today: string) {
 
 /** "Mathematik-Arbeit: Üben Teil 2" → "Üben Teil 2". */
 export const stepLabel = (title: string) => title.includes(": ") ? title.slice(title.indexOf(": ") + 2) : title;
+
+const SCHOOL_WORDS = /\b(mathe|deutsch|englisch|französisch|latein|bio|biologie|geschichte|geo|geografie|erdkunde|nat|physik|chemie|ethik|reli|religion|musik|kunst|informatik|hausaufgabe|vokabeln|arbeitsblatt|referat|lesen|seite|s\.\s?\d|nr\.?\s?\d|aufgabe\s?\d|klassenarbeit|test)\b/i;
+/**
+ * Schule vs. Missionen (Sprint 2, A2): school = anything with a deadline from school (beste.schule, learning plan,
+ * project step, a subject or a school word in the title); everything else is a mission (routines like
+ * "Ranzen packen", repeating chores, extras from the parents).
+ */
+export function isSchool(t: KidTask & { source?: string }): boolean {
+  if (t.planEventId || t.parentTaskId || t.subject) return true;
+  if (t.source === "beste_schule" || t.source === "learning_plan" || t.source === "project_step") return true;
+  if (t.seriesId) return false;
+  return SCHOOL_WORDS.test(t.title);
+}
