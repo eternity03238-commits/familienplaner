@@ -12,6 +12,10 @@ import { taktLayerUrl } from "../../lib/art/paths.ts";
 
 export interface TaktPart { id: string; name: string; color: PersonColor; done: number; total: number; href?: string }
 const LAYERS: PersonColor[] = ["violet", "lilac", "tangerine", "coral"];
+/** Vertical extent of each shape in the original (percent of the icon height, measured from the cut layers). */
+const BOUNDS: Record<PersonColor, [number, number]> = { violet: [11.4, 52.8], lilac: [21.9, 66.4], coral: [39.6, 79.7], tangerine: [42.7, 89.9] };
+/** Share of the shape (0–100) → mask line measured from the bottom of the whole icon. */
+const maskLine = (c: PersonColor, share: number) => { const [top, bottom] = BOUNDS[c]; return Math.round((100 - bottom + (bottom - top) * share / 100) * 10) / 10; };
 const pct = (p: TaktPart) => (p.total === 0 ? 100 : Math.round((p.done / p.total) * 100));
 
 export function TaktKnot({ parts, size = 240, label, mutedOthers }: { parts: TaktPart[]; size?: number; label: string; mutedOthers?: string }) {
@@ -31,7 +35,7 @@ export function TaktKnot({ parts, size = 240, label, mutedOthers }: { parts: Tak
         const fill = !p ? 0 : muted ? 100 : pct(p);
         const src = taktLayerUrl(c);
         return (
-          <span key={c} className="fo-takt__layer" data-empty={!p} data-muted={muted} style={{ ["--p" as string]: `${fill}%` } as CSSProperties}>
+          <span key={c} className="fo-takt__layer" data-empty={!p} data-muted={muted} style={{ ["--p" as string]: `${fill >= 100 ? 100 : fill <= 0 ? 0 : maskLine(c, fill)}%` } as CSSProperties}>
             {/* eslint-disable-next-line @next/next/no-img-element -- static layer of the original icon, also in the Pages export */}
             <img className="fo-takt__pale" src={src} alt="" width={size} height={size} decoding="async" />
             {/* eslint-disable-next-line @next/next/no-img-element -- static layer of the original icon, also in the Pages export */}
