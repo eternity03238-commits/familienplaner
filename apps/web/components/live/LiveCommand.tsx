@@ -18,7 +18,7 @@ import { artUrl } from "../../lib/art/paths.ts";
 import { EditEventButton, EditTaskButton } from "./EditEntry.tsx";
 import { disconnectBeste, startBeste, syncBesteNow, useAutoBesteSync, useBesteConnections } from "../../lib/live/beste-client.ts";
 import { PushSettings } from "./PushSettings.tsx";
-import { planKidDay, studyPlans } from "../../lib/live/kid-plan.ts";
+import { planKidDay, stepLabel, studyPlans } from "../../lib/live/kid-plan.ts";
 import { SwitchToParent } from "./SwitchToParent.tsx";
 import { announceChange, deleteEvent, deleteEventSeries, deleteTask, deleteTaskSeries, setSeriesDays, setTaskDone, setTaskKind, useTasks, type Task } from "../../lib/live/entries.ts";
 import { parentView, RULE_LABEL } from "../../lib/live/parent-tasks.ts";
@@ -258,7 +258,10 @@ function LiveCalendar({ family }: { family: LiveFamily }) {
   const [shown, setShown] = useState(14);
   const [picked, setPicked] = useState<string | null>(null);
   const oneOff = tasks.filter(t => !t.seriesId && t.dueOn && !t.done);
-  const all = byDay(ev.events, range.day, CAL_DAYS).map(d => ({ ...d, tasks: oneOff.filter(t => t.dueOn === d.day) }));
+  // Daily repeating entries (e.g. "Plank") would fill every day: show them once above, not per day.
+  const DAILY = new Set(["daily", "schooldays", "schoolnights"]);
+  const everyDay = [...new Map(ev.events.filter(e => e.recurrence && DAILY.has(e.recurrence)).map(e => [e.seriesId ?? e.title, e])).values()];
+  const all = byDay(ev.events.filter(e => !(e.recurrence && DAILY.has(e.recurrence))), range.day, CAL_DAYS).map(d => ({ ...d, tasks: oneOff.filter(t => t.dueOn === d.day) }));
   const busy = new Set(all.filter(d => d.events.length || d.tasks.length).map(d => d.day));
   const last = addDaysYmd(range.day, shown - 1);
   const list = picked ? all.filter(d => d.day === picked) : all.filter(d => d.day <= last && (d.day === range.day || busy.has(d.day)));
@@ -273,6 +276,7 @@ function LiveCalendar({ family }: { family: LiveFamily }) {
             </EmptyState>
           : <>
             <MonthPicker today={range.day} days={CAL_DAYS} busy={busy} picked={picked} onPick={d => setPicked(p => p === d ? null : d)} />
+            {everyDay.length > 0 && <p className="fo-agenda__daily"><Repeat2 size={14} aria-hidden="true" />{everyDay.map(e => `${e.title} (${REPEAT_LABEL[e.recurrence as Repeat]})`).join(", ")}</p>}
             {picked && <button type="button" className="fo-live-link" onClick={() => setPicked(null)}>Alle Tage zeigen</button>}
             {list.map(d => (
               <section key={d.day} className="fo-agenda" aria-label={dayLabel(d.day)}>
@@ -281,9 +285,9 @@ function LiveCalendar({ family }: { family: LiveFamily }) {
                 <ul className="fo-agenda__list">
                   {d.events.map(e => <AgendaEvent key={e.id} e={e} family={family} colors={colors} />)}
                   {d.tasks.map(t => (
-                    <li key={t.id} className="fo-agenda__row" style={{ ["--c" as string]: `var(--fo-person-${colors[t.childId] ?? "violet"})` } as React.CSSProperties}>
-                      <span className="fo-agenda__time">Abgabe</span><span className="fo-agenda__dot" aria-hidden="true" />
-                      <span className="fo-agenda__title">{t.title}<small>{nameOf(t.childId)}</small></span>
+                    <li key={t.id} className="fo-agenda__row fo-agenda__row--task" style={{ ["--c" as string]: `var(--fo-person-${colors[t.childId] ?? "violet"})` } as React.CSSProperties}>
+                      <span className="fo-agenda__time">{t.planEventId ? "Lernen" : "fällig"}</span><span className="fo-agenda__dot" aria-hidden="true" />
+                      <span className="fo-agenda__title">{t.planEventId ? `${t.title.split(":")[0]}: ${stepLabel(t.title)}` : t.title}<small>{nameOf(t.childId)}</small></span>
                     </li>
                   ))}
                 </ul>
