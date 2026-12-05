@@ -30,7 +30,7 @@ export function Catalogue() {
     <div className="fo-app fo-catalogue" data-fo-theme={theme} data-fo-role={role}>
       <a className="fo-skip" href="#inhalt">Zum Inhalt springen</a>
       <main id="inhalt" className="fo-catalogue__main" tabIndex={-1}>
-        <Eyebrow as="p">FamilyOS · Design-System V2</Eyebrow>
+        <Eyebrow as="p">familyOS · Design-System V2</Eyebrow>
         <div className="fo-catalogue__title">
           <h1>Eine Welt.<br />Zwei Perspektiven.</h1>
           <p>Explore und Command nutzen dieselben verständlichen, zugänglichen Bausteine. Rolle und Thema sind Darstellung, keine Berechtigung.</p>

@@ -1,0 +1,108 @@
+"use client";
+/** Writes for "Schnell eintragen" through the 0006 RPCs (validated + audited server-side), plus task reading. */
+import { useCallback, useEffect, useState } from "react";
+import { getSupabase } from "../supabase/browser.ts";
+import { berlinToUtc, type Draft } from "../quick/parse.ts";
+
+/** Default end of a series: three months after the first day (the server allows up to twelve). */
+export function defaultUntil(first: string): string {
+  const [y, m, d] = first.split("-").map(Number);
+  const t = new Date(Date.UTC(y, m - 1 + 3, 1));
+  const last = new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth() + 1, 0)).getUTCDate();
+  return `${t.getUTCFullYear()}-${String(t.getUTCMonth() + 1).padStart(2, "0")}-${String(Math.min(d, last)).padStart(2, "0")}`;
+}
+import { explain } from "../setup/backend.ts";
+
+/** Tells every list on the page to reload after a change. */
+export const CHANGED = "familyos:changed";
+export const announceChange = () => window.dispatchEvent(new Event(CHANGED));
+export function useOnChange(fn: () => void) {
+  useEffect(() => { window.addEventListener(CHANGED, fn); return () => window.removeEventListener(CHANGED, fn); }, [fn]);
+}
+
+type Result = { ok: true; id: string } | { ok: false; message: string };
+async function rpc(name: string, args: Record<string, unknown>): Promise<Result> {
+  const sb = getSupabase();
+  if (!sb) return { ok: false, message: "Nicht verbunden." };
+  try {
+    const { data, error } = await sb.rpc(name, args);
+    if (error) return { ok: false, message: explain(error) };
+    return { ok: true, id: String(data ?? "") };
+  } catch (e) { return { ok: false, message: explain(e) }; }
+}
+
+export async function saveDraft(d: Draft): Promise<Result> {
+  const until = d.repeat && d.date ? (d.until ?? defaultUntil(d.date)) : null;
+  if (d.kind === "task") {
+    if (d.repeat && d.date) return rpc("add_task_series", { p_child: d.personId, p_title: d.title, p_first_due: d.date, p_repeat: d.repeat, p_until: until });
+    return rpc("add_task", { p_child: d.personId, p_title: d.title, p_due_on: d.date });
+  }
+  const args = {
+    p_owner: d.personId, p_title: d.title, p_all_day: d.allDay,
+    p_date: d.allDay ? d.date : null,
+    p_starts_at: d.allDay ? null : berlinToUtc(d.date!, d.start!),
+    p_ends_at: d.allDay ? null : berlinToUtc(d.date!, d.end!),
+    p_location: null, p_for_family: d.forFamily
+  };
+  const res = await (d.repeat ? rpc("add_event_series", { ...args, p_repeat: d.repeat, p_until: until }) : rpc("add_event", args));
+  if (!res.ok || !d.adultsOnly) return res;
+  // "Eltern sehen es": widen from private to the grown-ups (whole series at once).
+  const first = d.repeat ? await firstOfSeries(res.id) : res.id;
+  if (first) { const r = await rpc("set_event_audience", { p_event: first, p_audience: "adults", p_whole_series: !!d.repeat }); if (!r.ok) return r; }
+  return res;
+}
+
+async function firstOfSeries(series: string): Promise<string | null> {
+  const sb = getSupabase();
+  const { data } = (await sb?.from("calendar_events").select("id").eq("series_id", series).limit(1)) ?? { data: null };
+  return data?.[0]?.id ?? null;
+}
+
+export type Audience = "private" | "adults" | "family";
+export interface EventEdit { title: string; allDay: boolean; date: string; start: string | null; end: string | null; location: string; audience: Audience }
+/** Saves changes to one manual event (Berlin wall-clock → UTC). */
+export function updateEvent(id: string, e: EventEdit): Promise<Result> {
+  return rpc("update_event", {
+    p_event: id, p_title: e.title, p_all_day: e.allDay, p_date: e.allDay ? e.date : null,
+    p_starts_at: e.allDay ? null : berlinToUtc(e.date, e.start!), p_ends_at: e.allDay ? null : berlinToUtc(e.date, e.end!),
+    p_location: e.location, p_audience: e.audience
+  });
+}
+export const setEventAudience = (id: string, audience: Audience, wholeSeries: boolean) =>
+  rpc("set_event_audience", { p_event: id, p_audience: audience, p_whole_series: wholeSeries });
+export const updateTask = (id: string, title: string, dueOn: string | null) => rpc("update_task", { p_task: id, p_title: title, p_due_on: dueOn });
+export const deleteEvent = (id: string) => rpc("delete_event", { p_event: id });
+export const deleteTask = (id: string) => rpc("delete_task", { p_task: id });
+/** Deletes the series from today on; past and completed occurrences stay. */
+export const deleteEventSeries = (series: string) => rpc("delete_event_series", { p_series: series });
+export const deleteTaskSeries = (series: string) => rpc("delete_task_series", { p_series: series });
+/** A child enters a task for itself (e.g. homework) or asks a parent (p_for = parent). */
+export const addTaskByChild = (forPerson: string, title: string, dueOn: string | null) =>
+  rpc("add_task_by_child", { p_for: forPerson, p_title: title, p_due_on: dueOn });
+export const setTaskDone = (id: string, done: boolean) => rpc("set_task_done", { p_task: id, p_done: done });
+
+export interface Task { id: string; childId: string; title: string; dueOn: string | null; done: boolean; seriesId: string | null; recurrence: string | null;
+  /** Who entered it (null for older entries) and whether a child did (provenance "child"). */
+  createdBy: string | null; byChild: boolean;
+  /** Study step of a class test's learning plan (migration 0014), else null. */
+  planEventId: string | null; subject: string | null }
+export function useTasks() {
+  const [state, setState] = useState<{ loading: boolean; tasks: Task[] }>({ loading: true, tasks: [] });
+  const [tick, setTick] = useState(0);
+  const reload = useCallback(() => setTick(t => t + 1), []);
+  useOnChange(reload);
+  useEffect(() => {
+    let alive = true;
+    void (async () => {
+      const sb = getSupabase();
+      if (!sb) return;
+      // "*" keeps this working before and after migration 0010 (created_by_person_id is new there).
+      const { data } = await sb.from("tasks").select("*").neq("status", "cancelled").order("due_on", { ascending: true, nullsFirst: false }).limit(300);
+      if (alive) setState({ loading: false, tasks: (data ?? []).map(t => ({ id: t.id, childId: t.child_person_id, title: t.title, dueOn: t.due_on, done: t.status === "done",
+        seriesId: t.series_id ?? null, recurrence: t.recurrence ?? null, createdBy: t.created_by_person_id ?? null, byChild: t.provenance === "child",
+        planEventId: t.plan_event_id ?? null, subject: t.subject ?? null })) });
+    })();
+    return () => { alive = false; };
+  }, [tick]);
+  return { ...state, reload };
+}
