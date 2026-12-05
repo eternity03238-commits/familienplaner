@@ -12,7 +12,7 @@ import { usePeopleLooks } from "../../lib/live/look-client.ts";
 import { berlinDate } from "../../lib/live/google-client.ts";
 import type { LiveFamily } from "../../lib/live/session.ts";
 
-const DAYS = 30, W = 340, H = 190, L = 34, R = 12, T = 12, B = 26;
+const DAYS = 30, W = 340, H = 200, L = 34, R = 12, T = 24, B = 26;
 const addDays = (ymd: string, n: number) => new Date(Date.parse(`${ymd}T12:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
 const x = (i: number) => L + (i / (DAYS - 1)) * (W - L - R);
 const y = (m: number) => T + ((5 - m) / 4) * (H - T - B);
