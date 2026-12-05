@@ -5,7 +5,7 @@
  */
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { CalendarDays, Check, Copy, Share2, CalendarPlus, LogOut, MapPin, Plug, RefreshCw, Repeat2, Trash2, Unplug, UserPlus, Users, X } from "lucide-react";
+import { Bell, CalendarDays, Check, ChevronRight, Copy, Gift, Share2, CalendarPlus, LogOut, MapPin, Plug, RefreshCw, Repeat2, Trash2, Unplug, UserPlus, Users, X } from "lucide-react";
 import { QuickAdd } from "./QuickAdd.tsx";
 import { DeviceTickets } from "./DeviceTickets.tsx";
 import { ChildShares } from "./ChildShares.tsx";
@@ -253,9 +253,11 @@ function LiveCalendar({ family }: { family: LiveFamily }) {
   const ev = useEvents(range.from, range.to);
   useAutoSync(google.items, () => { google.reload(); ev.reload(); });
   const days = byDay(ev.events, range.day, 7);
+  const { tasks } = useTasks();
+  const nameOf = (id: string) => family.members.find(m => m.personId === id)?.isMe ? "Du" : family.members.find(m => m.personId === id)?.name ?? "";
   return (
     <div className="fo-live">
-      <Head eyebrow="Kalender" title="Die nächsten 7 Tage" text={family.familyName} />
+      <Head eyebrow="Kalender" title="Die nächsten 7 Tage" text="Termine und fällige Aufgaben" />
       {ev.loading ? <Skeleton lines={4} label="Termine werden geladen" />
         : google.items.length === 0 && ev.events.length === 0
           ? <EmptyState title="Der Kalender ist noch leer." action={<Link className="fo-button fo-button--secondary" href="/command/profil#live-calendars"><CalendarPlus size={16} aria-hidden="true" />Google Kalender verbinden</Link>}>
@@ -265,10 +267,23 @@ function LiveCalendar({ family }: { family: LiveFamily }) {
             <section key={d.day} aria-label={dayLabel(d.day)}>
               <SectionHeading level={3} title={d.day === range.day ? `Heute, ${dayLabel(d.day)}` : dayLabel(d.day)} />
               {d.events.length ? <EventList events={d.events} family={family} /> : <p className="fo-live-small">Keine Termine.</p>}
+              <DayTasks tasks={tasks.filter(t => t.dueOn === d.day)} nameOf={nameOf} />
             </section>
           ))}
       {google.items.length > 0 && <p className="fo-live-small">Deine Google-Termine siehst nur du. Termine „für die ganze Familie“ sehen alle.</p>}
     </div>
+  );
+}
+
+/** Tasks due on one calendar day: one-offs by person; routines folded into one line so the calendar stays calm. */
+function DayTasks({ tasks, nameOf }: { tasks: Task[]; nameOf: (id: string) => string }) {
+  if (!tasks.length) return null;
+  const single = tasks.filter(t => !t.seriesId), routines = tasks.filter(t => t.seriesId);
+  return (
+    <ul className="fo-live-daytasks" aria-label="Fällige Aufgaben">
+      {single.map(t => <li key={t.id} data-done={t.done}><Check size={14} aria-hidden="true" /><span>{t.title}</span><small>{nameOf(t.childId)}{t.done ? " · erledigt" : ""}</small></li>)}
+      {routines.length > 0 && <li><Repeat2 size={14} aria-hidden="true" /><span>{routines.length} {routines.length === 1 ? "Routine" : "Routinen"}</span><small>{[...new Set(routines.map(t => t.title))].slice(0, 3).join(", ")}</small></li>}
+    </ul>
   );
 }
 
@@ -519,7 +534,8 @@ function GoogleLive() {
  * routines folded to one line per series (days adjustable), done this week, mood. Routine copies never flood it.
  */
 function LivePlanning({ family }: { family: LiveFamily }) {
-  const children = kids(family);
+  // Children first, then the adults (own tasks and family tasks, migration 0023).
+  const children = [...kids(family), ...adults(family).map(a => ({ ...a, name: a.isMe ? "Du" : a.name }))];
   const { loading, tasks } = useTasks();
   const [picked, setPicked] = useState<string | null>(() => (typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("kind")));
   const child = children.find(c => c.personId === picked) ?? children[0];
@@ -667,39 +683,71 @@ function PartnerInvite({ family }: { family: LiveFamily }) {
  * "Familie": everything to set up, grouped by who it is about (Sprint 2, B5).
  * Kinder (devices, school) · Erwachsene (partner) · Kalender (Google, who sees what) · Erinnerungen · Konto.
  */
+/**
+ * Familie = settings, ordered like iOS Settings (Sprint 2 feedback): groups with an icon, a one-line status and the
+ * details folded away. A link with #… (e.g. #belohnungen, #live-calendars) opens and scrolls to its group.
+ */
 function LiveProfile({ family, email, signOut }: { family: LiveFamily; email: string; signOut: () => Promise<void> }) {
+  const google = useConnections();
+  const kidNames = kids(family).map(k => k.name).join(", ") || "noch keine";
+  useEffect(() => {
+    const id = decodeURIComponent(window.location.hash.slice(1));
+    const el = id ? document.getElementById(id) : null;
+    const group = el?.closest("details");
+    if (group) { group.open = true; requestAnimationFrame(() => el!.scrollIntoView({ block: "start" })); }
+  }, []);
   return (
     <div className="fo-live">
-      <Head eyebrow="Familie" title={family.familyName} text="Hier richtest du alles ein – nach Personen sortiert." />
+      <Head eyebrow="Familie" title={family.familyName} text="Einstellungen – tippe auf einen Bereich." />
       <SetupSteps family={family} />
-      <section aria-labelledby="live-kids" id="live-kids">
-        <SectionHeading id="live-kids-h" title="Kinder" action={<Link className="fo-live-link" href="/einrichten?bearbeiten=1">Kind hinzufügen</Link>} />
-        <MemberList members={kids(family)} />
-        <h3 className="fo-live-subhead">Geräte der Kinder</h3>
-        <DeviceTickets family={family} />
-        <h3 className="fo-live-subhead">Schule (beste.schule)</h3>
-        <BesteLive family={family} />
-        <h3 className="fo-live-subhead">Weitere Bezugspersonen (Patchwork)</h3>
-        <ChildShares family={family} />
-      </section>
-      <RewardsAdmin family={family} />
-      <section aria-labelledby="live-adults">
-        <SectionHeading id="live-adults" title="Erwachsene" />
-        <MemberList members={adults(family)} />
-        <PartnerInvite family={family} />
-      </section>
-      <section aria-labelledby="live-calendars" id="live-calendars">
-        <SectionHeading id="live-calendars-h" title="Kalender" />
-        <p className="fo-live-small">Verbinde Google Kalender und wähle, wer welchen Kalender sieht.</p>
-        <GoogleLive />
-      </section>
-      <PushSettings />
-      <section aria-labelledby="live-account">
-        <SectionHeading id="live-account" title="Konto" />
-        <p className="fo-live-small">Angemeldet als {email}</p>
-        <ActionButton tone="quiet" onClick={() => void signOut()}><LogOut size={16} aria-hidden="true" />Abmelden</ActionButton>
-      </section>
+      <div className="fo-settings">
+        <p className="fo-settings__label">Familie</p>
+        <SettingsGroup id="live-kids" icon={<Users size={20} aria-hidden="true" />} title="Kinder" status={kidNames}>
+          <MemberList members={kids(family)} />
+          <Link className="fo-live-link" href="/einrichten?bearbeiten=1">Kind hinzufügen oder umbenennen</Link>
+          <h3 className="fo-live-subhead">Geräte der Kinder</h3>
+          <DeviceTickets family={family} />
+          <h3 className="fo-live-subhead">Schule (beste.schule)</h3>
+          <BesteLive family={family} />
+        </SettingsGroup>
+        <SettingsGroup id="live-adults" icon={<UserPlus size={20} aria-hidden="true" />} title="Erwachsene & Einladen" status={adults(family).length > 1 ? "Ihr plant zu zweit" : "Partner noch nicht dabei"}>
+          <MemberList members={adults(family)} />
+          <PartnerInvite family={family} />
+        </SettingsGroup>
+        <SettingsGroup id="live-shares" icon={<Share2 size={20} aria-hidden="true" />} title="Weitere Bezugspersonen" status="Patchwork, Großeltern – nur das Kind">
+          <ChildShares family={family} />
+        </SettingsGroup>
+        <p className="fo-settings__label">Im Alltag</p>
+        <SettingsGroup id="g-belohnungen" icon={<Gift size={20} aria-hidden="true" />} title="Belohnungen" status="Sterne und Wunschziele">
+          <RewardsAdmin family={family} />
+        </SettingsGroup>
+        <SettingsGroup id="live-calendars" icon={<CalendarDays size={20} aria-hidden="true" />} title="Kalender" status={google.items.length ? `Google verbunden: ${google.items.map(c => c.account).join(", ")}` : "Google Kalender verbinden"}>
+          <p className="fo-live-small">Verbinde Google Kalender und wähle, wer welchen Kalender sieht.</p>
+          <GoogleLive />
+        </SettingsGroup>
+        <SettingsGroup id="erinnerungen" icon={<Bell size={20} aria-hidden="true" />} title="Mitteilungen" status="Abend-Übersicht 17:30, nicht geschafft 20:30">
+          <PushSettings />
+        </SettingsGroup>
+        <p className="fo-settings__label">Konto</p>
+        <SettingsGroup id="konto" icon={<LogOut size={20} aria-hidden="true" />} title="Konto" status={email}>
+          <p className="fo-live-small">Angemeldet als {email}</p>
+          <ActionButton tone="quiet" onClick={() => void signOut()}><LogOut size={16} aria-hidden="true" />Abmelden</ActionButton>
+        </SettingsGroup>
+      </div>
     </div>
+  );
+}
+
+function SettingsGroup({ id, icon, title, status, children }: { id: string; icon: ReactNode; title: string; status: string; children: ReactNode }) {
+  return (
+    <details className="fo-settings__group" id={id}>
+      <summary>
+        <span className="fo-settings__icon">{icon}</span>
+        <span className="fo-settings__text"><strong>{title}</strong><small>{status}</small></span>
+        <ChevronRight className="fo-settings__chev" size={18} aria-hidden="true" />
+      </summary>
+      <div className="fo-settings__body">{children}</div>
+    </details>
   );
 }
 

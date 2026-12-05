@@ -69,7 +69,7 @@ export function RewardsAdmin({ family }: { family: LiveFamily }) {
   const list = goals ?? [];
   return (
     <section aria-labelledby={`${uid}-h`} id="belohnungen">
-      <h2 id={`${uid}-h`} className="fo-live-subhead">Belohnungen</h2>
+      <h2 id={`${uid}-h`} className="fo-sr-only">Belohnungen</h2>
       <p className="fo-live-small">Sterne gibt es fürs Erledigen (Lernplan- und Projektschritte zählen doppelt, „schon vorher erledigt“ +1). Ziele zählen ab ihrem Start – beim Einlösen wird nichts abgezogen.</p>
       <ul className="fo-rewards__kids">{kids.map(k => <KidStars key={k.personId} id={k.personId} name={k.name} />)}</ul>
       {list.filter(g => g.status === "redeem_requested").map(g => (
@@ -122,6 +122,6 @@ export function RewardsNudge() {
   const { goals } = useGoals();
   const asks = (goals ?? []).filter(g => g.status === "redeem_requested" || g.status === "proposed");
   if (!asks.length) return null;
-  return <a className="fo-tile fo-tile--wide fo-rewards__nudge" href="/command/profil#belohnungen"><span className="fo-tile__label"><Gift size={16} aria-hidden="true" />Braucht dich</span>
+  return <a className="fo-tile fo-tile--wide fo-rewards__nudge" href="/command/profil#g-belohnungen"><span className="fo-tile__label"><Gift size={16} aria-hidden="true" />Braucht dich</span>
     <span className="fo-tile__title">{asks.length === 1 ? (asks[0].status === "proposed" ? `Neuer Wunsch: „${asks[0].title}“` : `„${asks[0].title}“ einlösen`) : `${asks.length} Wünsche und Einlösungen`}</span></a>;
 }

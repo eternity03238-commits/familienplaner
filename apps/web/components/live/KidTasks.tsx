@@ -11,6 +11,7 @@ import { CheckCircle2, ChevronDown, Circle, Pause, Play, Sparkles, Timer as Time
 import { announceChange, setTaskDone, type Task } from "../../lib/live/entries.ts";
 import { dayLabel } from "../../lib/live/google-client.ts";
 import { tipsFor } from "../../lib/live/task-tips.ts";
+import { RULE_LABEL } from "../../lib/live/parent-tasks.ts";
 import { addMinutes, chime, formatLeft, pauseTimer, resumeTimer, startTimer, stopTimer, suggestMinutes, useTimer, type TimerState } from "../../lib/live/timer.ts";
 
 const addDays = (ymd: string, n: number) => new Date(Date.parse(`${ymd}T12:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
@@ -44,7 +45,7 @@ export function MissionList({ tasks, today }: { tasks: Task[]; today: string }) 
               </button>
               <button type="button" className="fo-kid-open" onClick={() => setOpen(t)} aria-haspopup="dialog">
                 <strong>{t.title}</strong>
-                <small>{t.done ? "Geschafft!" : dueHint(t.dueOn, today)}{timer?.taskId === t.id ? " · ⏱ läuft" : ""}</small>
+                <small>{t.done ? "Geschafft!" : t.seriesId && t.recurrence ? (RULE_LABEL[t.recurrence] ?? "wiederkehrend") : dueHint(t.dueOn, today)}{timer?.taskId === t.id ? " · ⏱ läuft" : ""}</small>
               </button>
             </li>
           );

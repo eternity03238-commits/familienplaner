@@ -768,3 +768,22 @@ a.fo-tile:active { transform: scale(0.985); }
 .fo-rewards__nudge { border: 2px solid var(--fo-interactive); }
 .fo-kid-plusone { position: absolute; inset-inline-start: 40px; inset-block-start: -6px; font-weight: 800; font-size: .875rem; color: var(--fo-person-tangerine-deep); animation: fo-plusone 900ms ease-out both; }
 @keyframes fo-plusone { from { opacity: 0; translate: 0 6px; } 30% { opacity: 1; } to { opacity: 0; translate: 0 -14px; } }
+.fo-focus[data-over="true"] { animation: fo-focus-pulse 1.2s ease-in-out 6; }
+@keyframes fo-focus-pulse { 50% { background: var(--fo-interactive); color: var(--fo-interactive-ink); } }
+/* Einstellungen wie in iOS: Gruppen mit Symbol, Kurzstatus, aufklappbar. */
+.fo-settings { display: grid; gap: var(--fo-space-2); }
+.fo-settings__label { margin: var(--fo-space-3) 0 0; padding-inline-start: var(--fo-space-2); color: var(--fo-ink-muted); font-size: .8125rem; font-weight: 700; }
+.fo-settings__group { border-radius: var(--fo-radius-lg); background: var(--fo-surface); box-shadow: var(--fo-shadow-soft, none); overflow: hidden; }
+.fo-settings__group > summary { display: flex; align-items: center; gap: var(--fo-space-3); min-block-size: 64px; padding: var(--fo-space-2) var(--fo-space-4); cursor: pointer; list-style: none; }
+.fo-settings__group > summary::-webkit-details-marker { display: none; }
+.fo-settings__icon { flex: none; display: grid; place-items: center; inline-size: 36px; block-size: 36px; border-radius: 10px; background: var(--fo-interactive-tint); color: var(--fo-interactive); }
+.fo-settings__text { flex: 1; display: grid; gap: 2px; min-inline-size: 0; }
+.fo-settings__text small { color: var(--fo-ink-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fo-settings__chev { flex: none; color: var(--fo-ink-subtle); transition: rotate var(--fo-motion-fast) ease; }
+.fo-settings__group[open] .fo-settings__chev { rotate: 90deg; }
+.fo-settings__body { display: grid; gap: var(--fo-space-3); padding: 0 var(--fo-space-4) var(--fo-space-4); }
+.fo-live-daytasks { list-style: none; margin: var(--fo-space-2) 0 0; padding: 0; display: grid; gap: var(--fo-space-1); }
+.fo-live-daytasks li { display: grid; grid-template-columns: auto 1fr auto; gap: var(--fo-space-2); align-items: center; font-size: .9375rem; }
+.fo-live-daytasks li[data-done="true"] span { text-decoration: line-through; color: var(--fo-ink-muted); }
+.fo-live-daytasks small { color: var(--fo-ink-muted); }
+.fo-live-daytasks svg { color: var(--fo-interactive); }

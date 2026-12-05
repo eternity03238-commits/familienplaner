@@ -138,11 +138,16 @@ function ChildToday({ family }: { family: LiveFamily }) {
             parts={[{ id: "a1", name: "", color: "violet", done: 1, total: 1 }, { id: "a2", name: "", color: "tangerine", done: 1, total: 1 },
               { id: me.personId, name: me.name, color: myColor, done: plan.doneCount, total: plan.total }, { id: "a3", name: "", color: myColor === "lilac" ? "coral" : "lilac", done: 1, total: 1 }]} />
         </div>
-        <h1 id="kid-hello">{loading ? `Hallo ${me.name}!` : plan.total === 0 ? `Hallo ${me.name}! Heute ist frei.` : plan.allDone ? "Geschafft! Dein Teil ist geschlossen." : `Noch ${plan.today.length}, dann rastet dein Teil ein.`}</h1>
+        <h1 id="kid-hello">{loading ? `Hallo ${me.name}!` : plan.total === 0 ? `Hallo ${me.name}! Heute ist frei.` : plan.allDone ? "Geschafft! Für heute ist alles erledigt." : `Noch ${plan.today.length} ${plan.today.length === 1 ? "Aufgabe" : "Aufgaben"} für heute.`}</h1>
         <div className="fo-kid-takt__bar" style={{ ["--c" as string]: `var(--fo-person-${myColor})`, ["--cd" as string]: `var(--fo-person-${myColor}-deep)`, ["--p" as string]: `${plan.total ? Math.round((plan.doneCount / plan.total) * 100) : 100}%` } as React.CSSProperties}
           role="img" aria-label={`${plan.doneCount} von ${plan.total} geschafft`}>
           <span>{plan.total ? `${plan.doneCount}/${plan.total}` : "frei"}</span>
         </div>
+        <p className="fo-live-small">{plan.allDone && plan.total > 0 ? "Deine Form ist voll – im Familien-Takt leuchtet dein Teil jetzt ganz." : "Jede erledigte Aufgabe füllt deine Form. Ist sie voll, hast du heute alles geschafft."}</p>
+        <details className="fo-kid-done fo-takt-help">
+          <summary>Was ist der Familien-Takt?</summary>
+          <p className="fo-live-small">Das Zeichen oben rechts ist eure Familie: Jede Form gehört einer Person, deine ist {myColor === "coral" ? "die rote" : myColor === "lilac" ? "die fliederfarbene" : "deine Farbe"}. Jeder füllt seine Form mit seinen eigenen Aufgaben. Wenn alle fertig sind, ist das Zeichen ganz – so wie euer App-Symbol. Niemand vergleicht, ihr schafft es zusammen.</p>
+        </details>
         {streak >= 2 && <p className="fo-takt-streak">{streak} Tage in Folge alles geschafft</p>}
       </section>
       <KidAdd family={family} />
@@ -296,7 +301,11 @@ function ChildMissions({ family }: { family: LiveFamily }) {
   const { loading, tasks } = useTasks();
   const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Berlin" }).format(new Date());
   const mine = tasks.filter(t => t.childId === me.personId);
-  const open = mine.filter(t => !t.done && !isSchool(t)).sort((a, b) => (a.dueOn ?? "9999").localeCompare(b.dueOn ?? "9999"));
+  // Routines appear once: the next open occurrence of each series (from today on), with "täglich" etc. next to it.
+  const seen = new Set<string>();
+  const open = mine.filter(t => !t.done && !isSchool(t) && !(t.seriesId && t.dueOn !== null && t.dueOn < today))
+    .sort((a, b) => (a.dueOn ?? "9999").localeCompare(b.dueOn ?? "9999"))
+    .filter(t => !t.seriesId || (!seen.has(t.seriesId) && !!seen.add(t.seriesId)));
   const done = planKidDay(mine, today).done.filter(t => !isSchool(t));
   const asks = tasks.filter(t => t.childId !== me.personId && t.createdBy === me.personId);
   return (
@@ -635,10 +644,13 @@ function ChildProfile({ family }: { family: LiveFamily }) {
   return (
     <div className="fo-live">
       <header className="fo-viewhead"><h1>{me.name}</h1><p>{family.familyName}</p></header>
-      <PushSettings child />
+      <h2 className="fo-live-subhead">Aussehen</h2>
       <LookPicker personId={me.personId} />
+      <h2 className="fo-live-subhead">Mitteilungen</h2>
+      <PushSettings child />
+      <h2 className="fo-live-subhead">Dieses Gerät</h2>
       <DeviceLock />
-      <p className="fo-live-small">Mama oder Papa sehen in ihrer App, welche Missionen du geschafft hast und was du selbst eingetragen hast.</p>
+      <p className="fo-live-small">Mama oder Papa sehen in ihrer App, welche Aufgaben du geschafft hast und was du selbst eingetragen hast. Deine Gedanken im Gefühlsbarometer nur, wenn du sie teilst.</p>
       <Link className="fo-live-link" href="/explore">Zurück zu meinem Tag</Link>
     </div>
   );

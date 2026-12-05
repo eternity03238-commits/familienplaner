@@ -61,23 +61,60 @@ export function useTimer() {
   return { timer: t, left: t ? leftMs(t, now) : 0 };
 }
 
-/** iOS only plays sound from an AudioContext unlocked by a tap: create/resume it on the start tap. */
+/**
+ * Sound that is heard on a muted iPhone while the app is open: iOS mutes "ambient" web audio with the ring/silent
+ * switch, but not media playback. So (1) ask for the playback audio session where Safari offers it and (2) play the
+ * chime through an <audio> element, unlocked by the start tap. A push notification (app closed) still follows the
+ * phone's own sound settings – that is iOS's rule for every web app.
+ */
 let audio: AudioContext | null = null;
+let media: HTMLAudioElement | null = null;
+
+function chimeWav(): string {
+  const rate = 22050, notes = [660, 880, 990], round = 0.75, rounds = 3, len = Math.round(rate * round * rounds);
+  const data = new Int16Array(len);
+  for (let r = 0; r < rounds; r++) notes.forEach((f, i) => {
+    const start = Math.round(rate * (r * round + i * 0.22)), dur = Math.round(rate * 0.24);
+    for (let k = 0; k < dur && start + k < len; k++) {
+      const env = Math.min(1, k / (rate * 0.02)) * Math.exp(-k / (rate * 0.09));
+      data[start + k] += Math.round(Math.sin((2 * Math.PI * f * k) / rate) * env * 12000);
+    }
+  });
+  const buf = new ArrayBuffer(44 + len * 2), v = new DataView(buf);
+  const str = (o: number, t: string) => { for (let i = 0; i < t.length; i++) v.setUint8(o + i, t.charCodeAt(i)); };
+  str(0, "RIFF"); v.setUint32(4, 36 + len * 2, true); str(8, "WAVE"); str(12, "fmt "); v.setUint32(16, 16, true); v.setUint16(20, 1, true);
+  v.setUint16(22, 1, true); v.setUint32(24, rate, true); v.setUint32(28, rate * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true);
+  str(36, "data"); v.setUint32(40, len * 2, true); new Int16Array(buf, 44).set(data);
+  return URL.createObjectURL(new Blob([buf], { type: "audio/wav" }));
+}
+
+/** Call from the tap that starts a timer: unlocks both sound paths for later. */
 export function primeAudio() {
+  try {
+    const session = (navigator as Navigator & { audioSession?: { type: string } }).audioSession;
+    if (session) session.type = "playback";
+  } catch { /* not offered */ }
   try {
     const Ctx = window.AudioContext ?? (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
     audio ??= new Ctx();
     void audio.resume();
   } catch { /* no audio */ }
+  try {
+    if (!media) { media = new Audio(chimeWav()); media.preload = "auto"; }
+    const m = media; m.muted = true;
+    void m.play().then(() => { m.pause(); m.currentTime = 0; m.muted = false; }, () => { m.muted = false; });
+  } catch { /* no media */ }
 }
 
-/** Alarm: three rounds of a three-note chime with Web Audio (while the app is open) plus vibration where available. */
+/** Alarm: the chime as media playback (heard on a muted iPhone), Web Audio as fallback, vibration where offered. */
 export function chime() {
-  try {
+  let played = false;
+  try { if (media) { media.currentTime = 0; media.muted = false; void media.play(); played = true; } } catch { /* fall back */ }
+  if (!played) try {
     primeAudio();
     const ctx = audio!;
     void ctx.resume();
-    [0, 1.2, 2.4].flatMap(r => [660, 880, 990].map((f, i) => [f, r + i * 0.25] as const)).forEach(([f, off]) => {
+    [0, 0.75, 1.5].flatMap(r => [660, 880, 990].map((f, i) => [f, r + i * 0.22] as const)).forEach(([f, off]) => {
       const o = ctx.createOscillator(), g = ctx.createGain();
       o.frequency.value = f; o.connect(g); g.connect(ctx.destination);
       const at = ctx.currentTime + off;
