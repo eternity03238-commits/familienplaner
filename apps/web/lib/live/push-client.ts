@@ -35,13 +35,24 @@ export async function pushStatus(): Promise<PushStatus> {
   } catch { return "off"; }
 }
 
-/** Must run from a tap (iOS asks for permission only then). */
+/** Registers the service worker early (on opening the card), so the tap only has to ask and subscribe. */
+export function prepareServiceWorker(): void {
+  try { if ("serviceWorker" in navigator) void navigator.serviceWorker.register("/sw.js", { scope: "/" }).catch(() => {}); } catch { /* ignore */ }
+}
+
+/**
+ * Must run from a tap. iOS only shows the permission prompt when requestPermission() is called right inside the tap,
+ * before any network wait — so it is the very first thing here (it used to come after fetching the key, and iOS
+ * silently dropped the prompt).
+ */
 export async function enablePush(): Promise<{ ok: true } | { ok: false; message: string; status?: PushStatus }> {
+  const permission = Notification.permission === "granted" ? "granted" : await Notification.requestPermission();
+  if (permission !== "granted") return { ok: false, message: permission === "denied"
+    ? "Mitteilungen wurden abgelehnt. Auf dem iPhone: Einstellungen → Mitteilungen → familyOS → Mitteilungen erlauben."
+    : "Die Frage nach der Erlaubnis wurde geschlossen. Bitte noch einmal auf „Einschalten“ tippen und „Erlauben“ wählen.", status: permission === "denied" ? "denied" : undefined };
   const keyRes = await fetch("/api/push/key").catch(() => null);
-  if (!keyRes?.ok) return { ok: false, message: "Mitteilungen sind noch nicht eingerichtet.", status: "not_configured" };
+  if (!keyRes?.ok) return { ok: false, message: "Mitteilungen sind auf dem Server noch nicht eingerichtet (Schlüssel fehlen in Vercel).", status: "not_configured" };
   const { publicKey } = await keyRes.json() as { publicKey: string };
-  const permission = await Notification.requestPermission();
-  if (permission !== "granted") return { ok: false, message: "Ohne Erlaubnis kann familyOS keine Erinnerungen schicken. Du kannst sie in den iPhone-Einstellungen unter Mitteilungen → familyOS erlauben.", status: "denied" };
   try {
     const reg = await navigator.serviceWorker.register("/sw.js", { scope: "/" });
     await navigator.serviceWorker.ready;
@@ -55,7 +66,7 @@ export async function enablePush(): Promise<{ ok: true } | { ok: false; message:
     const { error } = await getSupabase()!.rpc("save_push_subscription", { p_endpoint: j.endpoint, p_p256dh: j.keys.p256dh, p_auth: j.keys.auth });
     if (error) return { ok: false, message: "Das Gerät konnte nicht gespeichert werden. Bitte noch einmal versuchen." };
     return { ok: true };
-  } catch { return { ok: false, message: "Mitteilungen konnten nicht eingeschaltet werden. Bitte noch einmal versuchen." }; }
+  } catch (e) { return { ok: false, message: `Mitteilungen konnten nicht eingeschaltet werden (${(e as Error)?.name ?? "Fehler"}). Bitte noch einmal versuchen.` }; }
 }
 
 export async function disablePush(): Promise<void> {

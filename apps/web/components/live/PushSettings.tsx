@@ -2,7 +2,7 @@
 /** "Erinnerungen" card: explains Home-Bildschirm on iPhone, switches reminders on/off, sends a test. */
 import { Bell, BellOff, Share } from "lucide-react";
 import { useEffect, useState } from "react";
-import { disablePush, enablePush, pushDiag, pushStatus, sendTest, type PushDiag, type PushStatus } from "../../lib/live/push-client.ts";
+import { disablePush, enablePush, prepareServiceWorker, pushDiag, pushStatus, sendTest, type PushDiag, type PushStatus } from "../../lib/live/push-client.ts";
 import { SectionHeading } from "../ui.tsx";
 
 export function PushSettings({ child = false }: { child?: boolean }) {
@@ -12,6 +12,7 @@ export function PushSettings({ child = false }: { child?: boolean }) {
   const [diag, setDiag] = useState<PushDiag | null>(null);
   useEffect(() => {
     let alive = true;
+    prepareServiceWorker();
     void pushStatus().then(s => { if (alive) { setStatus(s); setDiag(pushDiag()); } });
     return () => { alive = false; };
   }, []);
