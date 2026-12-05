@@ -6,11 +6,12 @@ export type Theme = "dark" | "light";
 export type Look = "explorer" | "tech" | "forest" | "sunset";
 export const LOOKS: Look[] = ["explorer", "tech", "forest", "sunset"];
 interface Prefs { theme: Theme; look: Look; setTheme: (t: Theme) => void; setLook: (l: Look) => void }
-const Ctx = createContext<Prefs>({ theme: "dark", look: "explorer", setTheme: () => {}, setLook: () => {} });
-const KEY = "familyos.display";
+const Ctx = createContext<Prefs>({ theme: "light", look: "explorer", setTheme: () => {}, setLook: () => {} });
+// v2: „Gemeinsamer Takt“ makes the light theme the default for everyone (the old key held "dark").
+const KEY = "familyos.display.v2";
 
 export function PrefsProvider({ children }: { children: ReactNode }) {
-  const [theme, setTheme] = useState<Theme>("dark");
+  const [theme, setTheme] = useState<Theme>("light");
   const [look, setLook] = useState<Look>("explorer");
   useEffect(() => {
     try {

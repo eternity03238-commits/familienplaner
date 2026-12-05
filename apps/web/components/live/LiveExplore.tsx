@@ -13,7 +13,6 @@ import { isSchool, planKidDay, stepLabel, studyPlans } from "../../lib/live/kid-
 import { childProjects, KIND_LABEL, projectKind, suggestSteps, type ProjectKind, type StepDraft } from "../../lib/live/projects.ts";
 import { PushSettings } from "./PushSettings.tsx";
 import { SwitchToParent } from "./SwitchToParent.tsx";
-import { SceneHero } from "../art/SceneHero.tsx";
 import { EmptyState, Skeleton } from "../EmptyState.tsx";
 import { SectionHeading } from "../ui.tsx";
 import { berlinDate, byDay, dayLabel, timeOf, useEvents, type CalEvent } from "../../lib/live/google-client.ts";
@@ -23,6 +22,8 @@ import type { LiveFamily } from "../../lib/live/session.ts";
 import { PinPad } from "./PinPad.tsx";
 import { MissionList, TimerDock, dueHint } from "./KidTasks.tsx";
 import { MoodCard } from "./MoodCard.tsx";
+import { TaktKnot } from "./TaktKnot.tsx";
+import { familyColors, taktStreak } from "../../lib/live/takt.ts";
 import { createContext, useContext, useEffect } from "react";
 import { savePersonLook, usePersonLook, type World } from "../../lib/live/look-client.ts";
 import { LOOKS, usePrefs, type Look } from "../Prefs.tsx";
@@ -117,22 +118,31 @@ function ChildToday({ family }: { family: LiveFamily }) {
   const [range] = useState(() => rangeFor(1));
   const ev = useEvents(range.from, range.to);
   const { loading, tasks } = useTasks();
-  const evening = Number(new Intl.DateTimeFormat("de-DE", { timeZone: "Europe/Berlin", hour: "numeric", hourCycle: "h23" }).format(new Date())) >= 18;
-  const { world } = useContext(WorldCtx);
+  const { look } = usePrefs();
   const todays = byDay(ev.events, range.day, 1)[0].events;
   const mine = tasks.filter(t => t.childId === me.personId);
   const plan = planKidDay(mine, range.day);
   const school = plan.today.filter(isSchool), missions = plan.today.filter(t => !isSchool(t));
   const plans = studyPlans(mine, range.day);
+  const myColor = familyColors([{ personId: me.personId, role: "child" }], { [me.personId]: look }) [me.personId];
+  const streak = taktStreak(mine, range.day);
   const unplanned = childProjects(mine, range.day).toPlan[0];
   const asks = tasks.filter(t => t.childId !== me.personId && t.createdBy === me.personId);
   return (
     <div className="fo-live">
-      <section className={`fo-hero fo-hero--${evening ? "night" : "dusk"} fo-art-enabled`} aria-labelledby="kid-hello">
-        <SceneHero scene={world} time={evening ? "night" : "dusk"} eager toggleable={world === "observatory"} />
-        <p className="fo-eyebrow">{dayLabel(range.day)}</p>
-        <h1 id="kid-hello">Hallo {me.name}!</h1>
-        {!ev.loading && todays.length > 0 && <p className="fo-kid-herotimes">{todays.slice(0, 3).map(e => `${e.allDay ? "" : `${timeOf(e.startsAt!)} `}${e.title}`).join(" · ")}</p>}
+      <section className="fo-kid-takt" aria-labelledby="kid-hello">
+        <div className="fo-kid-takt__top">
+          <p className="fo-home-date">{dayLabel(range.day)}{!ev.loading && todays.length > 0 ? ` · ${todays.slice(0, 2).map(e => `${e.allDay ? "" : `${timeOf(e.startsAt!)} `}${e.title}`).join(" · ")}` : ""}</p>
+          <TaktKnot size={64} label="Familien-Takt: dein Teil leuchtet" mutedOthers={me.personId}
+            parts={[{ id: "a1", name: "", color: "violet", done: 1, total: 1 }, { id: "a2", name: "", color: "tangerine", done: 1, total: 1 },
+              { id: me.personId, name: me.name, color: myColor, done: plan.doneCount, total: plan.total }, { id: "a3", name: "", color: myColor === "lilac" ? "teal" : "lilac", done: 1, total: 1 }]} />
+        </div>
+        <h1 id="kid-hello">{loading ? `Hallo ${me.name}!` : plan.total === 0 ? `Hallo ${me.name}! Heute ist frei.` : plan.allDone ? "Geschafft! Dein Teil ist geschlossen." : `Noch ${plan.today.length}, dann rastet dein Teil ein.`}</h1>
+        <div className="fo-kid-takt__bar" style={{ ["--c" as string]: `var(--fo-person-${myColor})`, ["--cd" as string]: `var(--fo-person-${myColor}-deep)`, ["--p" as string]: `${plan.total ? Math.round((plan.doneCount / plan.total) * 100) : 100}%` } as React.CSSProperties}
+          role="img" aria-label={`${plan.doneCount} von ${plan.total} geschafft`}>
+          <span>{plan.total ? `${plan.doneCount}/${plan.total}` : "frei"}</span>
+        </div>
+        {streak >= 2 && <p className="fo-takt-streak">{streak} Tage in Folge alles geschafft</p>}
       </section>
       <KidAdd family={family} />
       <section aria-labelledby="kid-missions">
@@ -457,7 +467,7 @@ function KidAdd({ family }: { family: LiveFamily }) {
   );
 }
 
-const LOOK_LABEL: Record<Look, string> = { explorer: "Lila", tech: "Blau", forest: "Grün", sunset: "Orange" };
+const LOOK_LABEL: Record<Look, string> = { explorer: "Flieder", tech: "Türkis", forest: "Grün", sunset: "Koralle" };
 /** Own colour and world; saved for the child so every device looks the same. Display only. */
 function LookPicker({ personId }: { personId: string }) {
   const { look, setLook } = usePrefs();
@@ -471,11 +481,7 @@ function LookPicker({ personId }: { personId: string }) {
         <legend>Deine Farbe</legend>
         {LOOKS.map(l => <label key={l} data-fo-look={l}><input type="radio" name="look" checked={look === l} onChange={() => save(l, world)} /><span className="fo-kid-swatch" aria-hidden="true" />{LOOK_LABEL[l]}</label>)}
       </fieldset>
-      <fieldset className="fo-kid-look">
-        <legend>Deine Welt</legend>
-        <label><input type="radio" name="world" checked={world === "observatory"} onChange={() => save(look, "observatory")} />🔭 Sternwarte</label>
-        <label><input type="radio" name="world" checked={world === "volcano"} onChange={() => save(look, "volcano")} />🌋 Expedition</label>
-      </fieldset>
+
       {saved === false && <p className="fo-status fo-status--warning" role="alert">Konnte nicht gespeichert werden – auf diesem Gerät ist es trotzdem eingestellt.</p>}
     </section>
   );

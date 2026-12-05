@@ -63,18 +63,19 @@
 }
 
 [data-fo-theme="light"] {
+  /* „Gemeinsamer Takt“ (Sprint 2, Design 2): Porzellan, weiße Flächen, Farbe nur über Personen. */
   color-scheme: light;
-  --fo-canvas: #F5F3F0;
+  --fo-canvas: #F4F5F9;
   --fo-surface: #FFFFFF;
-  --fo-surface-raised: #ECEAF2;
-  --fo-surface-hover: #E5E1EF;
-  --fo-ink: #191A2A;
-  --fo-ink-muted: #4A5064;
-  --fo-ink-subtle: #626B80;
-  --fo-stroke: #BCC2D0;
-  --fo-interactive: #6345B4;
+  --fo-surface-raised: #FFFFFF;
+  --fo-surface-hover: #EEF0F6;
+  --fo-ink: #17151F;
+  --fo-ink-muted: #4E4A5E;
+  --fo-ink-subtle: #615D70;
+  --fo-stroke: #D9DCE6;
+  --fo-interactive: #5B3CC4;
   --fo-interactive-ink: #FFFFFF;
-  --fo-interactive-tint: #ECE6FA;
+  --fo-interactive-tint: #ECE7FB;
   --fo-success: #1B735B;
   --fo-success-ink: #FFFFFF;
   --fo-success-tint: #E2F2EC;
@@ -83,26 +84,39 @@
   --fo-warning-tint: #F8EBDA;
   --fo-danger: #B82B47;
   --fo-danger-ink: #FFFFFF;
-  --fo-focus: #6D4BC7;
-  --fo-accent-school: #6E4FC7;     /* (+) light counterparts, ≥4.8:1 */
+  --fo-focus: #5B3CC4;
+  --fo-accent-school: #5B3CC4;
   --fo-accent-sport: #16735F;
   --fo-accent-family: #8A5414;
-  --fo-hatch: #E5E1EF;
+  --fo-hatch: #EEF0F6;
+  --fo-shadow-soft: 0 8px 24px rgba(40, 30, 80, .08);
+}
+
+/* Personenfarben des Familien-Takts (Formen des 3D-Icons): hell + tief für das Ton-Material. */
+:root {
+  --fo-person-violet: #7A5BE0; --fo-person-violet-deep: #4A2DB0;
+  --fo-person-tangerine: #FFB24D; --fo-person-tangerine-deep: #E8801A;
+  --fo-person-coral: #F07170; --fo-person-coral-deep: #D63E3E;
+  --fo-person-lilac: #CB98F0; --fo-person-lilac-deep: #9F62D4;
+  --fo-person-teal: #5CCFC0; --fo-person-teal-deep: #1F8E80;
+  --fo-person-green: #8BD48F; --fo-person-green-deep: #3E9B4F;
 }
 
 [data-fo-role="parent"] { --fo-radius-lg: 16px; --fo-interactive: #B9A0ED; }
-[data-fo-role="parent"][data-fo-theme="light"] { --fo-interactive: #6345B4; }
+[data-fo-role="parent"][data-fo-theme="light"] { --fo-interactive: #5B3CC4; --fo-radius-lg: 28px; }
+[data-fo-role="child"][data-fo-theme="light"] { --fo-radius-lg: 28px; }
 [data-fo-role="child"] { --fo-radius-lg: 20px; }
 
 /* Explore "Tech" look: same grammar, cooler accent (display preference). */
 [data-fo-look="tech"] { --fo-interactive: #7FD6E8; --fo-interactive-ink: #08222A; --fo-interactive-tint: #16343E; }
-[data-fo-look="tech"][data-fo-theme="light"] { --fo-interactive: #0F6577; --fo-interactive-ink: #FFFFFF; --fo-interactive-tint: #E0F1F4; }
+[data-fo-look="tech"][data-fo-theme="light"] { --fo-interactive: #0F6577; --fo-interactive-ink: #FFFFFF; --fo-interactive-tint: #DFF3F1; --fo-canvas: #F2F8F8; }
 
+[data-fo-look="explorer"][data-fo-theme="light"] { --fo-interactive: #7E44BF; --fo-interactive-ink: #FFFFFF; --fo-interactive-tint: #F3E8FC; --fo-canvas: #F8F4FC; }
 /* Sprint 2 (A4): more looks per child. Display preference only. */
 [data-fo-look="forest"] { --fo-interactive: #8FD99B; --fo-interactive-ink: #0B2410; --fo-interactive-tint: #17331C; }
-[data-fo-look="forest"][data-fo-theme="light"] { --fo-interactive: #2F7A3B; --fo-interactive-ink: #FFFFFF; --fo-interactive-tint: #E2F2E4; }
+[data-fo-look="forest"][data-fo-theme="light"] { --fo-interactive: #2F7A3B; --fo-interactive-ink: #FFFFFF; --fo-interactive-tint: #E3F4E4; --fo-canvas: #F3F8F3; }
 [data-fo-look="sunset"] { --fo-interactive: #FFB38A; --fo-interactive-ink: #2E1406; --fo-interactive-tint: #3D2215; }
-[data-fo-look="sunset"][data-fo-theme="light"] { --fo-interactive: #A84A12; --fo-interactive-ink: #FFFFFF; --fo-interactive-tint: #F8E6DA; }
+[data-fo-look="sunset"][data-fo-theme="light"] { --fo-interactive: #C23A39; --fo-interactive-ink: #FFFFFF; --fo-interactive-tint: #FFE3E0; --fo-canvas: #FFF4F2; }
 
 @media (prefers-reduced-motion: reduce) {
   :root { --fo-motion-fast: 0ms; --fo-motion-normal: 0ms; }

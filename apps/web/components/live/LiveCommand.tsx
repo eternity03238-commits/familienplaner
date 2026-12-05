@@ -9,6 +9,8 @@ import { CalendarDays, Check, Copy, Share2, CalendarPlus, LogOut, MapPin, Plug, 
 import { QuickAdd } from "./QuickAdd.tsx";
 import { DeviceTickets } from "./DeviceTickets.tsx";
 import { ChildShares } from "./ChildShares.tsx";
+import { TaktKnot, TaktLegend, type TaktPart } from "./TaktKnot.tsx";
+import { familyColors, taktStreak } from "../../lib/live/takt.ts";
 import { getSupabase } from "../../lib/supabase/browser.ts";
 import { artUrl } from "../../lib/art/paths.ts";
 import { EditEventButton, EditTaskButton } from "./EditEntry.tsx";
@@ -114,19 +116,32 @@ function LiveHome({ family }: { family: LiveFamily }) {
   });
   const myTasks = tasks.filter(t => !t.done && me && t.childId === me.personId)
     .sort((x, y) => Number(y.byChild) - Number(x.byChild) || (x.dueOn ?? "9999").localeCompare(y.dueOn ?? "9999"));
-  const openKids = children.reduce((n, c) => n + c.day.today.length, 0);
-  const mood = loading || ev.loading ? "" : [
-    upcoming.length ? `${upcoming.length} ${upcoming.length === 1 ? "Termin" : "Termine"}` : "keine Termine mehr",
-    ...children.filter(c => c.day.today.length).map(c => `${c.name} hat noch ${c.day.today.length} ${c.day.today.length === 1 ? "Aufgabe" : "Aufgaben"}`)
-  ].join(", ");
-  const calm = !loading && upcoming.length <= 2 && openKids <= 2 && myTasks.length <= 2;
+  const colors = familyColors(family.members, looks);
+  const parts: TaktPart[] = family.members.map(m => {
+    const mine = tasks.filter(t => t.childId === m.personId);
+    const d = planKidDay(mine, range.day);
+    return { id: m.personId, name: m.isMe ? "Du" : m.name, color: colors[m.personId], done: d.doneCount, total: d.total,
+      href: m.role === "child" ? `/command/planung?kind=${m.personId}` : undefined };
+  });
+  const open = parts.filter(p => p.total > p.done);
+  const streak = taktStreak(tasks.filter(t => children.some(c => c.personId === t.childId)), range.day);
+  const soon = children.flatMap(c => studyPlans(tasks.filter(t => t.childId === c.personId), range.day).map(p => ({ ...p, who: c.name })))
+    .sort((x, y) => x.testDay.localeCompare(y.testDay)).slice(0, 3);
+  const headline = loading ? " " : open.length === 0 ? "Alle im Takt." : open.length === 1 ? "Fast im Takt." : "Heute im Takt bleiben.";
+  const sub = loading ? "" : open.length === 0 ? "Euer Tag ist geschlossen. Genießt die Zeit." :
+    `${open.map(p => `${p.name === "Du" ? "Dir" : p.name} fehlen noch ${p.total - p.done}`).join(", ")} – dann schließt sich euer Tag.`;
   return (
     <div className="fo-live">
-      <header className="fo-home-head" style={{ backgroundImage: `url(${artUrl("parent/parent-hero-evening-1200.webp")})` }}>
+      <header className="fo-takt-head">
         <p className="fo-home-date">{today()}</p>
-        <h1>{greeting()}{me ? `, ${me.name}` : ""}.</h1>
-        {mood && <p className="fo-home-mood">{calm ? "Heute ist es ruhig: " : "Heute: "}{mood}.</p>}
+        <h1>{headline}</h1>
+        {sub && <p className="fo-takt-head__sub">{sub}</p>}
       </header>
+      <section className="fo-takt-hero" aria-label="Familien-Takt">
+        <TaktKnot parts={parts} size={250} label={`Familien-Takt: ${parts.filter(p => p.total <= p.done).length} von ${parts.length} Teilen geschlossen`} />
+        <TaktLegend parts={parts} />
+        {streak >= 2 && <p className="fo-takt-streak">{streak} Takt-Tage in Folge</p>}
+      </section>
       <div className="fo-bento">
         <Link href="/command/kalender" className="fo-tile fo-tile--wide fo-tile--next">
           <span className="fo-tile__label"><CalendarDays size={16} aria-hidden="true" />Als Nächstes</span>
@@ -142,16 +157,19 @@ function LiveHome({ family }: { family: LiveFamily }) {
                 <img className="fo-tile__spot" src={artUrl("parent/parent-free-day-240.webp")} alt="" width={96} height={96} loading="lazy" decoding="async" />
               </div>}
         </Link>
-        {children.map(c => (
-          <Link key={c.personId} href={`/command/planung?kind=${c.personId}`} className="fo-tile fo-tile--kid" data-fo-look={looks[c.personId] ?? "explorer"}>
-            <span className="fo-tile__label"><span className="fo-tile__avatar" aria-hidden="true">{c.name[0]}</span>{c.name}</span>
-            {loading ? <Skeleton lines={1} label="Wird geladen" /> : <>
-              <Ring done={c.day.doneCount} total={c.day.total} />
-              <span className="fo-tile__meta">{c.day.total === 0 ? "Heute nichts zu tun" : c.day.allDone ? "Alles erledigt ✓" : `noch ${c.day.today.length} offen`}</span>
-              {c.exam && <span className="fo-tile__meta">{c.exam.subject}-Arbeit {shortDay(c.exam.testDay, range.day)} · Lernplan {c.exam.done}/{c.exam.steps.length}</span>}
-            </>}
-          </Link>
-        ))}
+        {soon.length > 0 && (
+          <section className="fo-tile fo-tile--wide" aria-labelledby="tile-soon">
+            <span className="fo-tile__label" id="tile-soon"><CalendarPlus size={16} aria-hidden="true" />Kommt bald</span>
+            <ul className="fo-tile__soon">
+              {soon.map(p => (
+                <li key={p.eventId} style={{ ["--c" as string]: `var(--fo-person-${colors[children.find(c => c.name === p.who)?.personId ?? ""] ?? "coral"})` } as React.CSSProperties}>
+                  <strong>{shortDay(p.testDay, range.day)} · {p.subject}-{p.steps[0]?.title.includes("-Test") ? "Test" : "Arbeit"}</strong>
+                  <small>{p.who} · Lernplan {p.done} von {p.steps.length}</small>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
         <section className="fo-tile fo-tile--mine" aria-labelledby="tile-mine">
           <span className="fo-tile__label" id="tile-mine"><Check size={16} aria-hidden="true" />Meine Aufgaben</span>
           {loading ? <Skeleton lines={1} label="Wird geladen" /> : myTasks.length ? (
@@ -185,19 +203,7 @@ function LiveHome({ family }: { family: LiveFamily }) {
   );
 }
 
-const greeting = () => { const h = Number(new Intl.DateTimeFormat("de-DE", { timeZone: "Europe/Berlin", hour: "numeric", hourCycle: "h23" }).format(new Date())); return h < 11 ? "Guten Morgen" : h < 18 ? "Hallo" : "Guten Abend"; };
 const shortDay = (ymd: string, todayYmd: string) => ymd === addDaysYmd(todayYmd, 1) ? "morgen" : new Intl.DateTimeFormat("de-DE", { weekday: "short", day: "numeric", month: "numeric", timeZone: "UTC" }).format(new Date(`${ymd}T12:00:00Z`));
-
-/** Progress ring in the tile's own accent (tokens only). */
-function Ring({ done, total }: { done: number; total: number }) {
-  const r = 26, c = 2 * Math.PI * r, part = total ? done / total : 1;
-  return (
-    <span className="fo-ring" role="img" aria-label={total ? `${done} von ${total} erledigt` : "nichts zu tun"}>
-      <svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r={r} className="fo-ring__track" /><circle cx="32" cy="32" r={r} className="fo-ring__bar" strokeDasharray={`${c * part} ${c}`} /></svg>
-      <span className="fo-ring__num">{total ? `${done}/${total}` : "frei"}</span>
-    </span>
-  );
-}
 
 /** The colour each child picked (migration 0016), read from the person rows guardians may see. */
 function useChildLooks(ids: string[]) {

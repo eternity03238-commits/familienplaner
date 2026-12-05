@@ -9,10 +9,10 @@ export const metadata: Metadata = {
   title: "familyOS",
   description: "Privater Familienplaner – technischer Stand mit Designvorschau (Beispieldaten)",
   robots: { index: false, follow: false }, // demo build: never indexed
-  appleWebApp: { capable: true, title: "familyOS", statusBarStyle: "black-translucent" }
+  appleWebApp: { capable: true, title: "familyOS", statusBarStyle: "default" }
 };
-export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", themeColor: "#0B0E1D" };
+export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", themeColor: "#F4F5F9" };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  return <html lang="de" data-fo-theme="dark"><body><PrefsProvider>{children}</PrefsProvider></body></html>;
+  return <html lang="de" data-fo-theme="light"><body><PrefsProvider>{children}</PrefsProvider></body></html>;
 }

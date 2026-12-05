@@ -49,7 +49,8 @@ for (const [name, t] of Object.entries({ dark, light, parentDark, parentLight, t
 test("V2 base values are adopted unchanged from design/familyos-orbit-wow", () => {
   const v2 = { "fo-canvas": "#0B0E1D", "fo-surface": "#181D33", "fo-ink": "#F7F7FF", "fo-interactive": "#AF8CFF", "fo-success": "#78E0BC", "fo-warning": "#FFCD8C", "fo-focus": "#FFC879" };
   for (const [k, v] of Object.entries(v2)) assert.equal(dark[k], v, k);
-  assert.equal(light["fo-interactive"], "#6345B4");
+  // Light theme = „Gemeinsamer Takt“ (Design 2, chosen by the family 05.12.2026): violet of the 3D icon.
+  assert.equal(light["fo-interactive"], "#5B3CC4");
 });
 test("decorative stroke is never used as text colour or control border", () => {
   assert.ok(ratio(dark["fo-stroke"], dark["fo-surface"]) < UI, "stroke is decorative by design (documented)");

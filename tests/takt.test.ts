@@ -1,0 +1,19 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { familyColors, taktStreak } from "../apps/web/lib/live/takt.ts";
+
+test("person colours: adults violet/tangerine, kids their look, never twice", () => {
+  const m = [{ personId: "k", role: "adult" }, { personId: "p", role: "adult" }, { personId: "f", role: "child" }, { personId: "l", role: "child" }];
+  assert.deepEqual(familyColors(m, { f: "sunset", l: "explorer" }), { k: "violet", p: "tangerine", f: "coral", l: "lilac" });
+  assert.deepEqual(familyColors(m, {}), { k: "violet", p: "tangerine", f: "coral", l: "lilac" });
+  const c = familyColors(m, { f: "tech", l: "tech" });
+  assert.equal(c.f, "teal"); assert.notEqual(c.l, "teal");
+});
+
+test("Takt-Tage: consecutive days with nothing open; empty days don't break; today counts once finished", () => {
+  const T = (dueOn: string, done: boolean) => ({ dueOn, done });
+  assert.equal(taktStreak([T("2026-12-04", true), T("2026-12-03", true), T("2026-12-01", true), T("2026-11-30", false)], "2026-12-05"), 3);
+  assert.equal(taktStreak([T("2026-12-05", true), T("2026-12-04", true)], "2026-12-05"), 2);
+  assert.equal(taktStreak([T("2026-12-05", false), T("2026-12-04", true)], "2026-12-05"), 1, "open today does not break yesterday's run");
+  assert.equal(taktStreak([T("2026-12-04", false)], "2026-12-05"), 0);
+});
