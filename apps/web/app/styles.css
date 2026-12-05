@@ -844,3 +844,15 @@ li.fo-agenda__row--task { display: grid; grid-template-columns: 4.2em 10px 1fr; 
 .fo-agenda__more { padding: 0 0 var(--fo-space-3) calc(4.2em + 10px + 2 * var(--fo-space-2)); display: grid; gap: var(--fo-space-1); }
 .fo-agenda__more p { margin: 0; display: flex; gap: 6px; align-items: center; color: var(--fo-ink-muted); }
 .fo-agenda__daily { margin: 0; display: flex; gap: 6px; align-items: center; color: var(--fo-ink-muted); font-size: .875rem; }
+/* Belohnungsbilder (3D, aus dem Icon-Material). */
+.fo-reward-pic { display: block; flex: none; object-fit: contain; }
+.fo-rewards__count { font-size: 1.375rem; color: var(--fo-ink) !important; }
+.fo-goal--pic { grid-template-columns: auto 1fr; align-items: center; gap: var(--fo-space-3); }
+.fo-goal__body { display: grid; gap: var(--fo-space-1); min-inline-size: 0; }
+.fo-goal--pic[data-reached="true"] { background: linear-gradient(135deg, var(--fo-surface), var(--fo-surface-hover)); }
+.fo-rewards__sub { margin: var(--fo-space-3) 0 0; font-size: 1rem; }
+.fo-badges { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--fo-space-2); }
+.fo-badges li { display: grid; justify-items: center; gap: 2px; text-align: center; padding: var(--fo-space-2); border-radius: var(--fo-radius-md); background: var(--fo-surface); }
+.fo-badges strong { font-size: .8125rem; line-height: 1.2; }
+.fo-badges small { font-size: .75rem; color: var(--fo-ink-muted); line-height: 1.25; }
+.fo-badges li[data-earned="false"] .fo-reward-pic { filter: grayscale(1); opacity: .4; }

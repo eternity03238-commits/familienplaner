@@ -181,7 +181,7 @@ function ChildToday({ family }: { family: LiveFamily }) {
         </section>
       )}
       {!loading && plan.done.length > 0 && <DoneDrawer tasks={plan.done} />}
-      <KidRewards me={me.personId} />
+      <KidRewards me={me.personId} tasks={mine} />
       <MoodCard />
       {asks.length > 0 && <Requests tasks={asks} family={family} />}
     </div>

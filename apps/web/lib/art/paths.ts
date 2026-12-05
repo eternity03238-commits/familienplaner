@@ -22,3 +22,12 @@ export const BRAND_MARK_URL = BASE + "/brand/v3/mark-96.png";
 /** The four shapes of the original 3D icon as separate layers (cut from docs/design/brand/familyos-app-icon-3d.png). */
 export type TaktLayer = "violet" | "lilac" | "coral" | "tangerine";
 export const taktLayerUrl = (c: TaktLayer) => `${BASE}/brand/v3/takt/${c}-600.webp`;
+
+/** 3D reward pictures (docs/design/prompts/BELOHNUNGEN_BILDER.md; sources in docs/design/brand/rewards). */
+export type RewardArt = "star" | "star-empty" | "goal-experience" | "goal-family" | "goal-wish" | "goal-reached"
+  | "badge-learning-plan" | "badge-project" | "badge-backpack" | "badge-mood";
+const REWARDS = new Set<RewardArt>(["star", "star-empty", "goal-experience", "goal-family", "goal-wish", "goal-reached", "badge-learning-plan", "badge-project", "badge-backpack", "badge-mood"]);
+export function rewardArtUrl(name: RewardArt, size: 192 | 480 = 192): string {
+  if (!REWARDS.has(name) || (size === 480 && name !== "goal-reached")) throw new Error("Unknown reward art: " + name);
+  return `${BASE}/art/v3/rewards/${name}-${size}.webp`;
+}

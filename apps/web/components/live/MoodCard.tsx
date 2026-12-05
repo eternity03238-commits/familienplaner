@@ -6,6 +6,7 @@
  */
 import { useId, useState } from "react";
 import { MOODS, moodFace, saveMood, useMyMoodToday } from "../../lib/live/mood-client.ts";
+import { RewardPic } from "./Rewards.tsx";
 
 export function MoodCard() {
   const uid = useId();
@@ -29,14 +30,14 @@ export function MoodCard() {
   };
   if (entry && !editing) return (
     <section className="fo-kid-plan fo-mood" aria-labelledby={`${uid}-h`}>
-      <p className="fo-kid-plan__head" id={`${uid}-h`}><strong>Dein Tag: {moodFace(entry.mood)}</strong>
+      <p className="fo-kid-plan__head" id={`${uid}-h`}><RewardPic art="badge-mood" size={32} /><strong>Dein Tag: {moodFace(entry.mood)}</strong>
         <button type="button" className="fo-live-link" onClick={() => start(entry.mood)}>Ändern</button></p>
       <p className="fo-live-small">{entry.shared ? "Du hast deine Gedanken mit Mama und Papa geteilt." : "Deine Gedanken siehst nur du."}</p>
     </section>
   );
   return (
     <section className="fo-kid-plan fo-mood" aria-labelledby={`${uid}-h`}>
-      <p className="fo-kid-plan__head" id={`${uid}-h`}><strong>Wie war dein Tag?</strong></p>
+      <p className="fo-kid-plan__head" id={`${uid}-h`}><RewardPic art="badge-mood" size={32} /><strong>Wie war dein Tag?</strong></p>
       <div className="fo-mood__faces" role="radiogroup" aria-label="Wie war dein Tag?">
         {MOODS.map(m => (
           <button key={m.v} type="button" role="radio" aria-checked={mood === m.v} aria-label={m.label} onClick={() => start(m.v)}>
