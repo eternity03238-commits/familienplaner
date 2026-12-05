@@ -10,7 +10,7 @@
 .header, .panel { max-width: 66rem; margin-inline: auto; }
 .header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1rem; margin-bottom: clamp(1.2rem, 5vh, 3rem); }
 .header > span { font-size: .85rem; color: var(--fo-ink-muted); overflow-wrap: anywhere; min-width: 0; }
-.brand { display: inline-flex; align-items: center; gap: .55rem; min-height: 44px; color: inherit; font-size: 1.25rem; font-weight: 750; text-decoration: none; }
+.brand { --fo-brand-size: 136px; display: inline-flex; align-items: center; min-height: var(--fo-touch); color: inherit; text-decoration: none; }
 
 .panel { display: grid; grid-template-columns: 1fr 1fr; overflow: hidden; border: 1px solid var(--fo-stroke); border-radius: var(--fo-radius-xl); background: var(--fo-surface); }
 

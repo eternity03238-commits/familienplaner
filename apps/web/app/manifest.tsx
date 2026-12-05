@@ -5,8 +5,8 @@ import type { MetadataRoute } from "next";
 export const dynamic = "force-static";
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "FamilyOS",
-    short_name: "FamilyOS",
+    name: "familyOS",
+    short_name: "familyOS",
     description: "Privater Familienplaner für Termine, Aufgaben und Missionen",
     lang: "de",
     start_url: ".",

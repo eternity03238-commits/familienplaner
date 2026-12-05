@@ -131,7 +131,7 @@ test("web app: no raw HTML injection, no health-route data leaks", () => {
 
 test("PWA manifest is German and stays inside the deployment path", () => {
   const m = read(join(ROOT, "apps/web/app/manifest.tsx"));
-  assert.match(m, /name: "FamilyOS"/);
+  assert.match(m, /name: "familyOS"/);
   assert.match(m, /lang: "de"/);
   assert.match(m, /start_url: "\."/, "relative start_url works on localhost and on the GitHub Pages subpath");
 });

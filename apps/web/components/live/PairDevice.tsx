@@ -67,7 +67,7 @@ export function PairDevice() {
               {!fromLink && step === "welcome" && <button type="button" className="fo-button fo-button--quiet" onClick={() => { setTyped(""); setError(null); }}>Anderen Code eingeben</button>}
             </>
           ) : step === "pin" ? (
-            <PinPad title={`Hallo ${name}!`} hint="Wähle eine geheime PIN aus 4 Ziffern. Damit öffnest du FamilyOS auf diesem Gerät." error={error} onComplete={onFirst} />
+            <PinPad title={`Hallo ${name}!`} hint="Wähle eine geheime PIN aus 4 Ziffern. Damit öffnest du familyOS auf diesem Gerät." error={error} onComplete={onFirst} />
           ) : step === "pin2" ? (
             <PinPad title="Noch einmal" hint="Gib deine PIN zur Sicherheit noch einmal ein." onComplete={onSecond} />
           ) : (

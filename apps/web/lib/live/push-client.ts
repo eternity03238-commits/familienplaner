@@ -1,5 +1,5 @@
 "use client";
-/** Switching reminders on for this device (ADR-0010). iPhone: only works when FamilyOS was added to the home screen. */
+/** Switching reminders on for this device (ADR-0010). iPhone: only works when familyOS was added to the home screen. */
 import { getSupabase } from "../supabase/browser.ts";
 
 export type PushStatus = "unsupported" | "needs_install" | "denied" | "off" | "on" | "not_configured";
@@ -26,7 +26,7 @@ export async function enablePush(): Promise<{ ok: true } | { ok: false; message:
   if (!keyRes?.ok) return { ok: false, message: "Mitteilungen sind noch nicht eingerichtet.", status: "not_configured" };
   const { publicKey } = await keyRes.json() as { publicKey: string };
   const permission = await Notification.requestPermission();
-  if (permission !== "granted") return { ok: false, message: "Ohne Erlaubnis kann FamilyOS keine Erinnerungen schicken. Du kannst sie in den iPhone-Einstellungen unter Mitteilungen → FamilyOS erlauben.", status: "denied" };
+  if (permission !== "granted") return { ok: false, message: "Ohne Erlaubnis kann familyOS keine Erinnerungen schicken. Du kannst sie in den iPhone-Einstellungen unter Mitteilungen → familyOS erlauben.", status: "denied" };
   try {
     const reg = await navigator.serviceWorker.register("/sw.js", { scope: "/" });
     await navigator.serviceWorker.ready;
