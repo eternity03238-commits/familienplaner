@@ -35,7 +35,7 @@ export function LiveCommand({ state, signOut }: { state: LiveState; signOut: () 
     return <Gate title="Die Familie konnte nicht geladen werden." text="Bitte Internetverbindung prüfen und die Seite neu laden." />;
   }
   if (state.kind === "signedOut") {
-    return <Gate title="Bitte melde dich an." text="Mit deiner E-Mail-Adresse und deinem Passwort siehst du eure Familie." href="/einrichten" cta="Zur Anmeldung" />;
+    return <Gate title="Bitte melde dich an." text="Melde dich mit deinem Google-Konto an, dann siehst du eure Familie." href="/einrichten" cta="Anmelden" />;
   }
   if (state.kind === "noFamily") {
     return (
