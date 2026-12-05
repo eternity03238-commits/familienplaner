@@ -5,7 +5,7 @@
  */
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BookOpen, Camera, CheckCircle2, Circle, Loader2, Lock, MapPin, Plus, Rocket, Send, Sparkles, Trash2, X } from "lucide-react";
+import { BookOpen, Camera, Pause, Play, Timer as TimerIcon, CheckCircle2, Circle, Loader2, Lock, MapPin, Plus, Rocket, Send, Sparkles, Trash2, X } from "lucide-react";
 import { useCallback, useId, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
 import { readHomeworkPhoto, type Proposal } from "../../lib/live/homework-client.ts";
 import { notifyRequest } from "../../lib/live/push-client.ts";
@@ -18,13 +18,15 @@ import { EmptyState, Skeleton } from "../EmptyState.tsx";
 import { SectionHeading } from "../ui.tsx";
 import { berlinDate, byDay, dayLabel, timeOf, useEvents, type CalEvent } from "../../lib/live/google-client.ts";
 import { addTaskByChild, announceChange, deleteTask, planProject, setTaskDone, useTasks, type Task } from "../../lib/live/entries.ts";
-import { checkPin, hasPin, isUnlocked, lockNow, setPin } from "../../lib/live/pin.ts";
+import { checkPin, hasPin, isOwnDevice, isUnlocked, lockNow, setOwnDevice, setPin } from "../../lib/live/pin.ts";
 import type { LiveFamily } from "../../lib/live/session.ts";
 import { PinPad } from "./PinPad.tsx";
+import { addMinutes, chime, formatLeft, pauseTimer, resumeTimer, startTimer, stopTimer, suggestMinutes, useTimer } from "../../lib/live/timer.ts";
+import { useEffect } from "react";
 
 const PIN_EVENT = "familyos:pin";
 const subscribePin = (fn: () => void) => { window.addEventListener(PIN_EVENT, fn); return () => window.removeEventListener(PIN_EVENT, fn); };
-const pinState = () => (!hasPin() ? "none" : isUnlocked() ? "open" : "locked");
+const pinState = () => (isOwnDevice() ? "open" : !hasPin() ? "none" : isUnlocked() ? "open" : "locked");
 const notifyPin = () => window.dispatchEvent(new Event(PIN_EVENT));
 
 export function LiveExplore({ family }: { family: LiveFamily }) {
@@ -60,6 +62,8 @@ function PinGate({ name, mode }: { name: string; mode: "none" | "locked" }) {
       <PinPad title={mode === "none" ? (first ? "Noch einmal" : `Hallo ${name}!`) : `Hallo ${name}!`}
         hint={mode === "none" ? (first ? "Gib deine neue PIN zur Sicherheit noch einmal ein." : "Wähle eine geheime PIN aus 4 Ziffern.") : "Gib deine PIN ein."}
         error={error} onComplete={onPin} />
+      {mode === "none" && !first && <button type="button" className="fo-button fo-button--secondary" onClick={() => { setOwnDevice(true); notifyPin(); }}>
+        Ohne PIN – das ist mein eigenes iPhone mit Face ID</button>}
       <p className="fo-live-small">PIN vergessen? Mama oder Papa können das Gerät abmelden und neu verbinden.</p>
       <SwitchToParent childName={name} />
     </div>
@@ -67,6 +71,10 @@ function PinGate({ name, mode }: { name: string; mode: "none" | "locked" }) {
 }
 
 function ChildViews({ family }: { family: LiveFamily }) {
+  return <><TimerBar /><ChildView family={family} /></>;
+}
+
+function ChildView({ family }: { family: LiveFamily }) {
   const path = usePathname().replace(/\/$/, "");
   if (path.endsWith("/kalender")) return <ChildCalendar />;
   if (path.endsWith("/missionen")) return <ChildMissions family={family} />;
@@ -160,12 +168,13 @@ function MissionList({ tasks, today }: { tasks: Task[]; today: string }) {
   return (
     <ul className="fo-kid-missions">
       {tasks.map(t => (
-        <li key={t.id} data-done={t.done || party === t.id} data-party={party === t.id}>
+        <li key={t.id} data-done={t.done || party === t.id} data-party={party === t.id} className="fo-kid-mission">
           <button type="button" onClick={() => toggle(t)} aria-pressed={t.done}>
             {t.done || party === t.id ? <CheckCircle2 size={28} aria-hidden="true" /> : <Circle size={28} aria-hidden="true" />}
             <span><strong>{t.title}</strong><small>{t.done ? "Geschafft!" : dueHint(t.dueOn, today)}</small></span>
             {party === t.id && <Sparkles className="fo-kid-sparkle" size={24} aria-hidden="true" />}
           </button>
+          {!t.done && party !== t.id && <TimerStart task={t} />}
         </li>
       ))}
     </ul>
@@ -427,6 +436,70 @@ function KidAdd({ family }: { family: LiveFamily }) {
   );
 }
 
+/** ⏱ next to a mission: pick minutes, then the bar on top counts down. */
+function TimerStart({ task }: { task: Task }) {
+  const [open, setOpen] = useState(false);
+  const { timer } = useTimer();
+  if (!open) return <button type="button" className="fo-kid-timerbtn" aria-label={`Timer für „${task.title}“`} onClick={() => setOpen(true)}><TimerIcon size={22} aria-hidden="true" /></button>;
+  const pick = suggestMinutes(task.title);
+  return (
+    <div className="fo-kid-timerpick" role="group" aria-label="Wie lange?">
+      {[5, 10, 15, 20, 30].map(m => (
+        <button key={m} type="button" data-suggested={m === pick} onClick={() => { startTimer(task.id, task.title, m); setOpen(false); }}>{m} Min</button>
+      ))}
+      <button type="button" className="fo-live-icon" aria-label="Kein Timer" onClick={() => setOpen(false)}><X size={16} aria-hidden="true" /></button>
+      {timer && timer.taskId !== task.id && <small>Der Timer für „{timer.title}“ wird ersetzt.</small>}
+    </div>
+  );
+}
+
+/** Running timer on every child page: ring-free bar with time left, pause, stop; at the end: chime + "Geschafft?". */
+function TimerBar() {
+  const { timer, left } = useTimer();
+  const over = !!timer && left === 0;
+  const rang = useRef<string | null>(null);
+  const key = timer ? `${timer.taskId}:${timer.minutes}` : null;
+  useEffect(() => { if (over && key && rang.current !== key) { chime(); rang.current = key; } }, [over, key]);
+  if (!timer) return null;
+  const total = timer.minutes * 60_000, paused = timer.pausedLeftMs !== null;
+  return (
+    <section className="fo-kid-timer" data-over={over} aria-live="polite" aria-label="Timer">
+      <div className="fo-kid-timer__row">
+        <TimerIcon size={20} aria-hidden="true" />
+        <span className="fo-kid-timer__title"><strong>{over ? "Zeit um!" : formatLeft(left)}</strong><small>{timer.title}</small></span>
+        {!over && <button type="button" className="fo-live-icon" aria-label={paused ? "Weiter" : "Pause"} onClick={() => (paused ? resumeTimer(timer) : pauseTimer(timer))}>
+          {paused ? <Play size={18} aria-hidden="true" /> : <Pause size={18} aria-hidden="true" />}</button>}
+        <button type="button" className="fo-live-icon" aria-label="Timer beenden" onClick={stopTimer}><X size={18} aria-hidden="true" /></button>
+      </div>
+      {!over && <div className="fo-kid-progress" role="img" aria-label={`${formatLeft(left)} übrig`}><span style={{ inlineSize: `${((total - left) / total) * 100}%` }} /></div>}
+      {over && <div className="fo-kid-timer__row">
+        <button type="button" className="fo-button fo-button--primary" onClick={() => void setTaskDone(timer.taskId, true).then(r => { stopTimer(); if (r.ok) announceChange(); })}>Geschafft – abhaken</button>
+        <button type="button" className="fo-button fo-button--secondary" onClick={() => addMinutes(timer, 5)}>5 Min mehr</button>
+      </div>}
+    </section>
+  );
+}
+
+/** Own iPhone → no PIN; shared device → PIN. Switching to "own" needs the current PIN once (no sibling shortcut). */
+function DeviceLock() {
+  const own = useSyncExternalStore(subscribePin, isOwnDevice, () => false);
+  const [asking, setAsking] = useState(false), [err, setErr] = useState<string | null>(null);
+  if (asking) return <PinPad title="PIN zur Bestätigung" hint="Danach öffnet sich die App ohne PIN." error={err}
+    onComplete={pin => void checkPin(pin).then(ok => { if (!ok) { setErr("Falsche PIN."); return; } setOwnDevice(true); setAsking(false); notifyPin(); })} />;
+  return (
+    <section aria-labelledby="dev-lock" className="fo-kid-plan">
+      <p className="fo-kid-plan__head" id="dev-lock"><Lock size={18} aria-hidden="true" /><strong>{own ? "Öffnet ohne PIN" : "Öffnet mit PIN"}</strong></p>
+      <p className="fo-live-small">{own ? "Dein iPhone schützt die App schon mit Face ID." : "Gut für Geräte, die sich Geschwister teilen."}</p>
+      {own
+        ? <button type="button" className="fo-button fo-button--secondary" onClick={() => { setOwnDevice(false); notifyPin(); }}>PIN einrichten (geteiltes Gerät)</button>
+        : <>
+            <button type="button" className="fo-button fo-button--secondary" onClick={() => { setErr(null); setAsking(true); }}>Ohne PIN öffnen (eigenes iPhone)</button>
+            <button type="button" className="fo-button fo-button--secondary" onClick={() => { lockNow(); notifyPin(); }}><Lock size={16} aria-hidden="true" />Jetzt sperren</button>
+          </>}
+    </section>
+  );
+}
+
 /**
  * Projekte: bigger things (Referat, Plakat, Lesetagebuch …) planned in small steps. Detected projects wait with a
  * "Schritte planen" button; the planner suggests steps and dates that the child edits (ideally with a parent).
@@ -554,7 +627,7 @@ function ChildProfile({ family }: { family: LiveFamily }) {
     <div className="fo-live">
       <header className="fo-viewhead"><h1>{me.name}</h1><p>{family.familyName}</p></header>
       <PushSettings child />
-      <button type="button" className="fo-button fo-button--secondary" onClick={() => { lockNow(); notifyPin(); }}><Lock size={16} aria-hidden="true" />Jetzt sperren</button>
+      <DeviceLock />
       <p className="fo-live-small">Mama oder Papa sehen in ihrer App, welche Missionen du geschafft hast und was du selbst eingetragen hast.</p>
       <Link className="fo-live-link" href="/explore">Zurück zu meinem Tag</Link>
     </div>

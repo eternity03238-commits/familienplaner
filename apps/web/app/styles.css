@@ -575,3 +575,22 @@ main.fo-pair .fo-art-enabled.fo-hero.fo-pair__hero { margin-inline: 0; inline-si
 .fo-kid-steps li { display: grid; grid-template-columns: 1fr auto auto; gap: var(--fo-space-2); align-items: center; }
 .fo-kid-steps input[type="date"] { inline-size: 9.5rem; }
 @media (max-width: 400px) { .fo-kid-steps li { grid-template-columns: 1fr auto; } .fo-kid-steps input:first-child { grid-column: 1 / -1; } }
+/* Focus timer (Sprint 2): button next to a mission, minute picker, sticky bar on top. */
+.fo-kid-mission { display: flex; flex-wrap: wrap; align-items: center; gap: var(--fo-space-2); }
+.fo-kid-mission > button:first-child { flex: 1 1 0; min-inline-size: 0; }
+.fo-kid-timerbtn { inline-size: 44px; block-size: 44px; display: grid; place-items: center; border-radius: 50%; border: 1px solid var(--fo-stroke); background: var(--fo-surface); color: var(--fo-ink); }
+.fo-kid-timerpick { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: var(--fo-space-2); align-items: center; }
+.fo-kid-timerpick > button:not(.fo-live-icon) { min-block-size: 44px; padding: 0 var(--fo-space-3); border-radius: var(--fo-radius-md); border: 1px solid var(--fo-stroke); background: var(--fo-surface); color: var(--fo-ink); font-weight: 700; }
+.fo-kid-timerpick > button[data-suggested="true"] { background: var(--fo-interactive); color: var(--fo-interactive-ink); border-color: transparent; }
+.fo-kid-timerpick small { flex-basis: 100%; color: var(--fo-ink-muted); }
+.fo-kid-timer { position: sticky; inset-block-start: 0; z-index: 20; display: grid; gap: var(--fo-space-2); padding: var(--fo-space-3) var(--fo-space-4); background: var(--fo-surface-raised); border-block-end: 1px solid var(--fo-stroke); }
+.fo-kid-timer__row { display: flex; align-items: center; gap: var(--fo-space-2); flex-wrap: wrap; }
+.fo-kid-timer__title { flex: 1; display: grid; min-inline-size: 0; }
+.fo-kid-timer__title strong { font-size: 1.5rem; font-variant-numeric: tabular-nums; }
+.fo-kid-timer__title small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--fo-ink-muted); }
+.fo-kid-timer[data-over="true"] { background: var(--fo-interactive); color: var(--fo-interactive-ink); }
+.fo-kid-timer[data-over="true"] small { color: inherit; }
+.fo-live-subhead { margin: var(--fo-space-4) 0 var(--fo-space-2); font-size: 1rem; }
+.fo-live-kids { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--fo-space-2); }
+.fo-live-kids li { display: grid; gap: 2px; padding: var(--fo-space-3) var(--fo-space-4); background: var(--fo-surface); border: 1px solid var(--fo-stroke); border-radius: var(--fo-radius-md); }
+.fo-live-kids span { color: var(--fo-ink-muted); font-size: 0.9375rem; }

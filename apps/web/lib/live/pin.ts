@@ -18,6 +18,16 @@ async function derive(pin: string, salt: Uint8Array<ArrayBuffer>) {
 const store = { get: (k: string) => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* storage off */ } } };
 
 export const hasPin = () => !!store.get(KEY);
+
+/**
+ * "Eigenes Gerät": the child's own iPhone is already protected by Face ID, so the app opens without a PIN
+ * (Sprint 2, A1). Shared devices keep the PIN. Stored per device; switching to the parents' area always needs Google.
+ */
+const OWN = "familyos.pin.own-device";
+export const isOwnDevice = () => store.get(OWN) === "1";
+export function setOwnDevice(own: boolean) {
+  try { if (own) { localStorage.setItem(OWN, "1"); localStorage.removeItem(KEY); } else localStorage.removeItem(OWN); } catch { /* storage off */ }
+}
 export async function setPin(pin: string) {
   if (!validPin(pin)) throw new Error("PIN must be 4 digits");
   const salt = crypto.getRandomValues(new Uint8Array(new ArrayBuffer(16)));

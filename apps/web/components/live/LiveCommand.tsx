@@ -11,6 +11,8 @@ import { DeviceTickets } from "./DeviceTickets.tsx";
 import { EditEventButton, EditTaskButton } from "./EditEntry.tsx";
 import { disconnectBeste, startBeste, syncBesteNow, useAutoBesteSync, useBesteConnections } from "../../lib/live/beste-client.ts";
 import { PushSettings } from "./PushSettings.tsx";
+import { planKidDay, studyPlans } from "../../lib/live/kid-plan.ts";
+import { childProjects } from "../../lib/live/projects.ts";
 import { SwitchToParent } from "./SwitchToParent.tsx";
 import { announceChange, deleteEvent, deleteEventSeries, deleteTask, deleteTaskSeries, setTaskDone, useTasks, type Task } from "../../lib/live/entries.ts";
 import { REPEAT_LABEL, type Repeat } from "../../lib/quick/parse.ts";
@@ -47,10 +49,10 @@ export function LiveCommand({ state, signOut }: { state: LiveState; signOut: () 
       </div>
     );
   }
-  const view = path.endsWith("/verbindungen") ? <Connections live={{ google_calendar: <GoogleLive />, beste_schule: <BesteLive family={family} /> }} />
-    : path.endsWith("/kalender") ? <LiveCalendar family={family} />
+  // "Verbindungen" moved into "Familie"; the old address stays because Google/beste.schule return there after sign-in.
+  const view = path.endsWith("/kalender") ? <LiveCalendar family={family} />
     : path.endsWith("/planung") ? <LivePlanning family={family} />
-    : path.endsWith("/profil") ? <LiveProfile family={family} email={email} signOut={signOut} />
+    : path.endsWith("/profil") || path.endsWith("/verbindungen") ? <LiveProfile family={family} email={email} signOut={signOut} />
     : <LiveHome family={family} />;
   return <>{view}<QuickAdd family={family} /><AutoBeste /></>;
 }
@@ -91,23 +93,24 @@ function LiveHome({ family }: { family: LiveFamily }) {
   const steps: { done: boolean; title: string; text: string; href: string; Icon: typeof Users }[] = [
     { done: children.length > 0, title: "Kinder eintragen", text: children.length ? children.map(c => c.name).join(", ") : "Noch keine Kinder.", href: "/einrichten", Icon: Users },
     { done: adults(family).length > 1, title: "Partner einladen", text: adults(family).length > 1 ? "Ihr plant zu zweit." : "Teile einen Einladungslink.", href: "/command/profil#live-invite", Icon: UserPlus },
-    { done: connected, title: "Google Kalender verbinden", text: connected ? `Verbunden: ${google.items.map(c => c.account).join(", ")}` : "Dann erscheinen deine Termine hier.", href: "/command/verbindungen", Icon: CalendarDays },
-    { done: false, title: "Kindergeräte verbinden", text: "Ticket zeigen, Kind scannt, PIN wählen, fertig.", href: "/command/profil", Icon: Smartphone }
+    { done: connected, title: "Google Kalender verbinden", text: connected ? `Verbunden: ${google.items.map(c => c.account).join(", ")}` : "Dann erscheinen deine Termine hier.", href: "/command/profil#live-calendars", Icon: CalendarDays },
+    { done: false, title: "Kindergeräte verbinden", text: "Ticket zeigen, Kind scannt, PIN wählen, fertig.", href: "/command/profil#live-kids", Icon: Smartphone }
   ];
   return (
     <div className="fo-live">
       <Head eyebrow={today()} title={`Hallo${me ? ` ${me.name}` : ""}.`} text={family.familyName} />
+      <KidsToday family={family} />
       <section aria-labelledby="live-today">
         <SectionHeading id="live-today" title="Heute" />
         {ev.loading ? <Skeleton lines={2} label="Termine werden geladen" />
           : todayEvents.length ? <EventList events={todayEvents} family={family} />
           : connected ? <EmptyState title="Heute steht nichts an.">Dein Google Kalender ist verbunden. Neue Termine erscheinen hier automatisch.</EmptyState>
-          : <EmptyState title="Noch keine Termine." action={<Link className="fo-button fo-button--secondary" href="/command/verbindungen"><Plug size={16} aria-hidden="true" />Google Kalender verbinden</Link>}>
+          : <EmptyState title="Noch keine Termine." action={<Link className="fo-button fo-button--secondary" href="/command/profil#live-calendars"><Plug size={16} aria-hidden="true" />Google Kalender verbinden</Link>}>
               Verbinde deinen Google Kalender, dann steht hier, was heute ansteht.
             </EmptyState>}
       </section>
       <OpenTasks family={family} />
-      <section aria-labelledby="live-start">
+      {steps.slice(0, 3).some(x => !x.done) && <section aria-labelledby="live-start">
         <SectionHeading id="live-start" title="So geht es weiter" />
         <ol className="fo-live-steps">
           {steps.map(s => (
@@ -120,8 +123,37 @@ function LiveHome({ family }: { family: LiveFamily }) {
             </li>
           ))}
         </ol>
-      </section>
+      </section>}
     </div>
+  );
+}
+
+/** One line per child: today's homework, next class test with learning-plan progress, running project (B1). */
+function KidsToday({ family }: { family: LiveFamily }) {
+  const { loading, tasks } = useTasks();
+  const day = berlinDate(new Date());
+  const children = kids(family);
+  if (!children.length) return null;
+  return (
+    <section aria-labelledby="live-kids-today">
+      <SectionHeading id="live-kids-today" title="Kinder heute" />
+      {loading ? <Skeleton lines={2} label="Kinder werden geladen" /> : (
+        <ul className="fo-live-kids">
+          {children.map(c => {
+            const mine = tasks.filter(t => t.childId === c.personId);
+            const d = planKidDay(mine, day), exam = studyPlans(mine, day)[0], proj = childProjects(mine, day).planned[0];
+            return (
+              <li key={c.personId}>
+                <strong>{c.name}</strong>
+                <span>{d.total ? `Heute ${d.doneCount} von ${d.total} erledigt${d.allDone ? " ✓" : ""}` : "Heute nichts zu tun"}</span>
+                {exam && <span>{exam.subject}-Arbeit {dayLabel(exam.testDay)} · Lernplan {exam.done}/{exam.steps.length}</span>}
+                {proj && <span>{proj.project.title} · {proj.done}/{proj.steps.length} Schritte</span>}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </section>
   );
 }
 
@@ -136,7 +168,7 @@ function LiveCalendar({ family }: { family: LiveFamily }) {
       <Head eyebrow="Kalender" title="Die nächsten 7 Tage" text={family.familyName} />
       {ev.loading ? <Skeleton lines={4} label="Termine werden geladen" />
         : google.items.length === 0 && ev.events.length === 0
-          ? <EmptyState title="Der Kalender ist noch leer." action={<Link className="fo-button fo-button--secondary" href="/command/verbindungen"><CalendarPlus size={16} aria-hidden="true" />Google Kalender verbinden</Link>}>
+          ? <EmptyState title="Der Kalender ist noch leer." action={<Link className="fo-button fo-button--secondary" href="/command/profil#live-calendars"><CalendarPlus size={16} aria-hidden="true" />Google Kalender verbinden</Link>}>
               Tippe unten auf „Eintragen“ und schreib zum Beispiel „Freitag 15 Uhr Schwimmen“. Oder verbinde deinen Google Kalender.
             </EmptyState>
           : days.map(d => (
@@ -465,24 +497,48 @@ function PartnerInvite({ family }: { family: LiveFamily }) {
   );
 }
 
+/**
+ * "Familie": everything to set up, grouped by who it is about (Sprint 2, B5).
+ * Kinder (devices, school) · Erwachsene (partner) · Kalender (Google, who sees what) · Erinnerungen · Konto.
+ */
 function LiveProfile({ family, email, signOut }: { family: LiveFamily; email: string; signOut: () => Promise<void> }) {
   return (
     <div className="fo-live">
-      <Head eyebrow="Profil" title={family.familyName} text={`Angemeldet als ${email}`} />
-      <section aria-labelledby="live-members">
-        <SectionHeading id="live-members" title="Familie" action={<Link className="fo-live-link" href="/einrichten">Ändern</Link>} />
-        <ul className="fo-live-members">
-          {family.members.map(m => (
-            <li key={m.personId}><span aria-hidden="true">{m.name[0]}</span><strong>{m.name}{m.isMe ? " (du)" : ""}</strong><small>{m.role === "child" ? "Kind" : "Erwachsen"}</small></li>
-          ))}
-        </ul>
+      <Head eyebrow="Familie" title={family.familyName} text="Hier richtest du alles ein – nach Personen sortiert." />
+      <section aria-labelledby="live-kids" id="live-kids">
+        <SectionHeading id="live-kids-h" title="Kinder" action={<Link className="fo-live-link" href="/einrichten">Kind hinzufügen</Link>} />
+        <MemberList members={kids(family)} />
+        <h3 className="fo-live-subhead">Geräte der Kinder</h3>
+        <DeviceTickets family={family} />
+        <h3 className="fo-live-subhead">Schule (beste.schule)</h3>
+        <BesteLive family={family} />
+      </section>
+      <section aria-labelledby="live-adults">
+        <SectionHeading id="live-adults" title="Erwachsene" />
+        <MemberList members={adults(family)} />
+        <PartnerInvite family={family} />
+      </section>
+      <section aria-labelledby="live-calendars" id="live-calendars">
+        <SectionHeading id="live-calendars-h" title="Kalender" />
+        <p className="fo-live-small">Verbinde Google Kalender und wähle, wer welchen Kalender sieht.</p>
+        <GoogleLive />
       </section>
       <PushSettings />
-      <PartnerInvite family={family} />
-      <DeviceTickets family={family} />
-      <Link className="fo-button fo-button--secondary" href="/command/verbindungen"><Plug size={16} aria-hidden="true" />Verbindungen</Link>
-      <ActionButton tone="quiet" onClick={() => void signOut()}><LogOut size={16} aria-hidden="true" />Abmelden</ActionButton>
+      <section aria-labelledby="live-account">
+        <SectionHeading id="live-account" title="Konto" />
+        <p className="fo-live-small">Angemeldet als {email}</p>
+        <ActionButton tone="quiet" onClick={() => void signOut()}><LogOut size={16} aria-hidden="true" />Abmelden</ActionButton>
+      </section>
     </div>
+  );
+}
+
+function MemberList({ members }: { members: LiveFamily["members"] }) {
+  if (!members.length) return <p className="fo-live-small">Noch niemand eingetragen.</p>;
+  return (
+    <ul className="fo-live-members">
+      {members.map(m => <li key={m.personId}><span aria-hidden="true">{m.name[0]}</span><strong>{m.name}{m.isMe ? " (du)" : ""}</strong><small>{m.role === "child" ? "Kind" : "Erwachsen"}</small></li>)}
+    </ul>
   );
 }
 

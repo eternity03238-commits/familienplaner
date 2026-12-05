@@ -7,10 +7,10 @@ import { LiveCommand } from "../live/LiveCommand.tsx";
 import { useLiveSession } from "../../lib/live/session.ts";
 
 const nav = [
-  { href: "/command", label: "Familie", Icon: House },
+  { href: "/command", label: "Heute", Icon: House },
   { href: "/command/kalender", label: "Kalender", Icon: CalendarDays },
-  { href: "/command/planung", label: "Planung", Icon: Layers3 },
-  { href: "/command/profil", label: "Profil", Icon: UserRound }
+  { href: "/command/planung", label: "Aufgaben", Icon: Layers3 },
+  { href: "/command/profil", label: "Familie", Icon: UserRound }
 ];
 /** Preview build: demo screens. Live build (Supabase configured): the family's real data, never demo data. */
 export function CommandFrame({ children }: { children: ReactNode }) {
