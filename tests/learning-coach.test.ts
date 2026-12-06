@@ -195,3 +195,11 @@ test("parents see planned sessions: study steps, project stages and accepted rev
     t({ parentTaskId: "p", done: true }), t({ childId: "b", title: "Wiederholen: x" })], "a", "2026-12-06");
   assert.deepEqual(out.map(x => [x.title, x.dueOn]), [["Mathe S. 3", "2026-12-07"], ["Wiederholen: Brüche", "2026-12-08"]]);
 });
+
+test("Anstehend (7 Tage) counts open journey deadlines and planned sessions, each task once", async () => {
+  const { weekLoad } = await import("../apps/web/lib/live/learning-overview.ts");
+  const row = { child_person_id: "a", task_id: "t1", task_title: "x", due_on: "2026-12-08", method_id: "recall", state: "in_progress", steps_total: 4, steps_done: 1, steps_skipped: 0,
+    checked_correct: 0, checked_total: 0, asked_parent: false, active_minutes: 0, started_at: null, completed_at: null, updated_at: "2026-12-07T09:00:00Z" };
+  assert.equal(weekLoad([row], "a", "2026-12-07", [{ id: "t1" }, { id: "t2" }]).deadlines, 2);
+  assert.equal(weekLoad([], "a", "2026-12-07", [{ id: "t2" }, { id: "t3" }]).deadlines, 2, "planned sessions count without any journey");
+});

@@ -1102,3 +1102,21 @@ button.fo-live-link:disabled { opacity: .5; cursor: default; }
 .fo-coach-plan li[data-state="done"] .fo-coach-plan__n { background: var(--fo-success-tint, var(--fo-paper-mint)); color: var(--fo-success); }
 .fo-coach-stations { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 .fo-coach-stations li { display: flex; align-items: center; gap: var(--fo-space-2); padding: 6px 8px; border-radius: var(--fo-radius-md); background: var(--fo-surface-hover); overflow-wrap: anywhere; }
+
+/* Eltern › Lernen im Stil des Lerncoachs (Papierkarten, Pinselakzente, Originalbilder) */
+.fo-learn-child { border-top: 0; padding: var(--fo-space-4); }
+.fo-learn-child h2 { font-family: var(--fo-font-display, inherit); font-size: 1.5rem; }
+.fo-learn-item { background: var(--fo-surface-hover); border: 0; }
+.fo-learn-item__head { align-items: center; }
+.fo-learn-item__head strong { flex: 1; min-inline-size: 0; }
+.fo-learn-item--row { display: flex; align-items: center; gap: var(--fo-space-2); }
+.fo-learn-item--row .fo-learn-item__head { flex: 1; min-inline-size: 0; }
+.fo-learn-item .fo-coach-helprow { margin: 0; padding: 8px; border-radius: var(--fo-radius-md); background: var(--fo-surface); font-size: var(--fo-type-small); }
+.fo-learn-sub { margin-block-start: var(--fo-space-2); }
+.fo-tile--learn { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 120px; align-items: center; gap: var(--fo-space-3);
+  background:
+    radial-gradient(140px 60px at 0 0, color-mix(in srgb, var(--fo-paper-blue) 40%, transparent), transparent 72%),
+    radial-gradient(160px 70px at 100% 100%, color-mix(in srgb, var(--fo-paper-butter) 34%, transparent), transparent 72%),
+    var(--fo-surface); }
+.fo-tile--learn__text { display: grid; gap: 2px; min-inline-size: 0; }
+.fo-tile--learn .fo-coach-art--card { inline-size: 120px; }

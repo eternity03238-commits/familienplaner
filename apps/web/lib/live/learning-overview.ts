@@ -13,14 +13,15 @@ export const addDays = (ymd: string, n: number) => new Date(Date.parse(`${ymd}T1
 export function weekStart(today: string) { const wd = (new Date(`${today}T12:00:00Z`).getUTCDay() + 6) % 7; return addDays(today, -wd); }
 
 /** Weekly load per child – pure, tested. */
-export function weekLoad(rows: JourneyRow[], child: string, today: string) {
+export function weekLoad(rows: JourneyRow[], child: string, today: string, planned: { id: string }[] = []) {
   const mon = weekStart(today), in7 = addDays(today, 7);
   const mine = rows.filter(r => r.child_person_id === child);
   const thisWeek = mine.filter(r => berlinDate(new Date(r.updated_at)) >= mon);
   return {
     minutes: thisWeek.reduce((s, r) => s + r.active_minutes, 0),
     steps: thisWeek.reduce((s, r) => s + r.steps_done, 0),
-    deadlines: mine.filter(r => r.due_on && r.due_on >= today && r.due_on <= in7 && r.state !== "completed" && r.state !== "cancelled").length,
+    // Upcoming = open journeys due within 7 days plus planned sessions (study steps, project stages, reviews), each task once.
+    deadlines: new Set([...mine.filter(r => r.due_on && r.due_on >= today && r.due_on <= in7 && r.state !== "completed" && r.state !== "cancelled").map(r => r.task_id), ...planned.map(t => t.id)]).size,
   };
 }
 

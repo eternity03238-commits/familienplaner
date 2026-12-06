@@ -12,11 +12,12 @@ import { ChildShares } from "./ChildShares.tsx";
 import { RewardsAdmin, RewardsNudge } from "./Rewards.tsx";
 import { MoodTrends } from "./MoodTrends.tsx";
 import { LearningOverview } from "./LearningOverview.tsx";
+import { Art } from "./CoachArt.tsx";
+import { parentTip } from "../../lib/live/parent-tip.ts";
 import { FamilyStats } from "./FamilyStats.tsx";
 import { useExamTopics } from "../../lib/live/exam-topics.ts";
 import { FamilyTaktColors } from "./TaktColors.tsx";
 import { useTaktColors } from "../../lib/live/look-client.ts";
-import { learning } from "@familyos/planning";
 import { TaktKnot, TaktLegend, type TaktPart } from "./TaktKnot.tsx";
 import { taktStreak, type PersonColor } from "../../lib/live/takt.ts";
 import { artUrl } from "../../lib/art/paths.ts";
@@ -201,10 +202,13 @@ function LiveHome({ family }: { family: LiveFamily }) {
           <span className="fo-tile__title">Verlauf der Kinder</span>
           <span className="fo-tile__meta">Gesichter im Vergleich</span>
         </Link>
-        <Link href="/command/lernen" className="fo-tile">
-          <span className="fo-tile__label"><GraduationCap size={16} aria-hidden="true" />Lernen</span>
-          <span className="fo-tile__title">Lernwege der Kinder</span>
-          <span className="fo-tile__meta">Schritte, Fristen, Bitten um Hilfe</span>
+        <Link href="/command/lernen" className="fo-tile fo-tile--learn">
+          <span className="fo-tile--learn__text">
+            <span className="fo-tile__label"><GraduationCap size={16} aria-hidden="true" />Lernen</span>
+            <span className="fo-tile__title">Lernwege der Kinder</span>
+            <span className="fo-tile__meta">Geplant, geschafft, Bitten um Hilfe</span>
+          </span>
+          <Art id="parent-coach" size="card" />
         </Link>
         <section className="fo-tile fo-tile--mine" aria-labelledby="tile-mine">
           <span className="fo-tile__label" id="tile-mine"><Check size={16} aria-hidden="true" />Meine Aufgaben</span>
@@ -426,15 +430,6 @@ function taskWho(t: Task, family: LiveFamily): string {
  * Elterncoach (SPEC.md „Eltern“): a concrete, supportive suggestion for a child's explicit help request – built from
  * the task title only (no answers, no reflections). Support, not control.
  */
-function parentTip(taskTitle: string): string {
-  const type = learning.classify({ title: taskTitle });
-  const TIP: Partial<Record<learning.TaskType, string>> = {
-    math: "Tipp: Lass dir den Rechenweg erklären, bevor du hilfst.", nonfiction: "Tipp: Frag, worum es im Text geht – in einem Satz.",
-    vocabulary: "Tipp: Frag fünf Wörter ab, eins nach dem anderen.", presentation: "Tipp: Lass dir die erste Minute des Referats erzählen.",
-    essay: "Tipp: Lass dir die Gliederung zeigen, nicht den ganzen Text.", exam: "Tipp: Frag, welches Thema am schwersten ist, und übt nur das kurz.",
-  };
-  return TIP[type] ?? "Tipp: Frag zuerst, was schon klappt.";
-}
 
 /** "Weitergeben an …": a grown-up hands a task on (0024). A native select: big targets on the iPhone, no extra dialog. */
 function PassOn({ task, family }: { task: Task; family: LiveFamily }) {
