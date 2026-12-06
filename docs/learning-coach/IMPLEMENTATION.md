@@ -50,12 +50,29 @@ Unterlagen: `SPEC.md`, `OPUS_5_5_HANDOFF.md`, `ASSETS.md`, `MOEWENFLUG_INTEGRATI
 4. **Assets und Collage** (unten) – visuelle Freigabe bleibt bis dahin offen.
 5. Methoden mit Status `review` redaktionell freigeben (Loci, Kette, Körperliste).
 
-## Assets und Designvorlage – Prüfergebnis
+## Assets und Designvorlage – Stand 6.12.2026
 
-- `docs/learning-coach/design/a_clean_infographic_app_concept_collage_in_a_brigh.png`: **fehlt** in allen Branches (`git ls-tree` über alle Remote-Branches) und in den Uploads dieser Sitzung.
-- 35 WebP-Dateien `apps/web/public/learning-coach/*.webp`: **0 von 35 vorhanden.** Betroffen: alle Methodenkarten, Heute-Kacheln, Methodenkoffer, Fokus/Pause, Erfolge, Elterncoach, Lernwelt (Zuordnung siehe `OPUS_5_5_HANDOFF.md`).
-- Die Bild-ID je Methode ist im Register hinterlegt (`image`), damit die Dateien ohne Codeänderung eingebunden werden können, sobald sie im Repo liegen.
-- Die Zehn-Ansichten-Zuordnung zur Collage und der Screenshot-Vergleich sind erst mit der Originaldatei möglich.
+- **Quelle:** Die Collage und alle 35 WebP-Dateien kommen aus Branch `docs/learning-coach-v1` (Commit „add 35 original familyOS learning coach illustrations“). Sie wurden unverändert übernommen.
+- **Geprüft:** Jede Datei wurde geöffnet. Motiv und Größe stimmen mit ASSETS.md überein: 17 Dateien in 1200 × 900, 18 in 480 × 360.
+- **Zuordnung:** `apps/web/lib/art/coach-art.ts` ist eine feste, typisierte Liste mit deutschem Alttext und berücksichtigt den basePath. Kein Dateiname wird aus Daten gebaut.
+- **Darstellung:** Die Bilder stehen neben ihrem Text und sind deshalb dekorativ (`alt=""`).
+- **Eingebaut (Kind):**
+  - Lernen-Start nach Ansicht 1 und 2 der Collage: `learning-world`, Kacheln mit `homework` und `methods`.
+  - Aufgabenliste: je nach Aufgabe `homework`, `test-prep` oder `school-project`.
+  - Methodenkoffer: das Bild der jeweiligen Methode.
+  - Vorschlag und jeder Schritt: das Methodenbild. Sonderwege nutzen `worked-example` (Brüche), `reading`, `flashcards` und `test-prep` (Möwenflug).
+  - Außerdem: `pause`, `help` (Hilfe-Bitte), `achievement-effort` (Geschafft) und `spaced-review` (Wiederholungsvorschlag).
+- **Eingebaut (Eltern):** `/command/lernen` nutzt `parent-coach`.
+- **Noch ohne Ansicht:** Für diese Bilder gibt es die Ansichten noch nicht: `home-progress`, `routines`, `structure`, `visualize`, `reduce`, `curiosity`, `connect`, `project-plan` (Projektplanung), `competence`, `achievement-prepared`, `achievement-project` (Erfolge/Kompetenztreppe) sowie `focus` als Vollbild-Fokusansicht. Als Methodenbild der Fokus-Zeit wird `focus` bereits gezeigt.
+- **Gestaltung:** Blaue und gelbe Pinselakzente (oben links, unten rechts) auf den Coach-Karten, umgesetzt über die vorhandenen Papier-Tokens.
+- **Screenshots** (`docs/learning-coach/screenshots/`):
+  - Der echte Komponenten-Code wurde lokal mit Beispielaufgaben gerendert, bei 390 px, hell und dunkel.
+  - Alle 26 sichtbaren Bilder laden.
+  - Es gibt kein horizontales Scrollen.
+  - Elternansicht in der Vorschau geprüft (Bild lädt, 1200 px).
+- **Offen:**
+  - Vergleich auf dem echten iPhone, Ansicht für Ansicht gegen die Collage, auf dem Gerät eines Kindes. Eltern sehen in `/explore` nur die Demo.
+  - Ansichten 4 bis 10 der Collage brauchen eigene Bildschirme, die es noch nicht gibt: Schrittliste „Dein Lernweg heute“, Eselsbrücken-Eingabe, Gedächtnispalast mit Stationen, Mindmap-Ansicht, Methodenkoffer mit Fortschritt und Lernentwicklung/Kompetenztreppe.
 
 ## Tests (tatsächlich ausgeführt, siehe PR)
 
