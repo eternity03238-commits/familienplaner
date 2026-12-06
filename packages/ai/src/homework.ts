@@ -18,6 +18,7 @@ export const ModelOutput = z.object({
   tasks: z.array(z.object({
     title: z.string(),
     details: z.string().nullish(),
+    is_event: z.boolean().nullish(),
     subject: z.string().nullish(),
     due_on: z.string().nullish()
   })).max(40),
@@ -25,7 +26,7 @@ export const ModelOutput = z.object({
 });
 export type ModelOutput = z.infer<typeof ModelOutput>;
 
-export interface Proposal { title: string; dueOn: string | null; details?: string | null }
+export interface Proposal { title: string; dueOn: string | null; details?: string | null; isEvent?: boolean }
 
 /** JSON schema of the tool the model has to call (kept in sync with ModelOutput by the test). */
 export const TOOL = {
@@ -41,6 +42,7 @@ export const TOOL = {
           properties: {
             title: { type: "string", description: "Kurze Überschrift mit Fach, wie ein Kind es sagen würde, z. B. „Mathe: Buch S. 34 Nr. 2“ oder „Geo: Test lernen“ (höchstens etwa 80 Zeichen)." },
             details: { type: ["string", "null"], description: "Der vollständige Text dieses Eintrags aus dem Heft, Wort für Wort und ohne zu kürzen – z. B. alle Themen eines Tests. Null, wenn die Überschrift schon alles sagt." },
+            is_event: { type: ["boolean", "null"], description: "true, wenn es ein Termin ist und keine Aufgabe (z. B. Wandertag, Elternabend, Ausflug, Schulfest, unterrichtsfrei)." },
             subject: { type: ["string", "null"], description: "Fach, falls erkennbar." },
             due_on: { type: ["string", "null"], description: "Fälligkeit als YYYY-MM-DD, falls erkennbar, sonst null." }
           },
@@ -82,7 +84,7 @@ export function normalise(raw: unknown, today: string): { proposals: Proposal[];
     // The full text from the diary (0026: up to 2000 characters), only when it says more than the heading.
     const raw = t.details?.replace(/\s+/g, " ").trim().slice(0, 2000) || null;
     const details = raw && raw.toLowerCase() !== title.toLowerCase() ? raw : null;
-    proposals.push({ title, dueOn, details });
+    proposals.push({ title, dueOn, details, ...(t.is_event ? { isEvent: true } : {}) });
     if (proposals.length >= MAX_PROPOSALS) break;
   }
   const note = parsed.data.note?.trim().slice(0, 200) || null;

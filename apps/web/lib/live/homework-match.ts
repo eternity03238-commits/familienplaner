@@ -6,7 +6,7 @@
  *   → nicht noch einmal ("duplicate").
  * - Sonst → neue Aufgabe ("new").
  */
-export interface Proposal { title: string; dueOn: string | null; details?: string | null }
+export interface Proposal { title: string; dueOn: string | null; details?: string | null; isEvent?: boolean }
 export interface ExistingTask { id: string; title: string; dueOn: string | null; done: boolean; subject?: string | null; planEventId?: string | null; source?: string }
 export interface ExamPlan { eventId: string; subject: string; testDay: string }
 export type Match =
@@ -61,3 +61,7 @@ export function matchProposal(p: Proposal, tasks: ExistingTask[], exams: ExamPla
   if (twin) return { kind: "duplicate", taskId: "", title: twin.title };
   return { kind: "new" };
 }
+
+/** Diary lines that are appointments rather than homework (Wandertag, Elternabend …): suggested as "Termin". */
+const EVENT_WORDS = /\b(wandertag|elternabend|elterngespräch|ausflug|exkursion|klassenfahrt|schulfest|sportfest|sporttag|projekttag|projektwoche|theater|konzert|fotograf|impfung|unterrichtsfrei|schulfrei|ferien|zeugnis|tag der offenen tür|museum|kino)\b/i;
+export const looksLikeEvent = (p: Proposal) => !!p.isEvent || EVENT_WORDS.test(p.title);

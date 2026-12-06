@@ -360,6 +360,7 @@ function AgendaEvent({ e, family, colors }: { e: CalEvent; family: LiveFamily; c
           {!e.allDay && <p>{timeOf(e.startsAt!)}–{timeOf(e.endsAt!)} Uhr</p>}
           {e.recurrence && <p><Repeat2 size={14} aria-hidden="true" /> {REPEAT_LABEL[e.recurrence as Repeat]}</p>}
           {e.location && <p><MapPin size={14} aria-hidden="true" /> {e.location}</p>}
+          {e.topic && <p className="fo-agenda__topic">{e.topic}</p>}
           {editable ? (
             <span className="fo-live-actions">
               <EditEventButton event={e} mine={e.ownerId === meId} />

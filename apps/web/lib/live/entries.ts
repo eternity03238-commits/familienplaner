@@ -92,6 +92,9 @@ export const addTaskByChild = (forPerson: string, title: string, dueOn: string |
   rpc("add_task_by_child", { p_for: forPerson, p_title: title, p_due_on: dueOn, ...(details ? { p_details: details } : {}) });
 export const planProject = (task: string, steps: { title: string; dueOn: string }[]) =>
   rpc("plan_project", { p_task: task, p_steps: steps.map(s => ({ title: s.title, due_on: s.dueOn })) });
+/** A diary line that is an appointment (Wandertag …): all-day entry in the child's own calendar (0029). */
+export const addEventByChild = (title: string, date: string, details?: string | null) =>
+  rpc("add_event_by_child", { p_title: title, p_date: date, ...(details ? { p_details: details } : {}) });
 /** A diary line that belongs to a test adds its topic; the learning plan is rebuilt (0025). */
 export const addExamTopic = (event: string, topic: string) => rpc("add_exam_topic", { p_event: event, p_topic: topic });
 /** A grown-up hands a task on to another family member (0024); a repeating one moves with all open copies. */

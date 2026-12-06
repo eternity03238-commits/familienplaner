@@ -948,3 +948,7 @@ button.fo-live-link:disabled { opacity: .5; cursor: default; }
 .fo-soon__topic p { margin: 4px 0 0; font-size: .875rem; color: var(--fo-ink); overflow-wrap: anywhere; }
 .fo-kid-review__details { inline-size: 100%; box-sizing: border-box; font: inherit; font-size: 16px; line-height: 1.35; padding: 8px 10px; border-radius: var(--fo-radius-sm); border: 1px solid var(--fo-stroke); background: var(--fo-surface); color: var(--fo-ink); resize: vertical; }
 .fo-task-details { display: block; margin-block-start: 2px; font-size: .875rem; color: var(--fo-ink-muted); overflow-wrap: anywhere; white-space: pre-line; }
+.fo-kid-review__type { display: inline-flex; gap: 4px; padding: 3px; border-radius: 999px; background: var(--fo-surface-hover); }
+.fo-kid-review__type button { min-block-size: 36px; padding: 0 14px; border: 0; border-radius: 999px; background: transparent; color: var(--fo-ink); font: inherit; font-weight: 700; }
+.fo-kid-review__type button[aria-pressed="true"] { background: var(--fo-interactive); color: var(--fo-interactive-ink); }
+.fo-agenda__topic { white-space: pre-line; overflow-wrap: anywhere; }

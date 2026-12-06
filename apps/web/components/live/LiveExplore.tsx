@@ -8,7 +8,7 @@ import { usePathname } from "next/navigation";
 import { Bell, BookOpen, Camera, CheckCircle2, ChevronRight, Eye, Loader2, Lock, MapPin, Plus, Rocket, Send, Trash2, X } from "lucide-react";
 import { useCallback, useId, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
 import { readHomeworkPhoto, type Proposal } from "../../lib/live/homework-client.ts";
-import { matchProposal } from "../../lib/live/homework-match.ts";
+import { looksLikeEvent, matchProposal } from "../../lib/live/homework-match.ts";
 import { topicParts, useExamTopics } from "../../lib/live/exam-topics.ts";
 import { notifyRequest } from "../../lib/live/push-client.ts";
 import { isSchool, planKidDay, schoolList, stepLabel, studyPlans } from "../../lib/live/kid-plan.ts";
@@ -18,7 +18,7 @@ import { SwitchToParent } from "./SwitchToParent.tsx";
 import { EmptyState, Skeleton } from "../EmptyState.tsx";
 import { SectionHeading } from "../ui.tsx";
 import { berlinDate, byDay, dayLabel, timeOf, useEvents, type CalEvent } from "../../lib/live/google-client.ts";
-import { addExamTopic, addTaskByChild, announceChange, deleteTask, planProject, requestSchoolRefresh, setTaskDone, useTasks, type Task } from "../../lib/live/entries.ts";
+import { addEventByChild, addExamTopic, addTaskByChild, announceChange, deleteTask, planProject, requestSchoolRefresh, setTaskDone, useTasks, type Task } from "../../lib/live/entries.ts";
 import { checkPin, hasPin, isOwnDevice, isUnlocked, lockNow, setOwnDevice, setPin } from "../../lib/live/pin.ts";
 import type { LiveFamily } from "../../lib/live/session.ts";
 import { PinPad } from "./PinPad.tsx";
@@ -372,7 +372,7 @@ function PhotoTasks({ me, onDone }: { me: string; onDone: (text: string) => void
   const exams = studyPlans(mine, today()).map(p => ({ eventId: p.eventId, subject: p.subject, testDay: p.testDay }));
   const matchAt = (items: Proposal[], k: number) => matchProposal(items[k], mine.filter(t => !t.done), exams, items.slice(0, k));
   const uid = useId();
-  const [state, setState] = useState<{ kind: "idle" } | { kind: "reading" } | { kind: "review"; items: (Proposal & { keep: boolean })[]; note: string | null } | { kind: "error"; text: string }>({ kind: "idle" });
+  const [state, setState] = useState<{ kind: "idle" } | { kind: "reading" } | { kind: "review"; items: (Proposal & { keep: boolean; asEvent: boolean })[]; note: string | null } | { kind: "error"; text: string }>({ kind: "idle" });
   const [saving, setSaving] = useState(false);
   const pick = async (f: File | undefined) => {
     if (!f) return;
@@ -381,26 +381,30 @@ function PhotoTasks({ me, onDone }: { me: string; onDone: (text: string) => void
     if (file.current) file.current.value = "";
     if (!r.ok) { setState({ kind: "error", text: r.message }); return; }
     // Lines that are already there start unticked; the child can still tick them.
-    setState({ kind: "review", items: r.proposals.map((p, k, all) => ({ ...p, keep: matchAt(all, k).kind !== "duplicate" })), note: r.note });
+    setState({ kind: "review", items: r.proposals.map((p, k, all) => ({ ...p, keep: matchAt(all, k).kind !== "duplicate", asEvent: looksLikeEvent(p) })), note: r.note });
   };
   const save = async () => {
     if (state.kind !== "review" || saving) return;
     setSaving(true);
-    let ok = 0, topics = 0, failed: string | null = null;
+    let ok = 0, topics = 0, events = 0, failed: string | null = null;
     for (let k = 0; k < state.items.length; k++) {
       const i = state.items[k];
       if (!i.keep || !i.title.trim()) continue;
       const m = matchAt(state.items, k);
+      if (i.asEvent && m.kind !== "exam") {
+        if (!i.dueOn) { failed ??= `Für „${i.title}“ fehlt der Tag.`; continue; }
+        const r = await addEventByChild(i.title.trim(), i.dueOn, i.details?.trim() || null); if (r.ok) events++; else failed ??= r.message; continue;
+      }
       if (m.kind === "exam") { const r = await addExamTopic(m.eventId, m.topic); if (r.ok) topics++; else failed ??= r.message; continue; }
       const r = await addTaskByChild(me, i.title.trim(), i.dueOn, i.details?.trim() || null); if (r.ok) ok++; else failed ??= r.message;
     }
     setSaving(false); announceChange();
     if (failed) { setState({ kind: "error", text: `${ok} eingetragen. ${failed}` }); return; }
     setState({ kind: "idle" });
-    const parts = [ok ? (ok === 1 ? "1 Aufgabe eingetragen" : `${ok} Aufgaben eingetragen`) : "", topics ? (topics === 1 ? "1 Test ergänzt – dein Lernplan kennt jetzt das Thema" : `${topics} Tests ergänzt – deine Lernpläne kennen jetzt die Themen`) : ""].filter(Boolean);
+    const parts = [ok ? (ok === 1 ? "1 Aufgabe eingetragen" : `${ok} Aufgaben eingetragen`) : "", events ? (events === 1 ? "1 Termin im Kalender" : `${events} Termine im Kalender`) : "", topics ? (topics === 1 ? "1 Test ergänzt – dein Lernplan kennt jetzt das Thema" : `${topics} Tests ergänzt – deine Lernpläne kennen jetzt die Themen`) : ""].filter(Boolean);
     onDone(parts.length ? `${parts.join(", ")} 📸` : "Nichts Neues – alles stand schon da.");
   };
-  const edit = (k: number, patch: Partial<Proposal & { keep: boolean }>) =>
+  const edit = (k: number, patch: Partial<Proposal & { keep: boolean; asEvent: boolean }>) =>
     setState(s => s.kind === "review" ? { ...s, items: s.items.map((it, i) => i === k ? { ...it, ...patch } : it) } : s);
   return (
     <>
@@ -423,12 +427,18 @@ function PhotoTasks({ me, onDone }: { me: string; onDone: (text: string) => void
                   <input type="checkbox" checked={it.keep} aria-label={`„${it.title}“ übernehmen`} onChange={e => edit(k, { keep: e.target.checked })} />
                   <span>
                     <input value={it.title} maxLength={200} aria-label="Aufgabe" onChange={e => edit(k, { title: e.target.value })} />
-                    {m.kind !== "exam" && <input type="date" value={it.dueOn ?? ""} aria-label="Bis wann" min={today()} onChange={e => edit(k, { dueOn: e.target.value || null })} />}
+                    {m.kind !== "exam" && (
+                      <span className="fo-kid-review__type" role="group" aria-label={`„${it.title}“ eintragen als`}>
+                        <button type="button" aria-pressed={!it.asEvent} onClick={() => edit(k, { asEvent: false })}>Aufgabe</button>
+                        <button type="button" aria-pressed={it.asEvent} onClick={() => edit(k, { asEvent: true })}>Termin</button>
+                      </span>
+                    )}
+                    {m.kind !== "exam" && <input type="date" value={it.dueOn ?? ""} aria-label={it.asEvent ? "An welchem Tag" : "Bis wann"} min={today()} required={it.asEvent} onChange={e => edit(k, { dueOn: e.target.value || null })} />}
                     {it.details !== undefined && it.details !== null && (
                       <textarea className="fo-kid-review__details" value={it.details} maxLength={2000} rows={Math.min(8, Math.max(2, Math.ceil(it.details.length / 40)))}
                         aria-label="Ganzer Text aus dem Heft" onChange={e => edit(k, { details: e.target.value })} />
                     )}
-                    <small className="fo-kid-review__match">{m.kind === "exam" ? `Gehört zum ${m.subject}-Test am ${dayLabel(m.testDay)} – das Thema kommt in deinen Lernplan.`
+                    <small className="fo-kid-review__match">{it.asEvent && m.kind !== "exam" ? (it.dueOn ? `Kommt als Termin in deinen Kalender – Mama und Papa sehen ihn.` : "Termin: bitte den Tag wählen.") : m.kind === "exam" ? `Gehört zum ${m.subject}-Test am ${dayLabel(m.testDay)} – das Thema kommt in deinen Lernplan.`
                       : m.kind === "duplicate" ? `Steht schon da: „${m.title}“` : "Neu"}</small>
                   </span>
                 </li>

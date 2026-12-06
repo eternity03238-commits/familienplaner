@@ -27,3 +27,11 @@ test("same homework already there (beste.schule or earlier photo) → duplicate;
   const earlier = [{ title: "Deutsch: Gedicht lernen", dueOn: "2026-12-08" }];
   assert.equal(matchProposal({ title: "Deutsch: Gedicht auswendig lernen", dueOn: "2026-12-08" }, [], [], earlier).kind, "duplicate", "the same line twice in one photo");
 });
+
+test("diary appointments are suggested as Termin", async () => {
+  const { looksLikeEvent } = await import("../apps/web/lib/live/homework-match.ts");
+  assert.equal(looksLikeEvent({ title: "Wandertag – Rucksack mitbringen", dueOn: "2026-12-11" }), true);
+  assert.equal(looksLikeEvent({ title: "Elternabend 19 Uhr", dueOn: "2026-12-10" }), true);
+  assert.equal(looksLikeEvent({ title: "Mathe: S. 34 Nr. 2", dueOn: "2026-12-08" }), false);
+  assert.equal(looksLikeEvent({ title: "Bücher abgeben", dueOn: null, isEvent: true }), true, "the model may say so too");
+});

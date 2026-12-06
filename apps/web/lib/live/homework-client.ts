@@ -2,7 +2,7 @@
 /** Client side of ADR-0009: shrink the photo on the device, send it once, get proposals back. */
 import { getSupabase } from "../supabase/browser.ts";
 
-export interface Proposal { title: string; dueOn: string | null; details?: string | null }
+export interface Proposal { title: string; dueOn: string | null; details?: string | null; isEvent?: boolean }
 export type PhotoResult = { ok: true; proposals: Proposal[]; note: string | null } | { ok: false; message: string };
 
 /** Longest side 1600 px, JPEG ~0.8: readable handwriting, well below upload limits, strips EXIF (incl. location). */

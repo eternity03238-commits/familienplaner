@@ -744,3 +744,20 @@ test("0028: a child's task keeps the long diary text; the same task again with m
     await as(w.p1); assert.ok((await q("select details from public.tasks where id = $1", [id]))[0].details, "parents see the text");
   });
 });
+
+test("0029: a child puts a diary entry (Wandertag) into its own calendar; guardians see it; no doubles; parents use add_event", async () => {
+  await tx(async (q, as, fails) => {
+    const w = await world(q, as);
+    const day = async (n: number) => (await q("select ((now() at time zone 'Europe/Berlin')::date + $1::int)::text d", [n]))[0].d as string;
+    await as(w.dev);
+    const id = (await q("select public.add_event_by_child('Wandertag', $1::date, 'Treffpunkt 8 Uhr Schule') id", [await day(4)]))[0].id;
+    const again = (await q("select public.add_event_by_child('wandertag', $1::date, 'Treffpunkt 8 Uhr Schule, Rucksack mit Trinken und Regenjacke') id", [await day(4)]))[0].id;
+    assert.equal(again, id, "same day, same entry: one event");
+    assert.ok(String((await q("select topic from public.calendar_events where id = $1", [id]))[0].topic).includes("Regenjacke"), "longer text kept");
+    assert.equal(await fails("select public.add_event_by_child('Ausflug', '2030-01-01')"), "22023", "not years ahead");
+    assert.equal(await fails("select public.add_event($1, 'Party', true, $2::date, null, null)", [w.a, await day(2)]), "42501", "add_event stays closed for children");
+    await as(w.p1); assert.equal((await q("select owner_person_id from public.calendar_events where id = $1", [id]))[0].owner_person_id, w.a, "guardian sees it, owned by the child");
+    assert.equal(await fails("select public.add_event_by_child('x', $1::date)", [await day(1)]), "42501", "parents use add_event");
+    await as(w.stranger); assert.equal((await q("select 1 from public.calendar_events where id = $1", [id])).length, 0);
+  });
+});
