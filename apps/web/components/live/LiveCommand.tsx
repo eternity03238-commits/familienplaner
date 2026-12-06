@@ -120,7 +120,8 @@ function LiveHome({ family }: { family: LiveFamily }) {
     const mine = tasks.filter(t => t.childId === c.personId);
     return { ...c, day: planKidDay(mine, range.day), exam: studyPlans(mine, range.day)[0], dueTomorrow: mine.filter(t => !t.done && t.dueOn === tomorrow).length };
   });
-  const myTasks = tasks.filter(t => !t.done && me && t.childId === me.personId)
+  // A repeating task (Plank, Englisch lernen) counts only on its own day: no missed or future copies here.
+  const myTasks = tasks.filter(t => !t.done && me && t.childId === me.personId && (!t.seriesId || t.dueOn === range.day))
     .sort((x, y) => Number(y.byChild) - Number(x.byChild) || (x.dueOn ?? "9999").localeCompare(y.dueOn ?? "9999"));
   const parts: TaktPart[] = family.members.map(m => {
     const mine = tasks.filter(t => t.childId === m.personId);
