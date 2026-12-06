@@ -11,6 +11,7 @@ import { learning } from "@familyos/planning";
 import { getSupabase } from "../../lib/supabase/browser.ts";
 import { berlinDate } from "../../lib/live/google-client.ts";
 import type { LiveFamily } from "../../lib/live/session.ts";
+import { coachArtUrl } from "../../lib/art/coach-art.ts";
 import { weekLoad, addDays, type JourneyRow } from "../../lib/live/learning-overview.ts";
 
 const STATE: Record<string, string> = { proposed: "Vorgeschlagen", accepted: "Angenommen", in_progress: "Läuft", paused: "Pause", completed: "Fertig", cancelled: "Abgebrochen" };
@@ -41,6 +42,8 @@ export function LearningOverview({ family }: { family: LiveFamily }) {
   const today = berlinDate(new Date());
   return (
     <div className="fo-live">
+      {/* eslint-disable-next-line @next/next/no-img-element -- static WebP from public/ (decorative) */}
+      <img className="fo-learn-hero" src={coachArtUrl("parent-coach")} alt="" width={1200} height={900} decoding="async" />
       <header className="fo-viewhead"><p className="fo-eyebrow">Lernen</p><h1>Woran lernen die Kinder?</h1>
         <p>Was die Kinder mit dem Lerncoach angefangen haben: Schritte, geprüfte Aufgaben und Bitten um Hilfe. Ihre Selbsteinschätzung bleibt bei ihnen.</p></header>
       {failed && <p className="fo-live-small" role="status">Die Lernwege konnten gerade nicht geladen werden. Später noch einmal öffnen.</p>}

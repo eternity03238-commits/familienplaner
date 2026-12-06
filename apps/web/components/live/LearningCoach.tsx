@@ -5,7 +5,9 @@
  * always be finished directly. Paths: Brüche (checked by subject logic), Textdetektiv (help sticks to the chosen
  * passage), Englisch (Möwenflug, opens only when configured), every released method generically.
  * Saved locally after each action (offline, reload). Self-check and checked results stay apart. Reviews and parent
- * help are created only after the child confirms. No raw answers or reflections leave the device.
+ * help are created only after the child confirms. No raw answers or free text leave the device; the server copy holds
+ * counts only, and the self-check there stays private to the child (migration 0030).
+ * Pictures: the 35 original illustrations (lib/art/coach-art.ts), decorative next to their text, so alt="".
  */
 import Link from "next/link";
 import { useMemo, useState } from "react";
@@ -16,10 +18,32 @@ import { notifyRequest } from "../../lib/live/push-client.ts";
 import { askCoach, clearJourney, MOEWEN_ENABLED, MOEWEN_URL, useJourney } from "../../lib/live/coach-client.ts";
 import { berlinDate } from "../../lib/live/google-client.ts";
 import type { LiveFamily } from "../../lib/live/session.ts";
+import { coachArtSize, coachArtUrl, isCoachArt, type CoachArtId } from "../../lib/art/coach-art.ts";
 
 const { METHODS, recommend, recommendable } = learning;
 type MethodId = learning.MethodId;
 type Rec = learning.Recommendation;
+
+/** One original illustration (decorative: the text next to it says the same). */
+function Art({ id, size = "card" }: { id: CoachArtId | null; size?: "hero" | "card" | "thumb" }) {
+  if (!id) return null;
+  const { width, height } = coachArtSize(id);
+  // eslint-disable-next-line @next/next/no-img-element -- static WebP from public/, also in the Pages export
+  return <img className={`fo-coach-art fo-coach-art--${size}`} src={coachArtUrl(id)} alt="" width={width} height={height} loading="lazy" decoding="async" />;
+}
+/** Picture for a method or special path (never built from task data). */
+function methodArt(method: string | null, special: string | null): CoachArtId | null {
+  if (special === "fractions") return "worked-example";
+  if (special === "moewenflug-flashcards") return "flashcards";
+  if (special === "moewenflug-lighthouse") return "test-prep";
+  const img = method ? (METHODS as Record<string, { image: string } | undefined>)[method]?.image : null;
+  return isCoachArt(img) ? img : null;
+}
+/** Picture for a task in lists: test, project or homework. */
+function taskArt(t: Task): CoachArtId {
+  const type = learning.classify({ title: t.title, subject: t.subject ?? null, details: t.details ?? null });
+  return type === "exam" || type === "vocabulary" || type === "dictation" ? "test-prep" : type === "project" || type === "presentation" ? "school-project" : "homework";
+}
 
 const SELF: { v: learning.SelfCheck; label: string }[] = [{ v: "new", label: "Neu für mich" }, { v: "some", label: "Etwas bekannt" }, { v: "sure", label: "Sicher" }];
 
@@ -60,6 +84,7 @@ function Coach({ task, family }: { task: Task; family: LiveFamily }) {
       <div className="fo-live">
         <header className="fo-viewhead"><p className="fo-eyebrow">Lerncoach</p><h1>{task.title}</h1></header>
         <section className="fo-coach-card" aria-labelledby="coach-intro">
+          <Art id={methodArt(method, special) ?? taskArt(task)} size="hero" />
           {m ? <>
             <h2 id="coach-intro">{special === "moewenflug-flashcards" ? "In Möwenflug üben" : special === "moewenflug-lighthouse" ? "Testvorbereitung im Leuchtturm" : special === "fractions" ? "Brüche verstehen" : m.title}</h2>
             <p>{method === rec.primary ? rec.reason : m.short}</p>
@@ -85,7 +110,7 @@ function Coach({ task, family }: { task: Task; family: LiveFamily }) {
     <div className="fo-live">
       <header className="fo-viewhead"><p className="fo-eyebrow">{METHODS[journey.methodId as MethodId]?.title ?? "Lernweg"}</p><h1>{task.title}</h1></header>
       {paused ? (
-        <section className="fo-coach-card" aria-labelledby="coach-paused"><h2 id="coach-paused">Pause</h2>
+        <section className="fo-coach-card" aria-labelledby="coach-paused"><Art id="pause" size="hero" /><h2 id="coach-paused">Pause</h2>
           <p>Dein Stand ist gespeichert. Trink etwas, beweg dich kurz.</p>
           <button type="button" className="fo-button fo-button--primary fo-coach-main" onClick={() => dispatch({ t: "resume" })}><Play size={18} aria-hidden="true" />Weiter</button>
           <button type="button" className="fo-button fo-button--secondary" onClick={finishTask}><Check size={18} aria-hidden="true" />Aufgabe erledigt</button>
@@ -114,8 +139,8 @@ function Controls({ journey, dispatch, onStop }: { journey: learning.Journey; di
   );
 }
 
-function Progress({ i, n }: { i: number; n: number }) {
-  return <p className="fo-coach-progress" aria-label={`Schritt ${i + 1} von ${n}`}>{Array.from({ length: n }, (_, k) => <span key={k} data-on={k <= i} aria-hidden="true" />)}<small>Schritt {i + 1} von {n}</small></p>;
+function Progress({ i, n, art = null }: { i: number; n: number; art?: CoachArtId | null }) {
+  return <p className="fo-coach-progress" aria-label={`Schritt ${i + 1} von ${n}`}><Art id={art} size="thumb" />{Array.from({ length: n }, (_, k) => <span key={k} data-on={k <= i} aria-hidden="true" />)}<small>Schritt {i + 1} von {n}</small></p>;
 }
 
 /** Help ladder: prepared help first (always works), the AI only when online; then explicit parent help. */
@@ -140,7 +165,7 @@ function HelpLadder({ prepared, ask, task, family, journey, dispatch }: { prepar
       {shown.map((h, k) => <p key={k} className="fo-coach-hint" role="status"><Lightbulb size={18} aria-hidden="true" />{h}</p>)}
       {journey.helpLevel < 3
         ? <button type="button" className="fo-live-link" disabled={busy} aria-busy={busy} onClick={() => void more()}><Lightbulb size={16} aria-hidden="true" />{shown.length ? "Noch ein Tipp" : "Tipp bitte"}</button>
-        : asked ? <p className="fo-live-small">{adults[0]?.name ?? "Mama oder Papa"} weiß Bescheid und hilft dir.</p>
+        : asked ? <p className="fo-coach-asked"><Art id="help" size="thumb" />{adults[0]?.name ?? "Mama oder Papa"} weiß Bescheid und hilft dir.</p>
         : adults.length > 0 && <button type="button" className="fo-live-link" onClick={askParent}><HandHelping size={16} aria-hidden="true" />{adults[0].name} um Hilfe bitten</button>}
     </div>
   );
@@ -162,7 +187,7 @@ function FractionPath({ task, journey, dispatch, onFinish, family }: { task: Tas
   const nextSimilar = () => { setRound(r => r + 1); setAnswer(""); setVerdict(null); };
   return (
     <section className="fo-coach-card" aria-labelledby="fr-h">
-      <Progress i={journey.index} n={journey.steps.length} />
+      <Progress i={journey.index} n={journey.steps.length} art="worked-example" />
       {step === "warmup" && <>
         <h2 id="fr-h">Kleine Frage zum Start</h2>
         <p>Eine Pizza ist in 2 Stücke geschnitten, eine gleich große in 3 Stücke. Welches Stück ist größer?</p>
@@ -208,7 +233,7 @@ function ReadingPath({ task, journey, dispatch, onFinish, family }: { task: Task
   const cur = m.steps.find(s => s.id === step);
   return (
     <section className="fo-coach-card" aria-labelledby="rd-h">
-      <Progress i={journey.index} n={journey.steps.length} />
+      <Progress i={journey.index} n={journey.steps.length} art="reading" />
       <h2 id="rd-h">{cur?.goal ?? "Fertig"}</h2>
       {step === "overview" && <><p>{cur!.action}</p>
         <label htmlFor="rd-p">Der Text oder ein Abschnitt (abtippen oder einfügen)</label>
@@ -250,6 +275,7 @@ function MoewenPath({ task, mode, onFinish, onFallback }: { task: Task; mode: le
   const link = MOEWEN_ENABLED ? learning.buildMoewenLink(MOEWEN_URL, mode, lesson, `/explore/schule?aufgabe=${task.id}`) : null;
   return (
     <section className="fo-coach-card" aria-labelledby="mw-h">
+      <Art id={mode === "lighthouse" ? "test-prep" : "flashcards"} size="hero" />
       <h2 id="mw-h">{mode === "lighthouse" ? "Testvorbereitung im Leuchtturm" : "Karteikarten in Möwenflug"}</h2>
       {link ? <>
         <p>{mode === "lighthouse" ? "Möwenflug öffnet die Leuchtturm-Testvorbereitung." : lesson ? `Möwenflug öffnet die Karteikarten zu „${learning.MOEWEN_LESSONS[lesson]}“.` : "Möwenflug öffnet die Auswahl der Karteikarten."} Danach kommst du hierher zurück.</p>
@@ -273,7 +299,7 @@ function GenericPath({ task, journey, dispatch, onFinish, family }: { task: Task
   const last = journey.index === m.steps.length - 1;
   return (
     <section className="fo-coach-card" aria-labelledby="gp-h">
-      <Progress i={journey.index} n={m.steps.length} />
+      <Progress i={journey.index} n={m.steps.length} art={methodArt(m.id, null)} />
       <h2 id="gp-h">{step!.goal}</h2>
       <p className="fo-coach-action">{step!.action}</p>
       <p className="fo-live-small">Fertig, wenn: {step!.done}</p>
@@ -294,12 +320,13 @@ function Finish({ journey, dispatch, topic, onFinish, task }: { journey: learnin
   const accept = () => { if (!proposal) return; void addTaskByChild(task.childId, `Wiederholen: ${topic}`.slice(0, 200), proposal.day).then(r => { if (r.ok) { setReview("taken"); announceChange(); } }); };
   return (
     <div className="fo-coach-finish">
+      <Art id="achievement-effort" size="card" />
       <h2>Geschafft!</h2>
       {journey.checked.total > 0 && <p>Geprüft: {journey.checked.correct} von {journey.checked.total} richtig.</p>}
       <fieldset className="fo-coach-choices"><legend>Wie sicher fühlst du dich jetzt?</legend>
         {SELF.map(s => <button key={s.v} type="button" aria-pressed={journey.selfAfter === s.v} onClick={() => dispatch({ t: "self", when: "after", value: s.v })}>{s.label}</button>)}
       </fieldset>
-      {proposal && review === "open" && <div className="fo-coach-review"><p>{proposal.reason} Vorschlag: {new Intl.DateTimeFormat("de-DE", { weekday: "long", day: "numeric", month: "numeric", timeZone: "UTC" }).format(new Date(`${proposal.day}T12:00:00Z`))}, 5 Minuten.</p>
+      {proposal && review === "open" && <div className="fo-coach-review"><Art id="spaced-review" size="thumb" /><p>{proposal.reason} Vorschlag: {new Intl.DateTimeFormat("de-DE", { weekday: "long", day: "numeric", month: "numeric", timeZone: "UTC" }).format(new Date(`${proposal.day}T12:00:00Z`))}, 5 Minuten.</p>
         <div className="fo-coach-choices"><button type="button" onClick={accept}>Ja, eintragen</button><button type="button" onClick={() => setReview("declined")}>Nein danke</button></div></div>}
       {review === "taken" && <p className="fo-live-small" role="status">Wiederholung ist eingetragen.</p>}
       <button type="button" className="fo-button fo-button--primary fo-coach-main" onClick={onFinish}><Check size={18} aria-hidden="true" />Aufgabe erledigt</button>
@@ -308,21 +335,31 @@ function Finish({ journey, dispatch, topic, onFinish, task }: { journey: learnin
   );
 }
 
-/** Lernen without a task: running journeys and the method library (Methodenkoffer). */
+/** Lernen without a task: start picture, running journeys, own tasks and the method library (Methodenkoffer). */
 function Library({ tasks }: { tasks: Task[] }) {
   const running = tasks.filter(t => typeof localStorage !== "undefined" && localStorage.getItem(`familyos.journey.v1.${t.id}`));
+  const own = tasks.filter(t => !t.seriesId || t.kind === "school").slice(0, 12);
   const released = Object.values(METHODS).filter(m => m.status === "released");
   const later = Object.values(METHODS).filter(m => m.status !== "released");
   return (
-    <div className="fo-live">
-      <header className="fo-viewhead"><h1>Lernen</h1><p>Wähle eine Aufgabe – der Lerncoach zeigt dir, wie du anfangen kannst.</p></header>
+    <div className="fo-live fo-coach-world">
+      <header className="fo-coach-hero">
+        <Art id="learning-world" size="hero" />
+        <h1>Dein Lerncoach</h1>
+        <p>Wähle eine Aufgabe. Der Lerncoach zeigt dir, wie du anfangen kannst.</p>
+      </header>
+      <nav className="fo-coach-tiles" aria-label="Lernen">
+        <a href="#lib-tasks"><Art id="homework" size="card" /><span>Meine Aufgaben</span></a>
+        <a href="#lib-m"><Art id="methods" size="card" /><span>Lernmethoden</span></a>
+      </nav>
       {running.length > 0 && <section aria-labelledby="lib-run"><h2 id="lib-run" className="fo-live-subhead">Weitermachen</h2>
-        <ul className="fo-coach-list">{running.map(t => <li key={t.id}><Link href={`/explore/lernen?aufgabe=${t.id}`}>{t.title}</Link></li>)}</ul></section>}
-      <section aria-labelledby="lib-tasks"><h2 id="lib-tasks" className="fo-live-subhead">Meine Aufgaben</h2>
-        <ul className="fo-coach-list">{tasks.filter(t => !t.seriesId || t.kind === "school").slice(0, 12).map(t => <li key={t.id}><Link href={`/explore/lernen?aufgabe=${t.id}`}>{t.title}</Link></li>)}</ul></section>
-      <section aria-labelledby="lib-m"><h2 id="lib-m" className="fo-live-subhead">Methodenkoffer</h2>
-        <ul className="fo-coach-methods">{released.map(m => <li key={m.id}><strong>{m.title}</strong><small>{m.short}</small></li>)}</ul>
-        <details className="fo-coach-alt"><summary>Kommen später ({later.length})</summary><ul className="fo-coach-methods">{later.map(m => <li key={m.id}><strong>{m.title}</strong><small>{m.status === "review" ? "wird noch geprüft" : "wird noch erforscht"}</small></li>)}</ul></details>
+        <ul className="fo-coach-list">{running.map(t => <li key={t.id}><Link href={`/explore/lernen?aufgabe=${t.id}`}><Art id={taskArt(t)} size="thumb" /><span>{t.title}</span></Link></li>)}</ul></section>}
+      <section aria-labelledby="lib-tasks-h" id="lib-tasks"><h2 id="lib-tasks-h" className="fo-live-subhead">Meine Aufgaben</h2>
+        {own.length ? <ul className="fo-coach-list">{own.map(t => <li key={t.id}><Link href={`/explore/lernen?aufgabe=${t.id}`}><Art id={taskArt(t)} size="thumb" /><span>{t.title}</span></Link></li>)}</ul>
+          : <p className="fo-live-small">Gerade keine offenen Aufgaben. Gut gemacht!</p>}</section>
+      <section aria-labelledby="lib-m-h" id="lib-m"><h2 id="lib-m-h" className="fo-live-subhead">Dein Methodenkoffer</h2>
+        <ul className="fo-coach-methods">{released.map(m => <li key={m.id}><Art id={methodArt(m.id, null)} size="thumb" /><span><strong>{m.title}</strong><small>{m.short}</small></span></li>)}</ul>
+        <details className="fo-coach-alt"><summary>Kommen später ({later.length})</summary><ul className="fo-coach-methods">{later.map(m => <li key={m.id}><Art id={methodArt(m.id, null)} size="thumb" /><span><strong>{m.title}</strong><small>{m.status === "review" ? "wird noch geprüft" : "wird noch erforscht"}</small></span></li>)}</ul></details>
       </section>
     </div>
   );
