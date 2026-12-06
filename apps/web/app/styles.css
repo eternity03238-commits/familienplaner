@@ -988,3 +988,15 @@ button.fo-live-link:disabled { opacity: .5; cursor: default; }
 .fo-sheet__coach { justify-content: center; min-block-size: 48px; }
 .fo-home-date__link { color: inherit; text-decoration: underline dotted; text-underline-offset: 3px; }
 .fo-coach-tip { display: block; color: var(--fo-success); font-weight: 600; }
+
+/* Lernen (parents, 0030) */
+.fo-learn-child { display: grid; gap: var(--fo-space-3); padding-block: var(--fo-space-3); border-top: 1px solid var(--fo-stroke); }
+.fo-learn-child h2 { font-size: 1.25rem; font-weight: 800; letter-spacing: -.02em; }
+.fo-learn-sub { font-size: var(--fo-type-small); font-weight: 800; color: var(--fo-ink-muted); }
+.fo-learn-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--fo-space-2); }
+.fo-learn-item { display: grid; gap: 6px; padding: var(--fo-space-3); border-radius: var(--fo-radius-md); background: var(--fo-surface); border: 1px solid var(--fo-stroke); min-inline-size: 0; }
+.fo-learn-item__head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--fo-space-2); }
+.fo-learn-item__head strong { overflow-wrap: anywhere; }
+.fo-learn-bar { block-size: 6px; border-radius: 3px; background: var(--fo-surface-raised); overflow: hidden; }
+.fo-learn-bar > span { display: block; block-size: 100%; border-radius: 3px; background: var(--fo-accent-school); }
+.fo-learn-done summary { cursor: pointer; min-block-size: 44px; display: flex; align-items: center; font-weight: 700; }

@@ -28,12 +28,25 @@ Unterlagen: `SPEC.md`, `OPUS_5_5_HANDOFF.md`, `ASSETS.md`, `MOEWENFLUG_INTEGRATI
 - **Alle freigegebenen Methoden** als Schrittkarten (eine Handlung pro Karte), Hilfeleiter (vorbereiteter Tipp → KI-Tipp → Bitte an Eltern), Zurück/Überspringen/Pause/Beenden, Fortsetzen nach Neuladen, „Schon erledigt“ jederzeit.
 - **Einstiege:** „Mit Lerncoach starten“ im Aufgabenblatt (nur bei passenden Aufgaben), Tab „Lernen“ mit laufenden Lernwegen, Aufgaben und Methodenkoffer.
 - **Eltern:** Hilfe-Bitten erscheinen wie bisher unter „Meine Aufgaben“, jetzt mit konkretem Tipp (z. B. „Lass dir die erste Minute des Referats erzählen“).
+- **Lernwege auf dem Server (Migration 0030, lokal getestet, auf der gehosteten DB erst nach „einspielen“):**
+  - Tabellen `learning_journeys` und `learning_reflections`, RLS erzwungen, ohne Tabellenrechte. Zugriff gibt es nur über drei Funktionen.
+  - `save_learning_journey`: Nur das Kind schreibt, nur für eigene Aufgaben.
+    - Idempotent und reihenfolgesicher: Ein älterer Stand wird ignoriert.
+    - „Fertig“ bleibt fertig, die Hilfe-Bitte fällt nicht zurück.
+    - Keine Freitexte.
+  - `my_learning_journeys`: Das Kind liest seine eigenen Lernwege, inklusive Selbsteinschätzung.
+  - `learning_overview`: Eltern lesen nur Aufgabe, Frist, Methode, Zustand, bestätigte und übersprungene Schritte, geprüfte Zahlen, Hilfe-Flag und Minuten. Die Selbsteinschätzung sehen sie nie.
+  - Das Gerät bleibt führend (offline per localStorage). Der Abgleich läuft 1,5 s nach jeder Aktion, nach dem Neuladen und wenn das Gerät wieder online ist.
+- **Elternansicht `/command/lernen`** (Kachel „Lernen“ auf der Startseite):
+  - Je Kind eine Wochenbelastung: Lernzeit seit Montag, bestätigte Schritte, Fristen in 7 Tagen.
+  - Darunter „Möchte Hilfe“ zuerst, dann „Läuft gerade“ nach Frist sortiert. Abgeschlossenes ist eingeklappt.
+  - Keine Noten, keine Ranglisten, kein Vergleich zwischen den Kindern.
 
 ## Noch offen (nächste Schritte, je eigene Freigabe)
 
-1. **Migration für Lernwege auf dem Server** (`learning_journeys` mit RLS: Kind schreibt eigene, Eltern lesen nur Fristen, bestätigte Schritte, geprüfte Zahlen, Hilfe-Flag; Reflexionen in eigener, nur fürs Kind lesbarer Tabelle). Danach Elternansicht „Wochenbelastung, geplante Sessions, bestätigte Schritte“.
+1. **0030 einspielen** (Freigabe „einspielen“). Danach in der Vorschau prüfen: Kind startet einen Lernweg, Elternansicht zeigt ihn. Noch offen: Lernweg auf einem zweiten Gerät fortsetzen (`my_learning_journeys` ist da, die App liest es noch nicht). Geplante Sessions erscheinen erst mit der Projektplanung.
 2. **Projektplanung mit Etappen und Puffer** in der UI (`planProjectBackwards` ist fertig und getestet), Fokusansicht im Vollbild, Erfolge/Kompetenztreppe.
-3. **Möwenflug-Gegenstelle** (`MOEWENFLUG_GEGENSTELLE.md`) im zweiten Repository, dann Geräteprüfung und Einschalten.
+3. **Möwenflug:** Gegenstelle ist umgesetzt (Draft-PR eternity03238-commits/Englisch-_5thclass#1, Commit `298b4f9`, 18/18 Browsertests). Offen: iPhone-Prüfung, Merge nach Freigabe, dann Einschalten in familyOS.
 4. **Assets und Collage** (unten) – visuelle Freigabe bleibt bis dahin offen.
 5. Methoden mit Status `review` redaktionell freigeben (Loci, Kette, Körperliste).
 
@@ -47,5 +60,7 @@ Unterlagen: `SPEC.md`, `OPUS_5_5_HANDOFF.md`, `ASSETS.md`, `MOEWENFLUG_INTEGRATI
 ## Tests (tatsächlich ausgeführt, siehe PR)
 
 - `tests/learning-coach.test.ts` (9): Routing-Matrix 14+1, Determinismus, nur freigegebene Methoden, Sonderwege, Brüche, Lernweg-Zustand inkl. Neuladen/Pause, Wiederholungen, Projektplan, Möwenflug-Link (gültig/veraltet/manipuliert), Textdetektiv.
+- `tests/learning-coach.test.ts` +1: Wochenbelastung (Wochenbeginn Montag, nur eigenes Kind, nur offene Fristen in 7 Tagen).
+- `tests/db/quick-entry.test.ts` +1 (DB, lokal): Kind speichert, Eltern lesen nur den Umriss, Fremde sehen nichts, keine direkten Tabellenzugriffe, Prüfregeln, älterer Stand ignoriert, Fertig bleibt fertig, Lernweg verschwindet mit der Aufgabe. DB gesamt 85/85. Rollback und erneutes Anwenden lokal geprüft (36 → 34 → 36 Tabellen).
 - `tests/ai-coach.test.ts` (4): Eingabeprüfung, alle drei Aktionen mit kontrolliertem Testanbieter, Rückfrage bei fehlender Info, ungültige Ausgabe/Fehler/Timeout → Rückfall, Datenminimierung und Prompt-Injection.
 - Ein echter API-Aufruf ist nur ausgewiesen, wenn er in der Vorschau tatsächlich gelaufen ist (siehe PR-Text).

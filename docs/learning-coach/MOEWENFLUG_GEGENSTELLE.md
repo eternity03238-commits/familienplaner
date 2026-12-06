@@ -1,6 +1,12 @@
-# Möwenflug – Gegenstelle für den familyOS-Einstieg (noch umzusetzen)
+# Möwenflug – Gegenstelle für den familyOS-Einstieg
 
-Stand 2026-12-06. Diese Sitzung konnte `eternity03238-commits/Englisch-_5thclass` nur **lesen** (Push wurde verweigert).
+**Umgesetzt (6.12.2026):** Branch `feature/familyos-einstieg`, Commit `298b4f9`, Draft-PR eternity03238-commits/Englisch-_5thclass#1.
+- Abweichend vom Vorschlag unten: Eine bereits offene App reagiert auch auf eine bloße Änderung des Fragments (`hashchange`).
+- Der Rückweg zeigt auf `FOS_BASE` (familyOS-Vorschau). Diese Adresse muss vor der Produktion angepasst werden.
+- Browsertest `tools/familyos-einstieg-test.py` (Chromium headless, 390 px): **18/18 bestanden.**
+- Offen: iPhone-Prüfung (Abschnitt unten), Merge nach Freigabe, danach `NEXT_PUBLIC_MOEWENFLUG_ENABLED=1` in familyOS.
+
+Ursprünglicher Stand 2026-12-06: Diese Sitzung konnte das Repository zunächst nur **lesen**.
 Die familyOS-Seite ist fertig und **deaktiviert** (`NEXT_PUBLIC_MOEWENFLUG_ENABLED` nicht gesetzt). Folgendes muss in
 Möwenflug umgesetzt werden, bevor die Aktion „In Möwenflug üben“ eingeschaltet wird.
 

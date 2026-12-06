@@ -761,3 +761,44 @@ test("0029: a child puts a diary entry (Wandertag) into its own calendar; guardi
     await as(w.stranger); assert.equal((await q("select 1 from public.calendar_events where id = $1", [id])).length, 0);
   });
 });
+
+test("learning journeys (0030): child saves its own; parents see the outline only; order-safe and idempotent", async () => {
+  await tx(async (q, as, fails) => {
+    const w = await world(q, as);
+    await as(w.p1);
+    const ta = (await q("select public.add_task($1, 'Brüche üben', current_date + 2) t", [w.a]))[0].t;
+    const tb = (await q("select public.add_task($1, 'Lesen', current_date + 2) t", [w.b]))[0].t;
+    const save = "select public.save_learning_journey($1, 'fractions', $2, 4, $3, 0, $4, $5, $6, $7, 'new', $8, $9) j";
+    assert.equal(await fails(save, [ta, "in_progress", 1, 0, 0, false, 5, null, "2026-12-06T10:00:00Z"]), "42501", "parents do not write journeys");
+    await as(w.dev);
+    const j = (await q(save, [ta, "in_progress", 1, 1, 2, false, 5, null, "2026-12-06T10:00:00Z"]))[0].j;
+    assert.equal(await fails(save, [tb, "in_progress", 1, 0, 0, false, 5, null, "2026-12-06T10:00:00Z"]), "42501", "not a sibling's task");
+    assert.equal(await fails(save, [ta, "in_progress", 5, 0, 0, false, 5, null, "2026-12-06T10:01:00Z"]), "23514", "more steps than exist");
+    assert.equal(await fails(save, [ta, "in_progress", 1, 3, 2, false, 5, null, "2026-12-06T10:01:00Z"]), "23514", "more correct than checked");
+    assert.equal(await fails(save, [ta, "flying", 1, 0, 0, false, 5, null, "2026-12-06T10:01:00Z"]), "23514", "unknown state");
+    assert.equal(await fails("select public.save_learning_journey($1, 'x', 'paused', 1, 0, 0, 0, 0, false, 1, 'meh', null, now())", [ta]), "22023");
+    // newer snapshot wins; the help flag never drops back; a late older one is ignored
+    await q(save, [ta, "paused", 3, 3, 4, true, 12, "some", "2026-12-06T10:20:00Z"]);
+    await q(save, [ta, "in_progress", 2, 1, 2, false, 8, null, "2026-12-06T10:10:00Z"]);
+    assert.equal(await fails("select * from public.learning_journeys"), "42501", "no direct table access");
+    const mine = (await q("select * from public.my_learning_journeys()"))[0];
+    assert.deepEqual([mine.state, mine.steps_done, mine.checked_correct, mine.asked_parent, mine.active_minutes, mine.self_before, mine.self_after], ["paused", 3, 3, true, 12, "new", "some"]);
+    await q(save, [ta, "completed", 4, 4, 4, false, 15, "sure", "2026-12-06T10:30:00Z"]);
+    await q(save, [ta, "in_progress", 1, 0, 0, false, 99, null, "2026-12-06T11:00:00Z"]);
+    assert.equal((await q("select state from public.my_learning_journeys()"))[0].state, "completed", "finished stays finished");
+    for (const parent of [w.p1, w.p2]) {
+      await as(parent);
+      const rows = await q("select * from public.learning_overview()");
+      assert.equal(rows.length, 1);
+      assert.deepEqual([rows[0].id, rows[0].task_title, rows[0].state, rows[0].steps_done, rows[0].checked_total, rows[0].asked_parent, rows[0].active_minutes], [undefined, "Brüche üben", "completed", 4, 4, true, 15]);
+      assert.ok(!("self_before" in rows[0]) && !("self_after" in rows[0]), "self-assessment stays private");
+      assert.equal((await q("select * from public.my_learning_journeys()")).length, 0);
+      assert.equal(await fails("select * from public.learning_reflections"), "42501");
+    }
+    await as(w.stranger);
+    assert.equal((await q("select * from public.learning_overview()")).length, 0, "other families see nothing");
+    await as(w.p1); await q("select public.delete_task($1)", [ta]);
+    await as("super");
+    assert.equal((await q("select count(*)::int n from public.learning_journeys where id = $1", [j]))[0].n, 0, "journey goes with its task");
+  });
+});

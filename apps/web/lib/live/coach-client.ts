@@ -14,7 +14,51 @@ const KEY = (taskId: string) => `familyos.journey.v1.${taskId}`;
 function load(taskId: string): Journey | null {
   try { const j = JSON.parse(localStorage.getItem(KEY(taskId)) ?? "null") as Journey | null; return j && j.v === 1 && j.taskId === taskId ? j : null; } catch { return null; }
 }
-function save(j: Journey) { try { localStorage.setItem(KEY(j.taskId), JSON.stringify(j)); } catch { /* storage full or blocked: the journey still runs in memory */ } }
+function save(j: Journey) { try { localStorage.setItem(KEY(j.taskId), JSON.stringify(j)); } catch { /* storage full or blocked: the journey still runs in memory */ } queueSync(j); }
+
+/* ---- Server copy (migration 0030). The device stays primary; the server gets a compact snapshot when online.
+   Snapshots are stamped with the journey's own updatedAt, so a late or repeated send never overwrites newer data. */
+const PENDING = "familyos.journey.pending.v1";
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+const timers = new Map<string, ReturnType<typeof setTimeout>>();
+function pending(): string[] { try { return (JSON.parse(localStorage.getItem(PENDING) ?? "[]") as string[]).filter(x => UUID.test(x)).slice(0, 50); } catch { return []; } }
+function setPending(ids: string[]) { try { localStorage.setItem(PENDING, JSON.stringify([...new Set(ids)].slice(0, 50))); } catch { /* ignore */ } }
+
+/** The snapshot parents may see – plus the self-check, which the server keeps private to the child. */
+export function journeySnapshot(j: Journey) {
+  const done = j.steps.filter(s => s.state === "done").length, skipped = j.steps.filter(s => s.state === "skipped").length;
+  return {
+    p_task: j.taskId, p_method: j.methodId.slice(0, 40), p_state: j.state,
+    p_steps_total: j.steps.length, p_steps_done: done, p_steps_skipped: skipped,
+    p_checked_correct: Math.min(j.checked.correct, j.checked.total), p_checked_total: Math.min(j.checked.total, 500),
+    p_asked_parent: j.askedParent, p_active_minutes: Math.min(600, Math.round(learning.activeMinutes(j, j.updatedAt))),
+    p_self_before: j.selfBefore, p_self_after: j.selfAfter, p_client_at: new Date(j.updatedAt || Date.now()).toISOString(),
+  };
+}
+
+async function pushOne(taskId: string): Promise<boolean> {
+  const j = load(taskId); if (!j) return true; // nothing (left) to send
+  const sb = getSupabase(); if (!sb) return false;
+  const { error } = await sb.rpc("save_learning_journey", journeySnapshot(j));
+  // 42501 = not a child account / not its task (e.g. a parent tried the coach): nothing to retry.
+  return !error || error.code === "42501" || error.code === "23514" || error.code === "22023";
+}
+
+/** Send everything that is still waiting (after a reload or when the device comes back online). */
+export async function flushJourneys() {
+  if (typeof navigator !== "undefined" && navigator.onLine === false) return;
+  const left: string[] = [];
+  for (const id of pending()) { try { if (!(await pushOne(id))) left.push(id); } catch { left.push(id); } }
+  setPending(left);
+}
+
+function queueSync(j: Journey) {
+  if (!UUID.test(j.taskId) || typeof window === "undefined") return;
+  setPending([...pending(), j.taskId]);
+  clearTimeout(timers.get(j.taskId));
+  timers.set(j.taskId, setTimeout(() => { timers.delete(j.taskId); void flushJourneys(); }, 1500));
+}
+if (typeof window !== "undefined") { window.addEventListener("online", () => void flushJourneys()); setTimeout(() => void flushJourneys(), 3000); }
 export function clearJourney(taskId: string) { try { localStorage.removeItem(KEY(taskId)); } catch { /* ignore */ } }
 export function savedJourney(taskId: string): Journey | null { return typeof localStorage === "undefined" ? null : load(taskId); }
 

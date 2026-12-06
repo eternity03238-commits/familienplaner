@@ -137,3 +137,15 @@ test("Textdetektiv: asks for material, checks the chosen passage, notices copyin
   assert.ok(copiedShare("Vulkane entstehen dort wo heißes Magma aus dem Erdinneren nach oben steigt", passage) > 0.6);
   assert.ok(copiedShare("Unter der Erde ist es so heiß, dass Gestein flüssig wird und hochdrückt", passage) < 0.3);
 });
+
+test("parents' weekly load (0030): minutes and steps since Monday, open deadlines within 7 days", async () => {
+  const { weekLoad, weekStart } = await import("../apps/web/lib/live/learning-overview.ts");
+  const row = (o: Record<string, unknown>) => ({ child_person_id: "a", task_id: String(Math.random()), task_title: "x", due_on: null, method_id: "recall", state: "in_progress",
+    steps_total: 4, steps_done: 1, steps_skipped: 0, checked_correct: 0, checked_total: 0, asked_parent: false, active_minutes: 10,
+    started_at: null, completed_at: null, updated_at: "2026-12-07T09:00:00Z", ...o }) as never;
+  assert.equal(weekStart("2026-12-09"), "2026-12-07");
+  assert.equal(weekStart("2026-12-06"), "2026-11-30", "Sunday belongs to the week before");
+  const rows = [row({}), row({ updated_at: "2026-12-05T09:00:00Z", active_minutes: 99, due_on: "2026-12-10" }),
+    row({ due_on: "2026-12-12", state: "completed", steps_done: 4 }), row({ child_person_id: "b", active_minutes: 50 }), row({ due_on: "2026-12-20" })];
+  assert.deepEqual(weekLoad(rows, "a", "2026-12-09"), { minutes: 30, steps: 6, deadlines: 1 });
+});

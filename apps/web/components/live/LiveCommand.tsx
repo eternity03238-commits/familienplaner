@@ -5,12 +5,13 @@
  */
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ArrowRightLeft, BarChart3, Bell, Palette, Smile, CalendarDays, Check, ChevronRight, Copy, Gift, Share2, CalendarPlus, LogOut, MapPin, Plug, RefreshCw, Repeat2, Trash2, Unplug, UserPlus, Users, X } from "lucide-react";
+import { ArrowRightLeft, BarChart3, GraduationCap, Bell, Palette, Smile, CalendarDays, Check, ChevronRight, Copy, Gift, Share2, CalendarPlus, LogOut, MapPin, Plug, RefreshCw, Repeat2, Trash2, Unplug, UserPlus, Users, X } from "lucide-react";
 import { QuickAdd } from "./QuickAdd.tsx";
 import { DeviceTickets } from "./DeviceTickets.tsx";
 import { ChildShares } from "./ChildShares.tsx";
 import { RewardsAdmin, RewardsNudge } from "./Rewards.tsx";
 import { MoodTrends } from "./MoodTrends.tsx";
+import { LearningOverview } from "./LearningOverview.tsx";
 import { FamilyStats } from "./FamilyStats.tsx";
 import { useExamTopics } from "../../lib/live/exam-topics.ts";
 import { FamilyTaktColors } from "./TaktColors.tsx";
@@ -71,6 +72,7 @@ export function LiveCommand({ state, signOut }: { state: LiveState; signOut: () 
     : path.endsWith("/planung") ? <LivePlanning family={family} />
     : path.endsWith("/stimmung") ? <MoodTrends family={family} />
     : path.endsWith("/statistik") ? <FamilyStats family={family} />
+    : path.endsWith("/lernen") ? <LearningOverview family={family} />
     : path.endsWith("/profil") || path.endsWith("/verbindungen") ? <LiveProfile family={family} email={email} signOut={signOut} />
     : <LiveHome family={family} />;
   return <>{view}<QuickAdd family={family} /><AutoBeste /></>;
@@ -198,6 +200,11 @@ function LiveHome({ family }: { family: LiveFamily }) {
           <span className="fo-tile__label"><Smile size={16} aria-hidden="true" />Stimmung</span>
           <span className="fo-tile__title">Verlauf der Kinder</span>
           <span className="fo-tile__meta">Gesichter im Vergleich</span>
+        </Link>
+        <Link href="/command/lernen" className="fo-tile">
+          <span className="fo-tile__label"><GraduationCap size={16} aria-hidden="true" />Lernen</span>
+          <span className="fo-tile__title">Lernwege der Kinder</span>
+          <span className="fo-tile__meta">Schritte, Fristen, Bitten um Hilfe</span>
         </Link>
         <section className="fo-tile fo-tile--mine" aria-labelledby="tile-mine">
           <span className="fo-tile__label" id="tile-mine"><Check size={16} aria-hidden="true" />Meine Aufgaben</span>
