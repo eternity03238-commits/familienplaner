@@ -1,7 +1,7 @@
 # Opus 5.5 / Claude Code – Learning Coach
 Lies zuerst SPEC.md im selben Verzeichnis. Dieses Paket ist freigegebene Produktabsicht, noch keine freigegebene Implementierung. Aktiven Integrationsbranch ermitteln (main ist Bootstrap), bestehende docs/lernmethoden und Design-Branches vergleichen, auf aktuellem Integrationsstand separaten Implementierungsbranch anlegen. Diese Spezifikation gezielt übernehmen; nicht blind ältere Branches mergen.
 
-**Englisch zuerst:** Setze für Englisch-Vokabeln und Englisch-Testvorbereitung den Teilauftrag [Möwenflug-Integration](MOEWENFLUG_INTEGRATION.md) um. Die dort definierten Einstiege verwenden die bereits vorhandenen Möwenflug-Übungen.
+**Gesamtintegration:** Beginne mit der gemeinsamen familyOS-Aufgaben- und Lernwegstruktur. Teste sie mit Mathe und Sachtext. Integriere danach Englisch-Vokabeln und Englisch-Testvorbereitung gemäß [Möwenflug-Integration](MOEWENFLUG_INTEGRATION.md) in denselben Aufgabenfluss.
 
 1. Inventar: bestehende Routen, Aufgabenmodelle, RLS, Planung, UI-Tokens, Assets, CLAUDE.md, Testbefehle dokumentieren. Konflikte mit vorhandenen Methoden auflösen; keine Funktionen entfernen.
 2. Implementiere typisierte Methodenregistry mit Quellenstatus und deterministischer Zuordnung anhand Lernziel, nicht nur Fach. Tests für Matrix und unbekannte Fälle. Research-only niemals empfehlen.
@@ -14,7 +14,7 @@ Lies zuerst SPEC.md im selben Verzeichnis. Dieses Paket ist freigegebene Produkt
 
 ## Designübergabe für Opus 5.5
 
-Arbeite mit Claude Code auf dem in Schritt 1 ermittelten Integrationsstand. Die bestätigte Collage mit zehn Ansichten hat bei visuellen Konflikten Vorrang vor den Gestaltungsvorschlägen in SPEC.md. Erwartete unveränderte Referenzdatei im Paket ist `docs/learning-coach/design/a_clean_infographic_app_concept_collage_in_a_brigh.png`. Für die visuelle Freigabe müssen die Collage und alle 35 Originalillustrationen im Übergabestand vorhanden sein. Die folgende Tabelle beschreibt die Einbauziele.
+Arbeite mit Claude Code auf dem in Schritt 1 ermittelten Integrationsstand. Die bestätigte Collage mit zehn Ansichten hat bei visuellen Konflikten Vorrang vor den Gestaltungsvorschlägen in SPEC.md. Die unveränderte [Originalcollage](design/a_clean_infographic_app_concept_collage_in_a_brigh.png) liegt mit der [Zuordnung der zehn Ansichten](design/README.md) im Repository. Für die visuelle Freigabe müssen die Collage und alle 35 Originalillustrationen im Übergabestand vorhanden sein. Die folgende Tabelle beschreibt die Einbauziele.
 
 - Leite die Reihenfolge der zehn Ansichten aus der Collage ab. Halte pro Ansicht die entsprechende App-Route oder den UI-Zustand, die sichtbaren Komponenten und das Screenshot-Prüfziel fest. Prüfe jede Ansicht auf dem iPhone-Viewport gegen ihren Referenzausschnitt.
 - Übernimm warmes cremefarbenes Papier, sichtbare blaue und gelbe Pinselakzente, dunkelblaue Typografie und die freundliche, plastische Bildsprache. Leite konkrete Farben, Typohierarchie, Abstände und Kartenformen aus der Vorlage ab. Prüfe Lesbarkeit und Kontraste über strukturiertem Hintergrund. Setze Text, Navigation und Aktionen als zugängliche UI um.
