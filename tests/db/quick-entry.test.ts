@@ -679,3 +679,24 @@ test("0025: a diary photo adds its topic to the matching test; the plan is rebui
     await as(w.stranger); assert.equal(await fails("select public.add_exam_topic($1, 'x')", [ev]), "42501");
   });
 });
+
+test("0026: long topics are cut at a word; the same child entry for the same day is not added twice", async () => {
+  await tx(async (q, as) => {
+    const w = await world(q, as);
+    const day = async (n: number) => (await q("select ((now() at time zone 'Europe/Berlin')::date + $1::int)::text d", [n]))[0].d as string;
+    await as("service");
+    const con = (await q("select public.srv_save_beste_connection($1, $2, 'eltern', '{\"access_token\":\"a\"}'::jsonb) id", [w.me1, w.a]))[0].id as string;
+    await q("select public.srv_apply_beste_items($1, $2::date, $3::date, $4::jsonb)", [con, await day(0), await day(28),
+      JSON.stringify([{ external_id: "ex:8", kind: "exam", version: "1", title: "Test Geographie", subject: "Geographie", date: await day(5),
+        topic: "LK: Maßstab berechnen, Atlassuche, Großlandschaften Deutschlands, Bundesländer" }])]);
+    await as(w.dev);
+    const titles = (await q("select title from public.tasks where provenance = 'learning_plan'")).map(r => String(r.title));
+    assert.ok(titles.includes("Geographie-Test: Üben: LK: Maßstab berechnen, Atlassuche, Großlandschaften …"), titles.join(" | "));
+    const add = async () => (await q("select public.add_task_by_child($1, '  Mathe  S. 34 Nr. 2 ', $2::date) id", [w.a, await day(2)]))[0].id;
+    const first = await add(), second = await add();
+    assert.equal(second, first, "same task, same day: the existing one is returned");
+    assert.equal((await q("select 1 from public.tasks where title like 'Mathe%S. 34%'")).length, 1);
+    const other = (await q("select public.add_task_by_child($1, 'Mathe S. 34 Nr. 2', $2::date) id", [w.a, await day(3)]))[0].id;
+    assert.notEqual(other, first, "another day is another task");
+  });
+});
