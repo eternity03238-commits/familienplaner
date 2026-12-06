@@ -93,3 +93,19 @@ Unterlagen: `SPEC.md`, `OPUS_5_5_HANDOFF.md`, `ASSETS.md`, `MOEWENFLUG_INTEGRATI
   - Er zeigt heute und die nächsten sechs Tage.
   - Ein Punkt markiert Tage mit offenen Aufgaben.
   - Tippt das Kind auf einen Tag, sieht es die Aufgaben, die an diesem Tag fällig sind. „Zurück zu heute“ führt zurück.
+
+## Barrierefreiheit und Offline – Prüfung 6.12.2026
+
+- **axe-core 4 (WCAG 2.0 A/AA und 2.1 AA):**
+  - Geprüft wurden 25 Lerncoach-Zustände, jeweils hell und dunkel, also 50 Seiten. Dazu gehören Vorschläge, alle Lernwege, Fokus, Pause, Geschafft, Lernen-Start, Heute, Schule, Projekte und Aufgabenblätter.
+  - **0 Verstöße.**
+  - Gegenprobe mit absichtlich fehlerhaftem Markup: axe meldet `image-alt`, `button-name` und `color-contrast`. Die Prüfung schlägt also tatsächlich an.
+- **Tastatur:**
+  - Geprüft in 7 Zuständen: Vorschlag, Schritt mit Hilfe, Eselsbrücke, Mindmap, Fokus, Lernen-Start und Gedächtnis-Route.
+  - Jedes sichtbare Bedienelement ist per Tab erreichbar, jedes zeigt einen sichtbaren Fokusrahmen.
+  - Elemente in eingeklappten Bereichen werden erst nach dem Öffnen erreichbar. So ist es gewollt.
+- **VoiceOver am iPhone:** nicht geprüft. Das braucht ein echtes Gerät.
+- **Offline:**
+  - Lernstände liegen auf dem Gerät und überstehen Neuladen und Funkloch; sie werden nachgereicht, sobald wieder Netz da ist.
+  - Ganz ohne Netz **startet die App nicht**. Der Service Worker (`public/sw.js`) ist laut ADR-0010 nur für Erinnerungen da und speichert nichts zwischen.
+  - Echter Offline-Start bräuchte zusätzlich zwischengespeicherte Aufgaben. Das ist eine Architektur- und Datenschutzentscheidung und offen.
