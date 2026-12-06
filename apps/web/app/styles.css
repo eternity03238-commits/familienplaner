@@ -913,4 +913,4 @@ button.fo-live-link:disabled { opacity: .5; cursor: default; }
 .fo-stat-bars li > span[aria-hidden] { inline-size: 28px; border-radius: 10px 10px 4px 4px; border: 2.5px solid var(--fo-ink); box-sizing: border-box; background: var(--fo-paper-blue, var(--fo-interactive-tint)); }
 .fo-stat-bars li[data-best="true"] > span[aria-hidden] { background: var(--fo-paper-orange, var(--fo-person-tangerine)); }
 .fo-stat-bars b { font-family: var(--fo-font-hand, inherit); font-weight: 400; font-size: 1.0625rem; }
-[data-fo-theme="light"] body { background: transparent; }
+[data-fo-theme="light"] body, [data-fo-theme="light"] .fo-app { background: transparent; }
