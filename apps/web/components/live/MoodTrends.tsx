@@ -5,6 +5,7 @@
  * Colours: chart inks of the person colours (validated, docs: dataviz validator). No AI, no scoring of the child.
  */
 import Link from "next/link";
+import { Art } from "./CoachArt.tsx";
 import { useState } from "react";
 import { MOODS, moodFace, useChildrenMoods, type MoodEntry } from "../../lib/live/mood-client.ts";
 import type { PersonColor } from "../../lib/live/takt.ts";
@@ -29,8 +30,8 @@ export function MoodTrends({ family }: { family: LiveFamily }) {
   const any = series.some(s => s.moods.length);
   return (
     <div className="fo-live">
-      <header className="fo-viewhead"><p className="fo-eyebrow">Stimmung</p><h1>Wie geht es den Kindern?</h1>
-        <p>Die Gesichter aus dem Gefühlsbarometer der letzten 30 Tage. Gedanken nur, wenn ein Kind sie geteilt hat.</p></header>
+      <header className="fo-coach-hero fo-parent-hero"><Art id="pause" size="card" eager /><span><p className="fo-eyebrow">Stimmung</p><h1>Wie geht es den Kindern?</h1>
+        <p>Die Gesichter aus dem Gefühlsbarometer der letzten 30 Tage. Gedanken nur, wenn ein Kind sie geteilt hat.</p></span></header>
       {!any ? <p className="fo-live-small">Noch keine Einträge. Die Kinder finden „Wie war dein Tag?“ auf ihrer Startseite.</p> : <>
         <ul className="fo-mood-legend" aria-label="Legende">
           {series.map(s => <li key={s.id}><span style={{ background: chartInk(s.color) }} aria-hidden="true" />{s.name}</li>)}

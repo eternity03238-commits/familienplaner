@@ -1124,3 +1124,20 @@ button.fo-live-link:disabled { opacity: .5; cursor: default; }
 .fo-learn-item__text strong { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
 .fo-learn-item__text small { color: var(--fo-ink-muted); font-size: var(--fo-type-small); }
 .fo-learn-item__head strong { overflow-wrap: anywhere; }
+
+/* Elternansicht im Lerncoach-Look: Papierkarten mit blauem (oben links) und gelbem (unten rechts) Pinselakzent,
+   ein Originalbild als Kopf je Seite, Überschriften in der Display-Schrift. Nur Darstellung, keine Logik. */
+.fo-parent-hero { grid-template-columns: 112px 1fr; align-items: center; text-align: start; gap: var(--fo-space-3); }
+.fo-parent-hero .fo-coach-art--card { inline-size: 112px; }
+.fo-parent-hero > span { display: grid; gap: 4px; min-inline-size: 0; }
+.fo-parent-hero h1 { font-size: 1.75rem; overflow-wrap: anywhere; }
+.fo-parent-hero p:not(.fo-eyebrow) { color: var(--fo-ink-muted); }
+[data-fo-role="parent"] :is(.fo-tile, .fo-stat-card, .fo-settings__group, .fo-agenda, .fo-month, .fo-mood-chart, .fo-mood-weeks) {
+  background:
+    radial-gradient(140px 60px at 0 0, color-mix(in srgb, var(--fo-paper-blue) 38%, transparent), transparent 72%),
+    radial-gradient(160px 70px at 100% 100%, color-mix(in srgb, var(--fo-paper-butter) 32%, transparent), transparent 72%),
+    var(--fo-surface);
+}
+[data-fo-role="parent"] :is(.fo-agenda, .fo-month, .fo-mood-chart, .fo-mood-weeks) { padding: var(--fo-space-3); border-radius: var(--fo-radius-lg); }
+[data-fo-role="parent"] :is(.fo-viewhead h1, .fo-tile__title, .fo-stat-card h2, .fo-agenda__day) { font-family: var(--fo-font-display, inherit); }
+[data-fo-role="parent"] .fo-live-tasks { padding: 4px var(--fo-space-3); border-radius: var(--fo-radius-lg); background: var(--fo-surface); }

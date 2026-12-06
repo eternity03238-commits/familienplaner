@@ -5,6 +5,7 @@
  * Shapes and text carry the meaning, colour only names the person. Data: tasks the parent may read (RLS).
  */
 import Link from "next/link";
+import { Art } from "./CoachArt.tsx";
 import { useEffect, useState } from "react";
 import { getSupabase } from "../../lib/supabase/browser.ts";
 import { berlinDate } from "../../lib/live/google-client.ts";
@@ -42,8 +43,8 @@ export function FamilyStats({ family }: { family: LiveFamily }) {
   const max = Math.max(1, ...(s?.weekdays.map(w => w.rate ?? 0) ?? [1]));
   return (
     <div className="fo-live">
-      <header className="fo-viewhead"><p className="fo-eyebrow">Letzte 4 Wochen</p><h1>Wie läuft es?</h1>
-        <p>Alle Aufgaben der Familie zusammen – zum Hinschauen, nicht zum Vergleichen.</p></header>
+      <header className="fo-coach-hero fo-parent-hero"><Art id="competence" size="card" eager /><span><p className="fo-eyebrow">Letzte 4 Wochen</p><h1>Wie läuft es?</h1>
+        <p>Alle Aufgaben der Familie zusammen – zum Hinschauen, nicht zum Vergleichen.</p></span></header>
       {!s ? <p className="fo-live-small" role="status">Wird geladen …</p> : s.total === 0 ? <p className="fo-live-small">Noch keine Aufgaben in den letzten vier Wochen.</p> : <>
         <section className="fo-stat-card" aria-labelledby="st-rate">
           <h2 id="st-rate" className="fo-sr-only">Erledigt</h2>

@@ -13,6 +13,7 @@ import { RewardsAdmin, RewardsNudge } from "./Rewards.tsx";
 import { MoodTrends } from "./MoodTrends.tsx";
 import { LearningOverview } from "./LearningOverview.tsx";
 import { Art } from "./CoachArt.tsx";
+import type { CoachArtId } from "../../lib/art/coach-art.ts";
 import { parentTip } from "../../lib/live/parent-tip.ts";
 import { FamilyStats } from "./FamilyStats.tsx";
 import { useExamTopics } from "../../lib/live/exam-topics.ts";
@@ -90,7 +91,14 @@ function Gate({ title, text, href, cta }: { title: string; text: string; href?: 
   );
 }
 
-function Head({ eyebrow, title, text }: { eyebrow: string; title: string; text?: string }) {
+/** Page head; with `art` it becomes the paper hero of the Lerncoach look (one original picture per screen). */
+function Head({ eyebrow, title, text, art }: { eyebrow: string; title: string; text?: string; art?: CoachArtId }) {
+  if (art) return (
+    <header className="fo-coach-hero fo-parent-hero">
+      <Art id={art} size="card" eager />
+      <span><Eyebrow as="p">{eyebrow}</Eyebrow><h1>{title}</h1>{text && <p>{text}</p>}</span>
+    </header>
+  );
   return (
     <header className="fo-viewhead">
       <Eyebrow as="p">{eyebrow}</Eyebrow>
@@ -291,7 +299,7 @@ function LiveCalendar({ family }: { family: LiveFamily }) {
   const nameOf = (id: string) => family.members.find(m => m.personId === id)?.isMe ? "Du" : family.members.find(m => m.personId === id)?.name ?? "";
   return (
     <div className="fo-live">
-      <Head eyebrow="Kalender" title="Was ansteht" text="Termine und Abgaben der nächsten zwei Monate" />
+      <Head eyebrow="Kalender" title="Was ansteht" text="Termine und Abgaben der nächsten zwei Monate" art="routines" />
       {ev.loading ? <Skeleton lines={4} label="Termine werden geladen" />
         : google.items.length === 0 && ev.events.length === 0 && oneOff.length === 0
           ? <EmptyState title="Der Kalender ist noch leer." action={<Link className="fo-button fo-button--secondary" href="/command/profil#live-calendars"><CalendarPlus size={16} aria-hidden="true" />Google Kalender verbinden</Link>}>
@@ -642,13 +650,13 @@ function LivePlanning({ family }: { family: LiveFamily }) {
   const child = children.find(c => c.personId === picked) ?? children[0];
   const day = berlinDate(new Date());
   if (!children.length) return (
-    <div className="fo-live"><Head eyebrow="Aufgaben" title="Aufgaben" />
+    <div className="fo-live"><Head eyebrow="Aufgaben" title="Aufgaben" art="homework" />
       <EmptyState title="Noch keine Kinder eingetragen." action={<Link className="fo-button fo-button--primary" href="/einrichten?bearbeiten=1">Kinder eintragen</Link>} /></div>
   );
   const v = parentView(tasks.filter(t => t.childId === child.personId), day);
   return (
     <div className="fo-live">
-      <Head eyebrow="Aufgaben" title={child.name} text="Was heute noch offen ist. Erledigtes findest du eingeklappt darunter." />
+      <Head eyebrow="Aufgaben" title={child.name} text="Was heute noch offen ist. Erledigtes findest du eingeklappt darunter." art="homework" />
       {children.length > 1 && (
         <div className="fo-live-segment" role="group" aria-label="Kind wählen">
           {children.map(c => <label key={c.personId}><input type="radio" name="plan-kid" checked={c.personId === child.personId} onChange={() => setPicked(c.personId)} /><span>{c.name}</span></label>)}
@@ -802,7 +810,7 @@ function LiveProfile({ family, email, signOut }: { family: LiveFamily; email: st
   }, []);
   return (
     <div className="fo-live">
-      <Head eyebrow="Familie" title={family.familyName} text="Einstellungen – tippe auf einen Bereich." />
+      <Head eyebrow="Familie" title={family.familyName} text="Einstellungen – tippe auf einen Bereich." art="connect" />
       <SetupSteps family={family} />
       <div className="fo-settings">
         <p className="fo-settings__label">Familie</p>
