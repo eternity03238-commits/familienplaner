@@ -39,7 +39,7 @@ test("recommendation: deterministic, released only, reason given; routines and u
     if (r.secondary) assert.equal(METHODS[r.secondary].status, "released");
     assert.ok(r.reason.length > 10);
   }
-  assert.equal(recommend({ title: "Gedicht auswendig lernen" }, ctx).primary, "recall", "chain is still in review → released alternative");
+  assert.equal(recommend({ title: "Gedicht auswendig lernen" }, ctx).primary, "chain", "chain released 6.12.2026 (editorial release by Katharina)");
   assert.equal(recommend({ title: "Plank", isRoutine: true }, ctx).primary, null);
   assert.equal(recommend({ title: "Turnbeutel mitnehmen" }, ctx).primary, null);
   for (const m of Object.values(METHODS)) if (m.status === "research-only") assert.equal(m.steps.length, 0, `${m.id}: no invented steps`);

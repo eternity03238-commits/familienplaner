@@ -146,8 +146,10 @@ export async function askCoach(q: CoachAsk): Promise<CoachAnswer | null> {
 }
 
 /** Möwenflug is linked only when its address is configured AND the entry contract was checked (flag). */
-export const MOEWEN_URL = process.env.NEXT_PUBLIC_MOEWENFLUG_URL ?? "";
-export const MOEWEN_ENABLED = process.env.NEXT_PUBLIC_MOEWENFLUG_ENABLED === "1" && /^https:\/\//.test(MOEWEN_URL);
+/* Eingeschaltet am 6.12.2026 (Freigabe Katharina): Möwenflug main enthält die Gegenstelle (Englisch-_5thclass#1).
+   Per Umgebung abschaltbar mit NEXT_PUBLIC_MOEWENFLUG_ENABLED=0 oder umlenkbar mit NEXT_PUBLIC_MOEWENFLUG_URL. */
+export const MOEWEN_URL = process.env.NEXT_PUBLIC_MOEWENFLUG_URL || "https://eternity03238-commits.github.io/Englisch-_5thclass/";
+export const MOEWEN_ENABLED = process.env.NEXT_PUBLIC_MOEWENFLUG_ENABLED !== "0" && /^https:\/\//.test(MOEWEN_URL);
 
 /* ---- Lernentwicklung: every journey this child has, from the device and (if signed in) the server copy. ---- */
 const berlinDay = (ms: number) => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Berlin", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(ms));

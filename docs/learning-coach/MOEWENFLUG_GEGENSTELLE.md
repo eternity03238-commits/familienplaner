@@ -1,5 +1,10 @@
 # Möwenflug – Gegenstelle für den familyOS-Einstieg
 
+**Live (6.12.2026, Nachmittag):** Auf Wunsch von Katharina in Möwenflug `main` zusammengeführt (Fast-Forward, Commit `0a0900d`). In familyOS ist die Verbindung standardmäßig eingeschaltet; mit `NEXT_PUBLIC_MOEWENFLUG_ENABLED=0` lässt sie sich abschalten.
+- **Rückweg:** führt zu der familyOS-Adresse, von der das Kind kam, aber nur bei einer familyOS-Adresse (Vercel-Projekt `familienplaner`). Bei jeder anderen Adresse greift der Rückfall `FOS_BASE`.
+- **Browsertest:** 21/21 bestanden.
+- **iPhone-Prüfung:** steht weiter aus.
+
 **Umgesetzt (6.12.2026):** Branch `feature/familyos-einstieg`, Commit `298b4f9`, Draft-PR eternity03238-commits/Englisch-_5thclass#1.
 - Abweichend vom Vorschlag unten: Eine bereits offene App reagiert auch auf eine bloße Änderung des Fragments (`hashchange`).
 - Der Rückweg zeigt auf `FOS_BASE` (familyOS-Vorschau). Diese Adresse muss vor der Produktion angepasst werden.

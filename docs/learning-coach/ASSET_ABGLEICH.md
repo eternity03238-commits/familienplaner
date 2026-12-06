@@ -30,9 +30,9 @@
 | parent-coach | Command / Elternunterstützung | `/command/lernen` (in der Vorschau geprüft) | am Ort |
 | achievement-effort, achievement-prepared, achievement-project | Erfolge | Lernen › „Mein Fortschritt“ › Erfolge (aus echten Meilensteinen); Einsatz-Pokal zusätzlich bei „Geschafft!“ | am Ort (3) |
 | learning-world | Lernen / Einstieg | Lernen › Kopfbild | am Ort |
-| loci, chain, body-list | Methodenkarte und Lernschritt (Gedächtnispalast, Kette, Körperliste) | Werkzeug mit Stationen ist fertig und gerendert geprüft (`loci-weg`, `loci-abruf`, `kette`, `koerperliste`). Für Kinder sichtbar erst nach der redaktionellen Freigabe. | **wartet auf Freigabe** |
+| loci, chain, body-list | Methodenkarte und Lernschritt (Gedächtnispalast, Kette, Körperliste) | Werkzeug mit Stationen ist fertig und gerendert geprüft (`loci-weg`, `loci-abruf`, `kette`, `koerperliste`). Für Kinder sichtbar erst nach der redaktionellen Freigabe. | am Ort (3), freigegeben 6.12.2026 |
 
-**Ergebnis: 32 von 35 Motiven sind an ihrem vorgesehenen Ort sichtbar.**
+**Ergebnis: 35 von 35 Motiven sind an ihrem vorgesehenen Ort sichtbar.** Gedächtnis-Route, Kettenmethode und Körperliste hat Katharina am 6.12.2026 redaktionell freigegeben.
 
 **Wartet auf Freigabe – `loci`, `chain`, `body-list`:**
 - Das Werkzeug ist fertig (Stand 6.12., Nachmittag): Stationen anlegen, Begriffe zuordnen, Geschichte oder Bilder, dann der Reihe nach abrufen und das Ergebnis prüfen.
@@ -44,10 +44,10 @@
 |---|---|---|
 | 1 familyOS Lerncoach | Lernen-Kopf mit `learning-world` | Kein eigener Startbildschirm; die Lernen-Seite ist der Einstieg. |
 | 2 Dein Lerncoach | Sechs Kacheln wie in der Collage. „Motivation“ führt zu Sternen und Wünschen auf Heute, „Familie“ zum Profil. | Für Motivation und Familie gibt es kein Originalbild; dort stehen ein Symbol und eine Pastellfläche. |
-| 3 Englisch | Vorschlag „In Möwenflug üben“ mit `flashcards`, Strategie und Start | Möwenflug ist erst nach dem iPhone-Test eingeschaltet; bis dahin üben die Kinder Karteikarten im Coach. |
+| 3 Englisch | Vorschlag „In Möwenflug üben“ mit `flashcards`, Strategie und Start; Möwenflug ist eingeschaltet | Möwenflug ist eingeschaltet (6.12.2026), aber noch nicht auf einem iPhone geprüft. |
 | 4 Dein Lernweg heute | Schrittplan im Vorschlag mit Minuten je Schritt; während des Lernens „Alle Schritte“ mit Haken (eingeklappt) | — |
 | 5 Deine Eselsbrücke | Wortpaar groß, `keyword`, Feld „Meine Merkhilfe“ | — |
-| 6 Dein Gedächtnispalast | Haus-Bild, vier nummerierte Orte mit Begriffen, Abruf Station für Station | Für Kinder erst nach der Freigabe sichtbar. |
+| 6 Dein Gedächtnispalast | Haus-Bild, vier nummerierte Orte mit Begriffen, Abruf Station für Station | — |
 | 7 Dein Textdetektiv | Fünf Schritte mit Fortschritt und `reading` | — |
 | 8 Mindmap | Mitte mit vier farbigen Ästen, Stichwörtern und gestrichelten Verbindungslinien | — |
 | 9 Dein Methodenkoffer | Gruppen nach Fähigkeit, Stufe und „×-mal geschafft“ je Methode | Keine Prozentbalken, weil die SPEC Prozente ohne Nenner verbietet. |
