@@ -19,10 +19,11 @@ export async function readHomework(env: AnthropicEnv, dataUrl: string, today: st
       headers: { "content-type": "application/json", "x-api-key": env.apiKey, "anthropic-version": "2023-06-01" },
       body: JSON.stringify({
         model: env.model, max_tokens: 1500,
-        tools: [TOOL], tool_choice: { type: "tool", name: TOOL.name },
+        // Newer models refuse a forced tool ("tool_choice: tool is not supported"): let the model choose, the prompt asks for the tool.
+        tools: [TOOL], tool_choice: { type: "auto" },
         messages: [{ role: "user", content: [
           { type: "image", source: { type: "base64", media_type: mediaType, data } },
-          { type: "text", text: prompt(today, weekday) }
+          { type: "text", text: `${prompt(today, weekday)}\n\nAntworte ausschließlich, indem du das Werkzeug ${TOOL.name} genau einmal aufrufst.` }
         ] }]
       })
     });
