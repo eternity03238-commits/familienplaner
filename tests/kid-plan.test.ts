@@ -56,3 +56,15 @@ test("missed routine copies are not carried over to the next day; homework stays
   ], "2026-12-07");
   assert.deepEqual(plan.today.map(t => t.id).sort(), ["hw-yesterday", "stretch-today"]);
 });
+
+test("repeating school tasks: only their own day, last in the list, once on the Schule page", async () => {
+  const { planKidDay, schoolList } = await import("../apps/web/lib/live/kid-plan.ts");
+  const today = "2026-12-06";
+  const t = (id: string, dueOn: string, extra = {}) => ({ id, title: id === "hw" ? "Mathe S. 12" : "Englisch lernen", dueOn, done: false, seriesId: id === "hw" ? null : "s1", kind: "school", ...extra });
+  const tasks = [t("e1", "2026-12-04"), t("e2", "2026-12-05"), t("e3", today), t("e4", "2026-12-07"), t("hw", "2026-12-08")];
+  const plan = planKidDay(tasks, today);
+  assert.deepEqual(plan.today.map(x => x.id), ["e3"], "missed copies of a daily school task are not carried over");
+  const withHw = planKidDay([...tasks, { ...t("hw", today), id: "hw2" }], today);
+  assert.deepEqual(withHw.today.map(x => x.id), ["hw2", "e3"], "homework first, daily task last");
+  assert.deepEqual(schoolList(tasks, today).map(x => x.id), ["hw", "e3"], "series shown once, after homework");
+});

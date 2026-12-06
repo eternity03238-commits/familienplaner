@@ -9,7 +9,7 @@ import { BookOpen, Camera, CheckCircle2, Loader2, Lock, MapPin, Plus, Rocket, Se
 import { useCallback, useId, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
 import { readHomeworkPhoto, type Proposal } from "../../lib/live/homework-client.ts";
 import { notifyRequest } from "../../lib/live/push-client.ts";
-import { isSchool, planKidDay, stepLabel, studyPlans } from "../../lib/live/kid-plan.ts";
+import { isSchool, planKidDay, schoolList, stepLabel, studyPlans } from "../../lib/live/kid-plan.ts";
 import { childProjects, KIND_LABEL, projectKind, suggestSteps, type ProjectKind, type StepDraft } from "../../lib/live/projects.ts";
 import { PushSettings } from "./PushSettings.tsx";
 import { SwitchToParent } from "./SwitchToParent.tsx";
@@ -196,7 +196,7 @@ function ChildSchool({ family }: { family: LiveFamily }) {
   const { loading, tasks } = useTasks();
   const day = today();
   const mine = tasks.filter(t => t.childId === me.personId);
-  const open = mine.filter(t => !t.done && isSchool(t) && !t.planEventId && !t.parentTaskId).sort((a, b) => (a.dueOn ?? "9999").localeCompare(b.dueOn ?? "9999"));
+  const open = schoolList(mine.filter(t => !t.done && isSchool(t) && !t.planEventId && !t.parentTaskId), day);
   const plans = studyPlans(mine, day), proj = childProjects(mine, day);
   return (
     <div className="fo-live">

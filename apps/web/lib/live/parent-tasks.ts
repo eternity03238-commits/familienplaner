@@ -2,14 +2,15 @@
  * Parents' view of one child's tasks (pure): today done (with time) / open, school by due date, routines folded to
  * one line per series, done this week. Routine occurrences never flood the list.
  */
-import { isSchool, type KidTask } from "./kid-plan.ts";
+import type { KidTask } from "./kid-plan.ts";
 
 export interface PTask extends KidTask { doneAt?: string | null; seriesId: string | null; recurrence?: string | null }
 export const RULE_LABEL: Record<string, string> = { daily: "täglich", schoolnights: "So–Do", schooldays: "Mo–Fr", weekly: "wöchentlich", biweekly: "alle 2 Wochen", monthly: "monatlich" };
 const addDays = (ymd: string, n: number) => new Date(Date.parse(`${ymd}T12:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
 
 export function parentView<T extends PTask>(tasks: T[], today: string) {
-  const isRoutine = (t: T) => !!t.seriesId && !isSchool(t);
+  // Every repeating task (also a daily school one like "Englisch lernen") is one line under Routinen, never one per day.
+  const isRoutine = (t: T) => !!t.seriesId;
   const todayAll = tasks.filter(t => t.dueOn !== null && t.dueOn <= today && (!t.done || (t.doneAt ?? "").slice(0, 10) >= today || t.dueOn === today));
   const doneToday = todayAll.filter(t => t.done).sort((a, b) => (a.doneAt ?? "").localeCompare(b.doneAt ?? ""));
   // Missed routine copies are not "open today" – they are listed under "nicht geschafft" instead.

@@ -10,13 +10,14 @@ export interface KidTask { id: string; title: string; dueOn: string | null; done
 
 const addDays = (ymd: string, n: number) => new Date(Date.parse(`${ymd}T12:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
 
-const isRoutineCopy = (t: KidTask & { source?: string; kind?: string | null }) => !!t.seriesId && !isSchool(t);
+// Any copy of a repeating task ("Dehnübungen", but also a daily "Englisch lernen") belongs to its own day only.
+const isRoutineCopy = (t: KidTask) => !!t.seriesId;
 
 export function planKidDay<T extends KidTask>(tasks: T[], today: string) {
   const open = tasks.filter(t => !t.done);
   // Routines (series copies) count only on their own day – a missed "Dehnübungen" is not carried over, it comes
   // back tomorrow anyway. Homework and study steps stay until they are done.
-  const todayOpen = open.filter(t => t.dueOn !== null && (t.dueOn === today || (t.dueOn < today && !isRoutineCopy(t)))).sort((a, b) => a.dueOn!.localeCompare(b.dueOn!) || a.title.localeCompare(b.title));
+  const todayOpen = open.filter(t => t.dueOn !== null && (t.dueOn === today || (t.dueOn < today && !isRoutineCopy(t)))).sort((a, b) => Number(!!a.seriesId) - Number(!!b.seriesId) || a.dueOn!.localeCompare(b.dueOn!) || a.title.localeCompare(b.title));
   const doneToday = tasks.filter(t => t.done && t.dueOn !== null && t.dueOn <= today && t.dueOn >= addDays(today, -1));
   // Study and project steps are shown on their own cards, not again here.
   const ahead = open.filter(t => t.seriesId === null && !t.planEventId && !t.parentTaskId && (t.dueOn === null || t.dueOn > today))
@@ -57,4 +58,16 @@ export function isSchool(t: KidTask & { source?: string }): boolean {
   if (t.source === "beste_schule" || t.source === "learning_plan" || t.source === "project_step") return true;
   if (t.seriesId) return false;
   return SCHOOL_WORDS.test(t.title);
+}
+
+/**
+ * Schule page: open homework first (by due date), then each repeating school task ONCE (today's copy, else the
+ * next one) at the end – "Englisch lernen täglich" is one line, not one per day.
+ */
+export function schoolList<T extends KidTask>(open: T[], today: string): T[] {
+  const single = open.filter(t => !t.seriesId).sort((a, b) => (a.dueOn ?? "9999").localeCompare(b.dueOn ?? "9999"));
+  const bySeries = new Map<string, T>();
+  for (const t of open.filter(t => t.seriesId && t.dueOn !== null && t.dueOn >= today).sort((a, b) => a.dueOn!.localeCompare(b.dueOn!)))
+    if (!bySeries.has(t.seriesId!)) bySeries.set(t.seriesId!, t);
+  return [...single, ...[...bySeries.values()].sort((a, b) => a.title.localeCompare(b.title))];
 }
