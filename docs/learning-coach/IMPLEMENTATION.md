@@ -115,3 +115,9 @@ Unterlagen: `SPEC.md`, `OPUS_5_5_HANDOFF.md`, `ASSETS.md`, `MOEWENFLUG_INTEGRATI
 - Die Tabs heißen jetzt: Heute / Planer / Lernen / Erfolge / Familie.
 - Die alten Adressen bleiben gültig. `/explore/schule` ist der Planer, `/explore/missionen` und `/explore/kalender` gehören zu Heute, `/explore/profil` zu Familie. Der Rücksprung aus Möwenflug ändert sich also nicht.
 - `/explore/erfolge` zeigt Lernentwicklung, Erfolge, Sterne und Abzeichen. Die Lernen-Kachel „Mein Fortschritt“ führt dorthin.
+
+## Produktion (6.12.2026)
+
+- **Live:** seit PR #12, Adresse https://familienplaner-katschi.vercel.app. Vercel nennt zusätzlich `familienplaner-rho-nine.vercel.app`.
+- **Umgebungsvariablen:** `GOOGLE_CLIENT_ID` und `GOOGLE_CLIENT_SECRET` gelten jetzt auch für die Produktion (eingestellt von Katharina). `SUPABASE_SECRET_KEY` ist dort über die Supabase-Integration gesetzt.
+- **Neu-Build:** Dieser Commit löst den Neu-Build aus, damit die Produktion die Werte übernimmt. Ein „Redeploy“ in Vercel verlangt einen Authenticator-Code.
