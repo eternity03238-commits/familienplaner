@@ -15,6 +15,7 @@ import { RULE_LABEL } from "../../lib/live/parent-tasks.ts";
 import { addMinutes, chime, formatLeft, pauseTimer, resumeTimer, startTimer, stopTimer, suggestMinutes, useTimer, type TimerState } from "../../lib/live/timer.ts";
 import { topicParts, useExamTopics } from "../../lib/live/exam-topics.ts";
 import Link from "next/link";
+import { Art, taskArt } from "./CoachArt.tsx";
 import { coachFor } from "./LearningCoach.tsx";
 
 const addDays = (ymd: string, n: number) => new Date(Date.parse(`${ymd}T12:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
@@ -27,9 +28,9 @@ export function dueHint(dueOn: string | null, today: string): string {
 }
 
 /** Missions: check on the left ticks off (with a short sparkle), the rest of the row opens the task sheet. */
-export function MissionList({ tasks, today, school = false }: { tasks: Task[]; today: string; school?: boolean }) {
+export function MissionList({ tasks, today, school = false, openId }: { tasks: Task[]; today: string; school?: boolean; openId?: string }) {
   const [party, setParty] = useState<string | null>(null);
-  const [open, setOpen] = useState<Task | null>(null);
+  const [open, setOpen] = useState<Task | null>(() => (openId ? tasks.find(t => t.id === openId) ?? null : null));
   const { timer } = useTimer();
   const toggle = (t: Task) => {
     setParty(t.id);
@@ -74,6 +75,7 @@ function TaskSheet({ task, today, onClose }: { task: Task; today: string; onClos
         <h2 id="sheet-title">{task.title}</h2>
         <button type="button" className="fo-live-icon" aria-label="Schließen" onClick={() => ref.current?.close()}><X size={20} aria-hidden="true" /></button>
       </div>
+      <div className="fo-sheet__art"><Art id={taskArt(task)} size="card" eager /></div>
       <p className="fo-live-small">{task.done ? "Schon erledigt ✓" : `Fällig ${dueHint(task.dueOn, today)}`}{task.subject ? ` · ${task.subject}` : ""}</p>
       {!task.done && (coach.primary || coach.special) && (
         <Link className="fo-button fo-button--primary fo-sheet__coach" href={`/explore/lernen?aufgabe=${task.id}`}>

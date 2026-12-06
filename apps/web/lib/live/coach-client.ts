@@ -3,7 +3,7 @@
  * Lerncoach on the device: the journey is saved locally after every action (works offline, survives a reload);
  * the AI is optional – every call may fail and the caller then uses prepared help.
  */
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { learning } from "@familyos/planning";
 import { getSupabase } from "../supabase/browser.ts";
 
@@ -109,3 +109,45 @@ export async function askCoach(q: CoachAsk): Promise<CoachAnswer | null> {
 /** Möwenflug is linked only when its address is configured AND the entry contract was checked (flag). */
 export const MOEWEN_URL = process.env.NEXT_PUBLIC_MOEWENFLUG_URL ?? "";
 export const MOEWEN_ENABLED = process.env.NEXT_PUBLIC_MOEWENFLUG_ENABLED === "1" && /^https:\/\//.test(MOEWEN_URL);
+
+/* ---- Lernentwicklung: every journey this child has, from the device and (if signed in) the server copy. ---- */
+const berlinDay = (ms: number) => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Berlin", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(ms));
+
+export function localRecords(): learning.JourneyRecord[] {
+  if (typeof localStorage === "undefined") return [];
+  const out: learning.JourneyRecord[] = [];
+  for (let i = 0; i < localStorage.length; i++) {
+    const k = localStorage.key(i);
+    if (!k?.startsWith("familyos.journey.v1.")) continue;
+    const j = load(k.slice("familyos.journey.v1.".length)); if (!j) continue;
+    out.push({ taskId: j.taskId, methodId: j.methodId, state: j.state, day: berlinDay(j.updatedAt || Date.now()), askedParent: j.askedParent, checkedCorrect: j.checked.correct, checkedTotal: j.checked.total });
+  }
+  return out;
+}
+
+interface ServerJourney { task_id: string; method_id: string; state: string; asked_parent: boolean; checked_correct: number; checked_total: number; client_updated_at: string }
+
+/** Merge by task: the newer change wins (same rule as the server). */
+export function mergeRecords(local: learning.JourneyRecord[], server: ServerJourney[]): learning.JourneyRecord[] {
+  const by = new Map(local.map(r => [r.taskId, r]));
+  for (const s of server) {
+    const r: learning.JourneyRecord = { taskId: s.task_id, methodId: s.method_id, state: s.state, day: berlinDay(Date.parse(s.client_updated_at)), askedParent: s.asked_parent, checkedCorrect: s.checked_correct, checkedTotal: s.checked_total };
+    const cur = by.get(r.taskId);
+    if (!cur || cur.day < r.day) by.set(r.taskId, r);
+  }
+  return [...by.values()];
+}
+
+export function useLearningRecords() {
+  const [records, setRecords] = useState<learning.JourneyRecord[]>(() => localRecords());
+  useEffect(() => {
+    let alive = true;
+    void (async () => {
+      const sb = getSupabase(); if (!sb || (typeof navigator !== "undefined" && navigator.onLine === false)) return;
+      const { data, error } = await sb.rpc("my_learning_journeys");
+      if (alive && !error && Array.isArray(data)) setRecords(mergeRecords(localRecords(), data as ServerJourney[]));
+    })();
+    return () => { alive = false; };
+  }, []);
+  return records;
+}

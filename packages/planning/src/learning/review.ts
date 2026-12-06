@@ -33,7 +33,7 @@ export function proposeReview(i: ReviewInput): ReviewProposal | null {
   }
   const reason = i.result === "wrong" ? "Morgen noch einmal kurz – dann sitzt es besser."
     : i.result === "unsure" ? "Bald noch einmal, damit es sicher wird."
-    : `In ${gap} Tagen kurz prüfen, ob es noch sitzt.`;
+    : gap === 1 ? "Morgen kurz prüfen, ob es noch sitzt." : `In ${gap} Tagen kurz prüfen, ob es noch sitzt.`;
   return { day, minutes: 5, reason, dedupeKey: `${i.childId}|${i.topic.trim().toLowerCase()}|${day}` };
 }
 

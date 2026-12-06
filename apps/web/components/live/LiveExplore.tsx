@@ -14,6 +14,7 @@ import { notifyRequest } from "../../lib/live/push-client.ts";
 import { isSchool, planKidDay, schoolList, stepLabel, studyPlans } from "../../lib/live/kid-plan.ts";
 import { childProjects, KIND_LABEL, projectKind, suggestSteps, type ProjectKind, type StepDraft } from "../../lib/live/projects.ts";
 import { PushSettings } from "./PushSettings.tsx";
+import { Art } from "./CoachArt.tsx";
 import { SwitchToParent } from "./SwitchToParent.tsx";
 import { EmptyState, Skeleton } from "../EmptyState.tsx";
 import { SectionHeading } from "../ui.tsx";
@@ -38,8 +39,8 @@ import { useSearchParams } from "next/navigation";
 
 /** ?aufgabe=<uuid> selects the task; anything else shows the library. */
 function LearningRoute({ family }: { family: LiveFamily }) {
-  const a = useSearchParams().get("aufgabe");
-  return <LearningCoach family={family} taskId={a && /^[0-9a-f-]{36}$/.test(a) ? a : null} />;
+  const q = useSearchParams(), a = q.get("aufgabe");
+  return <LearningCoach family={family} taskId={a && /^[0-9a-f-]{36}$/.test(a) ? a : null} focus={q.get("fokus") === "1"} />;
 }
 
 const PIN_EVENT = "familyos:pin";
@@ -119,6 +120,11 @@ function ChildView({ family }: { family: LiveFamily }) {
 }
 
 const today = () => berlinDate(new Date());
+/** Back from the Lerncoach or Möwenflug (?aufgabe=<uuid>): that task's sheet opens again. */
+function useReturnTask() {
+  const [v] = useState(() => { const a = typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("aufgabe"); return a && /^[0-9a-f-]{36}$/.test(a) ? a : undefined; });
+  return v;
+}
 const rangeFor = (days: number) => {
   const d = today();
   return { day: d, from: new Date(Date.parse(`${d}T00:00:00Z`) - 2 * 3600e3).toISOString(), to: new Date(Date.parse(`${d}T00:00:00Z`) + days * 86_400_000).toISOString() };
@@ -130,6 +136,7 @@ const rangeFor = (days: number) => {
  */
 function ChildToday({ family }: { family: LiveFamily }) {
   const me = family.members.find(m => m.isMe)!;
+  const returnTo = useReturnTask();
   const [range] = useState(() => rangeFor(1));
   const ev = useEvents(range.from, range.to);
   const { loading, tasks } = useTasks();
@@ -176,8 +183,8 @@ function ChildToday({ family }: { family: LiveFamily }) {
           {plan.allDone
             ? <p className="fo-kid-cheer">{plan.total > 0 ? "Alles für heute geschafft! 🌟" : "Für heute steht nichts an. 🌟"}</p>
             : <>
-                {school.length > 0 && <><h3 className="fo-live-subhead">Schule</h3><MissionList tasks={school} today={range.day} school /></>}
-                {missions.length > 0 && <><h3 className="fo-live-subhead">Jeden Tag</h3><MissionList tasks={missions} today={range.day} /></>}
+                {school.length > 0 && <><h3 className="fo-live-subhead">Schule</h3><MissionList tasks={school} today={range.day} school openId={returnTo} /></>}
+                {missions.length > 0 && <><h3 className="fo-live-subhead">Jeden Tag</h3><MissionList tasks={missions} today={range.day} openId={returnTo} /></>}
               </>}
         </>}
       </section>
@@ -214,13 +221,14 @@ function ChildSchool({ family }: { family: LiveFamily }) {
   const mine = tasks.filter(t => t.childId === me.personId);
   const open = schoolList(mine.filter(t => !t.done && isSchool(t) && !t.planEventId && !t.parentTaskId), day);
   const plans = studyPlans(mine, day), proj = childProjects(mine, day);
+  const returnTo = useReturnTask();
   return (
     <div className="fo-live">
       <header className="fo-viewhead"><h1>Schule</h1><p>Hausaufgaben, Lernpläne und Projekte.</p></header>
       {loading ? <Skeleton lines={3} label="Schule wird geladen" /> : <>
         <section aria-labelledby="school-hw">
           <SectionHeading id="school-hw" title="Hausaufgaben" />
-          {open.length ? <MissionList tasks={open} today={day} /> : <p className="fo-kid-cheer">Keine offenen Hausaufgaben. 🌟</p>}
+          {open.length ? <MissionList tasks={open} today={day} openId={returnTo} /> : <p className="fo-kid-cheer">Keine offenen Hausaufgaben. 🌟</p>}
         </section>
         {plans.length > 0 && <section aria-labelledby="school-plans"><SectionHeading id="school-plans" title="Lernpläne" />
           {plans.map(p => <StudyPlanCard key={p.eventId} plan={p} today={day} />)}</section>}
@@ -236,9 +244,10 @@ const addDays = (ymd: string, n: number) => new Date(Date.parse(`${ymd}T12:00:00
 function Progress({ done, total }: { done: number; total: number }) {
   return (
     <>
-      <div className="fo-kid-progress" role="img" aria-label={`${done} von ${total} Missionen geschafft`}>
-        <span style={{ inlineSize: `${(done / total) * 100}%` }} />
-      </div>
+      <div className="fo-kid-progressrow"><Art id="home-progress" size="thumb" />
+        <div className="fo-kid-progress" role="img" aria-label={`${done} von ${total} Missionen geschafft`}>
+          <span style={{ inlineSize: `${(done / total) * 100}%` }} />
+        </div></div>
       {done < total && <p className="fo-live-small">{`${done} von ${total} geschafft`}</p>}
     </>
   );
@@ -579,7 +588,7 @@ function ChildProjects({ family }: { family: LiveFamily }) {
   if (editing) return <div className="fo-live"><ProjectPlanner {...editing} today={day} onDone={() => setEditing(null)} /></div>;
   return (
     <div className="fo-live">
-      <header className="fo-viewhead"><h1>Projekte</h1><p>Große Sachen in kleinen Schritten.</p></header>
+      <header className="fo-coach-hero"><Art id="project-plan" size="hero" eager /><h1>Projekte</h1><p>Große Sachen in kleinen Schritten – rückwärts vom Abgabetag geplant, mit einem freien Tag davor.</p></header>
       {loading ? <Skeleton lines={3} label="Projekte werden geladen" /> : <>
         {toPlan.length > 0 && (
           <section aria-labelledby="proj-new">
@@ -588,7 +597,7 @@ function ChildProjects({ family }: { family: LiveFamily }) {
               {toPlan.map(({ project, kind }) => (
                 <li key={project.id}>
                   <button type="button" onClick={() => plan(project, kind)}>
-                    <Rocket size={26} aria-hidden="true" />
+                    <Art id="school-project" size="thumb" />
                     <span><strong>{project.title}</strong><small>{KIND_LABEL[kind]} · {dueHint(project.dueOn, day)} · Schritte planen</small></span>
                   </button>
                 </li>
@@ -598,7 +607,7 @@ function ChildProjects({ family }: { family: LiveFamily }) {
         )}
         {planned.map(p => (
           <article key={p.project.id} className="fo-kid-plan" aria-label={`Projekt ${p.project.title}`}>
-            <p className="fo-kid-plan__head"><Rocket size={20} aria-hidden="true" /><strong>{p.project.title}</strong><span>{p.done} von {p.steps.length} ✓</span></p>
+            <p className="fo-kid-plan__head"><Art id="school-project" size="thumb" /><strong>{p.project.title}</strong><span>{p.done} von {p.steps.length} ✓</span></p>
             <div className="fo-kid-progress" role="img" aria-label={`${p.done} von ${p.steps.length} Schritten geschafft`}>
               <span style={{ inlineSize: `${(p.done / p.steps.length) * 100}%` }} />
             </div>

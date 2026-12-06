@@ -10,40 +10,20 @@
  * Pictures: the 35 original illustrations (lib/art/coach-art.ts), decorative next to their text, so alt="".
  */
 import Link from "next/link";
-import { useMemo, useState } from "react";
-import { ArrowLeft, Check, HandHelping, Lightbulb, Pause, Play, SkipForward, X } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { ArrowLeft, Check, HandHelping, Lightbulb, Pause, Play, SkipForward, Timer, X } from "lucide-react";
 import { learning } from "@familyos/planning";
 import { addTaskByChild, announceChange, setTaskDone, useTasks, type Task } from "../../lib/live/entries.ts";
 import { notifyRequest } from "../../lib/live/push-client.ts";
-import { askCoach, clearJourney, MOEWEN_ENABLED, MOEWEN_URL, useJourney } from "../../lib/live/coach-client.ts";
+import { askCoach, clearJourney, MOEWEN_ENABLED, MOEWEN_URL, useJourney, useLearningRecords } from "../../lib/live/coach-client.ts";
 import { berlinDate } from "../../lib/live/google-client.ts";
 import type { LiveFamily } from "../../lib/live/session.ts";
-import { coachArtSize, coachArtUrl, isCoachArt, type CoachArtId } from "../../lib/art/coach-art.ts";
+import type { CoachArtId } from "../../lib/art/coach-art.ts";
+import { Art, methodArt, SKILLS, taskArt } from "./CoachArt.tsx";
 
 const { METHODS, recommend, recommendable } = learning;
 type MethodId = learning.MethodId;
 type Rec = learning.Recommendation;
-
-/** One original illustration (decorative: the text next to it says the same). */
-function Art({ id, size = "card" }: { id: CoachArtId | null; size?: "hero" | "card" | "thumb" }) {
-  if (!id) return null;
-  const { width, height } = coachArtSize(id);
-  // eslint-disable-next-line @next/next/no-img-element -- static WebP from public/, also in the Pages export
-  return <img className={`fo-coach-art fo-coach-art--${size}`} src={coachArtUrl(id)} alt="" width={width} height={height} loading="lazy" decoding="async" />;
-}
-/** Picture for a method or special path (never built from task data). */
-function methodArt(method: string | null, special: string | null): CoachArtId | null {
-  if (special === "fractions") return "worked-example";
-  if (special === "moewenflug-flashcards") return "flashcards";
-  if (special === "moewenflug-lighthouse") return "test-prep";
-  const img = method ? (METHODS as Record<string, { image: string } | undefined>)[method]?.image : null;
-  return isCoachArt(img) ? img : null;
-}
-/** Picture for a task in lists: test, project or homework. */
-function taskArt(t: Task): CoachArtId {
-  const type = learning.classify({ title: t.title, subject: t.subject ?? null, details: t.details ?? null });
-  return type === "exam" || type === "vocabulary" || type === "dictation" ? "test-prep" : type === "project" || type === "presentation" ? "school-project" : "homework";
-}
 
 const SELF: { v: learning.SelfCheck; label: string }[] = [{ v: "new", label: "Neu für mich" }, { v: "some", label: "Etwas bekannt" }, { v: "sure", label: "Sicher" }];
 
@@ -52,11 +32,12 @@ export function coachFor(t: Pick<Task, "title" | "subject" | "details" | "kind" 
 }
 
 /** /explore/lernen: with ?aufgabe=<id> the journey for that task, otherwise the method library and running journeys. */
-export function LearningCoach({ family, taskId }: { family: LiveFamily; taskId: string | null }) {
+export function LearningCoach({ family, taskId, focus = false }: { family: LiveFamily; taskId: string | null; focus?: boolean }) {
   const { loading, tasks } = useTasks();
   const me = family.members.find(m => m.isMe)!;
   const task = taskId ? tasks.find(t => t.id === taskId && t.childId === me.personId) : undefined;
-  if (!taskId) return <Library tasks={tasks.filter(t => t.childId === me.personId && !t.done)} />;
+  if (focus && !taskId) return <div className="fo-live"><FocusMode title="Fokuszeit" action="Such dir eine Aufgabe aus und arbeite nur daran." minutes={15} closeHref="/explore/lernen" /></div>;
+  if (!taskId) return <Library tasks={tasks.filter(t => t.childId === me.personId && !t.done)} all={tasks.filter(t => t.childId === me.personId)} />;
   if (loading) return <p className="fo-live-small" role="status">Wird geladen …</p>;
   // Missing, deleted or someone else's task: back to the overview (the database decides what is visible).
   if (!task) return <div className="fo-live"><p className="fo-kid-cheer">Diese Aufgabe gibt es nicht mehr.</p><Link className="fo-live-link" href="/explore/schule">Zu meinen Aufgaben</Link></div>;
@@ -69,10 +50,11 @@ function Coach({ task, family }: { task: Task; family: LiveFamily }) {
   const { journey, dispatch, start, reset } = useJourney(task.id);
   const [method, setMethod] = useState<MethodId | null>(rec.primary);
   const [doneMsg, setDoneMsg] = useState<string | null>(null);
+  const [focusOn, setFocusOn] = useState(false);
   const finishTask = () => void setTaskDone(task.id, true).then(r => { if (r.ok) { dispatch({ t: "complete" }); announceChange(); setDoneMsg("Aufgabe erledigt. Stark!"); } });
 
   if (doneMsg || task.done) return (
-    <div className="fo-live"><section className="fo-coach-card" aria-live="polite"><h1>{doneMsg ?? "Schon erledigt ✓"}</h1>
+    <div className="fo-live"><section className="fo-coach-card" aria-live="polite"><Art id="home-progress" size="hero" /><h1>{doneMsg ?? "Schon erledigt ✓"}</h1>
       <Link className="fo-button fo-button--primary" href="/explore/schule">Zurück zu meinen Aufgaben</Link></section></div>);
 
   // Intro: suggestion with reason, alternatives, direct completion – nothing is forced.
@@ -90,13 +72,15 @@ function Coach({ task, family }: { task: Task; family: LiveFamily }) {
             <p>{method === rec.primary ? rec.reason : m.short}</p>
             <p className="fo-live-small">Etwa {m.minutes} Minuten · du kannst jederzeit pausieren</p>
             {rec.warnings.map(w => <p key={w} className="fo-status fo-status--warning">{w}</p>)}
+            {!special?.startsWith("moewenflug") && <StepPlan method={m} special={special} />}
+            {!special && <StartHelp task={task} method={m} />}
             <button type="button" className="fo-button fo-button--primary fo-coach-main" onClick={() => { start(method!, steps.length ? steps : ["s"], special); }}>
               <Play size={18} aria-hidden="true" />Mit Lerncoach starten</button>
           </> : <><h2 id="coach-intro">Direkt loslegen</h2><p>{rec.reason}</p></>}
           {(rec.alternatives.length > 0 || (rec.primary && method !== rec.primary)) && (
             <details className="fo-coach-alt"><summary>Andere Methode wählen</summary>
               <ul>{[rec.primary, ...rec.alternatives].filter((x): x is MethodId => !!x && x !== method && recommendable(METHODS[x])).map(id => (
-                <li key={id}><button type="button" className="fo-live-link" onClick={() => setMethod(id)}>{METHODS[id].title}<small> – {METHODS[id].short}</small></button></li>))}
+                <li key={id}><button type="button" className="fo-live-link" onClick={() => setMethod(id)}>{METHODS[id].title}<small>{` – ${METHODS[id].short}`}</small></button></li>))}
               </ul></details>)}
           <button type="button" className="fo-button fo-button--secondary" onClick={finishTask}><Check size={18} aria-hidden="true" />Schon erledigt</button>
         </section>
@@ -106,6 +90,10 @@ function Coach({ task, family }: { task: Task; family: LiveFamily }) {
   }
 
   const paused = journey.state === "paused";
+  const cm = METHODS[journey.methodId as MethodId];
+  if (focusOn && !paused) return (
+    <div className="fo-live"><FocusMode title={task.title} action={cm?.steps[journey.index]?.action ?? null} minutes={Math.min(20, Math.max(10, cm?.minutes ?? 10))}
+      onPause={() => { dispatch({ t: "pause" }); setFocusOn(false); }} onClose={() => setFocusOn(false)} /></div>);
   return (
     <div className="fo-live">
       <header className="fo-viewhead"><p className="fo-eyebrow">{METHODS[journey.methodId as MethodId]?.title ?? "Lernweg"}</p><h1>{task.title}</h1></header>
@@ -118,8 +106,8 @@ function Coach({ task, family }: { task: Task; family: LiveFamily }) {
       ) : journey.special === "fractions" ? <FractionPath task={task} journey={journey} dispatch={dispatch} onFinish={finishTask} family={family} />
         : journey.special?.startsWith("moewenflug") ? <MoewenPath task={task} mode={journey.special === "moewenflug-lighthouse" ? "lighthouse" : "flashcards"} onFinish={finishTask} onFallback={() => { reset(); setMethod("flashcards"); }} />
         : journey.methodId === "five-step-reading" ? <ReadingPath task={task} journey={journey} dispatch={dispatch} onFinish={finishTask} family={family} />
-        : <GenericPath task={task} journey={journey} dispatch={dispatch} onFinish={finishTask} family={family} />}
-      {!paused && <Controls journey={journey} dispatch={dispatch} onStop={() => { dispatch({ t: "cancel" }); clearJourney(task.id); reset(); }} />}
+        : <GenericPath task={task} journey={journey} dispatch={dispatch} onFinish={finishTask} family={family} onFocus={() => setFocusOn(true)} />}
+      {!paused && !finished(journey) && <Controls journey={journey} dispatch={dispatch} onFocus={() => setFocusOn(true)} onStop={() => { dispatch({ t: "cancel" }); clearJourney(task.id); reset(); }} />}
     </div>
   );
 }
@@ -128,11 +116,12 @@ type Dispatch = (e: learning.JourneyAction) => void;
 /** All steps done or skipped (the reducer keeps the index on the last step). */
 const finished = (j: learning.Journey) => j.steps.every(s => s.state === "done" || s.state === "skipped");
 
-function Controls({ journey, dispatch, onStop }: { journey: learning.Journey; dispatch: Dispatch; onStop: () => void }) {
+function Controls({ journey, dispatch, onStop, onFocus }: { journey: learning.Journey; dispatch: Dispatch; onStop: () => void; onFocus: () => void }) {
   return (
     <nav className="fo-coach-controls" aria-label="Lernweg steuern">
       <button type="button" onClick={() => dispatch({ t: "back" })} disabled={journey.index === 0}><ArrowLeft size={18} aria-hidden="true" />Zurück</button>
-      <button type="button" onClick={() => dispatch({ t: "skip" })}><SkipForward size={18} aria-hidden="true" />Überspringen</button>
+      <button type="button" onClick={() => dispatch({ t: "skip" })}><SkipForward size={18} aria-hidden="true" />Über&shy;springen</button>
+      <button type="button" onClick={onFocus}><Timer size={18} aria-hidden="true" />Fokus</button>
       <button type="button" onClick={() => dispatch({ t: "pause" })}><Pause size={18} aria-hidden="true" />Pause</button>
       <button type="button" onClick={onStop}><X size={18} aria-hidden="true" />Beenden</button>
     </nav>
@@ -163,10 +152,13 @@ function HelpLadder({ prepared, ask, task, family, journey, dispatch }: { prepar
   return (
     <div className="fo-coach-help">
       {shown.map((h, k) => <p key={k} className="fo-coach-hint" role="status"><Lightbulb size={18} aria-hidden="true" />{h}</p>)}
-      {journey.helpLevel < 3
-        ? <button type="button" className="fo-live-link" disabled={busy} aria-busy={busy} onClick={() => void more()}><Lightbulb size={16} aria-hidden="true" />{shown.length ? "Noch ein Tipp" : "Tipp bitte"}</button>
-        : asked ? <p className="fo-coach-asked"><Art id="help" size="thumb" />{adults[0]?.name ?? "Mama oder Papa"} weiß Bescheid und hilft dir.</p>
-        : adults.length > 0 && <button type="button" className="fo-live-link" onClick={askParent}><HandHelping size={16} aria-hidden="true" />{adults[0].name} um Hilfe bitten</button>}
+      <div className="fo-coach-helprow"><Art id="help" size="thumb" />
+        {journey.helpLevel < 3
+          ? <span><small>Hängst du fest?</small><button type="button" className="fo-live-link" disabled={busy} aria-busy={busy} onClick={() => void more()}><Lightbulb size={16} aria-hidden="true" />{shown.length ? "Noch ein Tipp" : "Tipp bitte"}</button></span>
+          : asked ? <span>{adults[0]?.name ?? "Mama oder Papa"} weiß Bescheid und hilft dir.</span>
+          : adults.length > 0 ? <span><small>Die Tipps reichen nicht?</small><button type="button" className="fo-live-link" onClick={askParent}><HandHelping size={16} aria-hidden="true" />{adults[0].name} um Hilfe bitten</button></span>
+          : <span>Frag morgen in der Schule nach – das ist völlig in Ordnung.</span>}
+      </div>
     </div>
   );
 }
@@ -291,17 +283,25 @@ function MoewenPath({ task, mode, onFinish, onFallback }: { task: Task; mode: le
 }
 
 /* ── Every released method: one card per step ───────────────────────────────────────────────────── */
-function GenericPath({ task, journey, dispatch, onFinish, family }: { task: Task; journey: learning.Journey; dispatch: Dispatch; onFinish: () => void; family: LiveFamily }) {
+function GenericPath({ task, journey, dispatch, onFinish, family, onFocus }: { task: Task; journey: learning.Journey; dispatch: Dispatch; onFinish: () => void; family: LiveFamily; onFocus: () => void }) {
   const m = METHODS[journey.methodId as MethodId];
   const step = m?.steps[journey.index];
   if (!m || !step || finished(journey))
     return <section className="fo-coach-card"><Finish journey={journey} dispatch={dispatch} topic={task.title} onFinish={onFinish} task={task} /></section>;
   const last = journey.index === m.steps.length - 1;
+  const hero: CoachArtId | null = m.id === "keyword" && step.id === "picture" ? "keyword"
+    : m.id === "mindmap" && step.id === "center" && taskArt(task) === "school-project" ? "school-project"
+    : m.id === "project-plan" && step.id === "result" ? "project-plan" : m.id === "focus-anchor" && step.id === "focus" ? "focus" : null;
   return (
     <section className="fo-coach-card" aria-labelledby="gp-h">
-      <Progress i={journey.index} n={m.steps.length} art={methodArt(m.id, null)} />
+      <Progress i={journey.index} n={m.steps.length} art={hero ? null : methodArt(m.id, null)} />
+      {hero && <Art id={hero} size="hero" />}
       <h2 id="gp-h">{step!.goal}</h2>
       <p className="fo-coach-action">{step!.action}</p>
+      {m.id === "keyword" && <KeywordTool taskId={task.id} step={step.id} dispatch={dispatch} />}
+      {m.id === "mindmap" && <MindmapTool task={task} step={step.id} dispatch={dispatch} />}
+      {m.id === "project-plan" && <ProjectStep task={task} step={step.id} />}
+      {m.id === "focus-anchor" && step.id === "focus" && <button type="button" className="fo-button fo-button--secondary" onClick={onFocus}><Timer size={18} aria-hidden="true" />Fokuszeit starten</button>}
       <p className="fo-live-small">Fertig, wenn: {step!.done}</p>
       <button type="button" className="fo-button fo-button--primary fo-coach-main" onClick={() => dispatch({ t: "next" })}>{last ? "Geschafft" : "Erledigt, weiter"}</button>
       <HelpLadder prepared={[`Mach den Schritt kleiner: nur den ersten Satz oder das erste Wort.`, `Schau in dein Heft oder Buch, wie es dort steht.`, `Mach eine kurze Pause und versuch es dann noch einmal.`]} task={task} family={family} journey={journey} dispatch={dispatch}
@@ -329,28 +329,192 @@ function Finish({ journey, dispatch, topic, onFinish, task }: { journey: learnin
       {proposal && review === "open" && <div className="fo-coach-review"><Art id="spaced-review" size="thumb" /><p>{proposal.reason} Vorschlag: {new Intl.DateTimeFormat("de-DE", { weekday: "long", day: "numeric", month: "numeric", timeZone: "UTC" }).format(new Date(`${proposal.day}T12:00:00Z`))}, 5 Minuten.</p>
         <div className="fo-coach-choices"><button type="button" onClick={accept}>Ja, eintragen</button><button type="button" onClick={() => setReview("declined")}>Nein danke</button></div></div>}
       {review === "taken" && <p className="fo-live-small" role="status">Wiederholung ist eingetragen.</p>}
+      <NextHelp journey={journey} task={task} />
       <button type="button" className="fo-button fo-button--primary fo-coach-main" onClick={onFinish}><Check size={18} aria-hidden="true" />Aufgabe erledigt</button>
       <button type="button" className="fo-button fo-button--secondary" onClick={() => dispatch({ t: "pause" })}>Später weitermachen</button>
     </div>
   );
 }
 
-/** Lernen without a task: start picture, running journeys, own tasks and the method library (Methodenkoffer). */
-function Library({ tasks }: { tasks: Task[] }) {
+/* ── Dein Lernweg heute: the steps up front, with rough minutes (view 4 of the collage) ─────────── */
+function StepPlan({ method, special }: { method: learning.LearningMethod; special: string | null }) {
+  const steps = special === "fractions"
+    ? ["Kleine Frage zum Start", "Eine Aufgabe selbst rechnen", "Eine ähnliche Aufgabe", "Wie sicher bist du?"]
+    : method.steps.map(s => s.goal);
+  const per = Math.max(1, Math.round(method.minutes / Math.max(1, steps.length)));
+  return (
+    <ol className="fo-coach-plan" aria-label="Dein Lernweg heute">
+      {steps.map((g, k) => <li key={k}><span className="fo-coach-plan__n" aria-hidden="true">{k + 1}</span><span>{g}<small>etwa {per} Min.</small></span></li>)}
+    </ol>
+  );
+}
+
+/** KI 1 – understand: goal and a first step from the task. Without AI: the method's own first step. */
+function StartHelp({ task, method }: { task: Task; method: learning.LearningMethod }) {
+  const [state, setState] = useState<"idle" | "busy" | { goal: string | null; first: string | null; question: string | null; ai: boolean }>("idle");
+  const ask = async () => {
+    setState("busy");
+    const a = await askCoach({ action: "understand", subject: task.subject, task: task.title, excerpt: task.details?.slice(0, 600) ?? null, methods: [method.id] });
+    setState(a?.action === "understand" ? { goal: a.goal, first: a.firstStep, question: a.question, ai: true }
+      : { goal: null, first: method.steps[0] ? `${method.steps[0].goal}: ${method.steps[0].action}` : null, question: null, ai: false });
+  };
+  if (state === "idle") return <button type="button" className="fo-live-link" onClick={() => void ask()}><Lightbulb size={16} aria-hidden="true" />Wie fange ich an?</button>;
+  if (state === "busy") return <p className="fo-live-small" role="status">Ich schaue mir deine Aufgabe an …</p>;
+  return (
+    <div className="fo-coach-hint" role="status"><Lightbulb size={18} aria-hidden="true" /><span>
+      {state.question ? <>Eine Frage vorab: {state.question}</> : <>{state.goal && <>Ziel: {state.goal} </>}{state.first && <>Erster Schritt: {state.first}</>}</>}
+      {!state.ai && <small className="fo-coach-hint__note"> (vorbereiteter Tipp)</small>}</span></div>
+  );
+}
+
+/** KI 3 – next: put the stored progress into words and pick one of the offered next steps. Without AI: the first offer. */
+function NextHelp({ journey, task }: { journey: learning.Journey; task: Task }) {
+  const rec = useMemo(() => coachFor(task, berlinDate(new Date())), [task]);
+  const offered = [...new Set([...rec.alternatives, rec.primary].filter((x): x is MethodId => !!x && x !== journey.methodId && recommendable(METHODS[x])))].slice(0, 3);
+  const [out, setOut] = useState<null | "busy" | { observed: string | null; pick: MethodId }>(null);
+  if (!offered.length) return null;
+  const ask = async () => {
+    setOut("busy");
+    const done = journey.steps.filter(s => s.state === "done").length;
+    const a = await askCoach({ action: "next", subject: task.subject, topic: task.title, offered: offered.map(id => METHODS[id].title),
+      progress: { stepsDone: done, stepsTotal: journey.steps.length, correct: journey.checked.correct, checked: journey.checked.total } });
+    setOut(a?.action === "next" && offered[a.suggestion] ? { observed: a.observed, pick: offered[a.suggestion] } : { observed: null, pick: offered[0] });
+  };
+  if (!out) return <button type="button" className="fo-live-link" onClick={() => void ask()}><Lightbulb size={16} aria-hidden="true" />Was übe ich als Nächstes?</button>;
+  if (out === "busy") return <p className="fo-live-small" role="status">Einen Moment …</p>;
+  return <p className="fo-coach-hint" role="status"><Lightbulb size={18} aria-hidden="true" /><span>{out.observed ? `${out.observed} ` : ""}Nächstes Mal: <strong>{METHODS[out.pick].title}</strong> – {METHODS[out.pick].short}</span></p>;
+}
+
+/* ── Fokus: full screen, topic, timer, pause / continue / end, active break; no sound (SPEC) ──────── */
+const FOCUS_KEY = "familyos.focus.v1";
+interface FocusState { phase: "choose" | "run" | "hold" | "break" | "over"; endsAt: number | null; left: number; title: string }
+function loadFocus(title: string): FocusState {
+  try { const f = JSON.parse(localStorage.getItem(FOCUS_KEY) ?? "null") as FocusState | null; if (f && f.title === title) return f; } catch { /* none */ }
+  return { phase: "choose", endsAt: null, left: 0, title };
+}
+/** Wall-clock time from now (called from event handlers only). */
+const fromNow = (ms: number) => Date.now() + ms;
+const mmss = (ms: number) => { const s = Math.max(0, Math.ceil(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };
+
+export function FocusMode({ title, action, minutes, onPause, onClose, closeHref }: { title: string; action: string | null; minutes: number; onPause?: () => void; onClose?: () => void; closeHref?: string }) {
+  const [f, setF] = useState<FocusState>(() => (typeof localStorage === "undefined" ? { phase: "choose", endsAt: null, left: 0, title } : loadFocus(title)));
+  const [now, setNow] = useState(() => Date.now());
+  const put = (n: FocusState) => { setF(n); try { localStorage.setItem(FOCUS_KEY, JSON.stringify(n)); } catch { /* memory only */ } };
+  useEffect(() => { const t = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(t); }, []);
+  const left = f.endsAt ? f.endsAt - now : f.left;
+  const ended = (f.phase === "run" || f.phase === "break") && left <= 0;
+  const start = (min: number) => put({ phase: "run", endsAt: fromNow(min * 60_000), left: 0, title });
+  const end = () => { try { localStorage.removeItem(FOCUS_KEY); } catch { /* ignore */ } onClose?.(); };
+  const isBreak = f.phase === "break" || (f.phase === "run" && ended);
+  return (
+    <section className="fo-coach-focus" aria-labelledby="focus-h">
+      <Art id={isBreak ? "pause" : "focus"} size="hero" eager />
+      <p className="fo-eyebrow">{isBreak ? "Aktive Pause" : "Fokuszeit"}</p>
+      <h1 id="focus-h">{title}</h1>
+      {f.phase === "choose" ? <>
+        {action && <p className="fo-coach-action">{action}</p>}
+        <p>Handy weg, alles andere zu. Wie lange willst du dich konzentrieren?</p>
+        <div className="fo-coach-choices" role="group" aria-label="Wie lange?">
+          {[5, 10, 15, 20].map(m => <button key={m} type="button" aria-pressed={m === minutes} onClick={() => start(m)}>{m} Min.</button>)}
+        </div>
+      </> : f.phase === "break" ? <>
+        <p className="fo-coach-focus__time" role="timer" aria-live="off">{ended ? "0:00" : mmss(left)}</p>
+        <p>{ended ? "Pause vorbei. Bereit für die nächste Runde?" : "Steh auf, trink ein Glas Wasser, schau aus dem Fenster."}</p>
+        <button type="button" className="fo-button fo-button--primary fo-coach-main" onClick={() => put({ phase: "choose", endsAt: null, left: 0, title })}><Play size={18} aria-hidden="true" />Weiter lernen</button>
+      </> : ended ? <>
+        <p className="fo-coach-focus__time">0:00</p>
+        <p role="status">Geschafft! Jetzt eine kurze, aktive Pause.</p>
+        <button type="button" className="fo-button fo-button--primary fo-coach-main" onClick={() => put({ phase: "break", endsAt: fromNow(3 * 60_000), left: 0, title })}>3 Minuten Pause</button>
+      </> : <>
+        {action && <p className="fo-coach-action">{action}</p>}
+        <p className="fo-coach-focus__time" role="timer" aria-live="off" aria-label={`Noch ${mmss(left)} Minuten`}>{mmss(left)}</p>
+        {f.phase === "hold"
+          ? <button type="button" className="fo-button fo-button--primary fo-coach-main" onClick={() => put({ phase: "run", endsAt: fromNow(f.left), left: 0, title })}><Play size={18} aria-hidden="true" />Weiter</button>
+          : <button type="button" className="fo-button fo-button--primary fo-coach-main" onClick={() => put({ phase: "hold", endsAt: null, left, title })}><Pause size={18} aria-hidden="true" />Anhalten</button>}
+        <button type="button" className="fo-button fo-button--secondary" onClick={() => put({ phase: "break", endsAt: fromNow(3 * 60_000), left: 0, title })}>Aktive Pause</button>
+      </>}
+      {onPause && <button type="button" className="fo-live-link" onClick={() => { end(); onPause(); }}>Später weitermachen (Stand wird gespeichert)</button>}
+      {closeHref ? <Link className="fo-live-link" href={closeHref} onClick={() => { try { localStorage.removeItem(FOCUS_KEY); } catch { /* ignore */ } }}>Fokus beenden</Link>
+        : <button type="button" className="fo-live-link" onClick={end}>Fokus beenden</button>}
+    </section>
+  );
+}
+
+/* ── Eselsbrücke (view 5): word, meaning, own memory hook; private on this device ───────────────── */
+function useLocal<T>(key: string, init: T): [T, (v: T) => void] {
+  const [v, setV] = useState<T>(() => { try { return (JSON.parse(localStorage.getItem(key) ?? "null") as T | null) ?? init; } catch { return init; } });
+  return [v, (n: T) => { setV(n); try { localStorage.setItem(key, JSON.stringify(n)); } catch { /* memory only */ } }];
+}
+function KeywordTool({ taskId, step, dispatch }: { taskId: string; step: string; dispatch: Dispatch }) {
+  const [b, setB] = useLocal(`familyos.bridge.v1.${taskId}`, { word: "", meaning: "", hook: "" });
+  const [shown, setShown] = useState(false);
+  if (step === "hear") return <div className="fo-coach-fields">
+    <label>Das schwierige Wort<input className="fo-coach-input" value={b.word} onChange={e => setB({ ...b, word: e.target.value.slice(0, 60) })} placeholder="z. B. sheep" /></label>
+    <label>Was es bedeutet<input className="fo-coach-input" value={b.meaning} onChange={e => setB({ ...b, meaning: e.target.value.slice(0, 60) })} placeholder="z. B. Schaf" /></label></div>;
+  if (step === "bridge" || step === "picture") return <div className="fo-coach-fields">
+    {b.word && <p className="fo-coach-pair">{b.word} = {b.meaning || "…"}</p>}
+    <label>Meine Merkhilfe<textarea className="fo-coach-text" rows={2} value={b.hook} onChange={e => setB({ ...b, hook: e.target.value.slice(0, 200) })} placeholder="z. B. Ein Schaf schläft auf einem riesigen Kissen – „sheep“ klingt wie „schlief“." /></label>
+    <small className="fo-live-small">Bleibt nur auf diesem Gerät.</small></div>;
+  if (step === "recall" && b.word) return <div className="fo-coach-fields">
+    <p className="fo-coach-pair">{b.word} = {shown ? b.meaning : "?"}</p>
+    {!shown ? <button type="button" className="fo-button fo-button--secondary" onClick={() => setShown(true)}>Ich hab’s – zeigen</button>
+      : <div className="fo-coach-choices" role="group" aria-label="Wusstest du es?"><button type="button" onClick={() => dispatch({ t: "checked", correct: true })}>Gewusst</button><button type="button" onClick={() => dispatch({ t: "checked", correct: false })}>Noch nicht</button></div>}
+    {b.hook && shown && <p className="fo-live-small">Deine Merkhilfe: {b.hook}</p>}</div>;
+  return null;
+}
+
+/* ── Mindmap (view 8): centre, up to four branches with key words; private on this device ───────── */
+function MindmapTool({ task, step, dispatch }: { task: Task; step: string; dispatch: Dispatch }) {
+  const [mm, setMm] = useLocal(`familyos.mindmap.v1.${task.id}`, { center: task.title.slice(0, 40), branches: ["", "", "", ""], words: ["", "", "", ""] });
+  const [hidden, setHidden] = useState(step === "explain");
+  const setAt = (k: "branches" | "words", i: number, v: string) => setMm({ ...mm, [k]: mm[k].map((x, j) => j === i ? v.slice(0, 40) : x) });
+  const map = <figure className="fo-mindmap" aria-label={`Mindmap ${mm.center}: ${mm.branches.filter(Boolean).join(", ")}`}>
+    {mm.branches.map((br, i) => <div key={i} className={`fo-mindmap__b fo-mindmap__b--${i}`} hidden={!br}><strong>{br}</strong>{mm.words[i] && <small>{mm.words[i]}</small>}</div>)}
+    <div className="fo-mindmap__c">{mm.center || "Thema"}</div></figure>;
+  if (step === "center") return <label className="fo-coach-fields">Dein Thema in der Mitte<input className="fo-coach-input" value={mm.center} onChange={e => setMm({ ...mm, center: e.target.value.slice(0, 40) })} /></label>;
+  if (step === "branches") return <div className="fo-coach-fields">{mm.branches.map((v, i) => <label key={i}>Ast {i + 1}<input className="fo-coach-input" value={v} onChange={e => setAt("branches", i, e.target.value)} placeholder={["z. B. Entstehung", "z. B. Arten", "z. B. Ausbrüche", "z. B. Beispiele"][i]} /></label>)}</div>;
+  if (step === "words") return <div className="fo-coach-fields">{mm.branches.map((br, i) => br && <label key={i}>Stichwörter zu „{br}“<input className="fo-coach-input" value={mm.words[i]} onChange={e => setAt("words", i, e.target.value)} /></label>)}{map}</div>;
+  if (step === "links") return map;
+  if (step === "explain") return <div className="fo-coach-fields">
+    {hidden ? <button type="button" className="fo-button fo-button--secondary" onClick={() => setHidden(false)}>Erklärt – Mindmap zeigen</button>
+      : <>{map}<div className="fo-coach-choices" role="group" aria-label="Hast du alle Äste erklärt?"><button type="button" onClick={() => dispatch({ t: "checked", correct: true })}>Alle Äste erklärt</button><button type="button" onClick={() => dispatch({ t: "checked", correct: false })}>Einer fehlte</button></div></>}</div>;
+  return null;
+}
+
+/* ── Projekt: the existing planner (/explore/projekt) makes the stages; the coach leads there ────── */
+function ProjectStep({ task, step }: { task: Task; step: string }) {
+  if (step === "steps" || step === "approve") return <Link className="fo-button fo-button--secondary" href="/explore/projekt">Etappen im Projektplaner {step === "approve" ? "ansehen" : "planen"}</Link>;
+  if (step === "buffer" && task.dueOn) {
+    const { plan } = learning.planProjectBackwards(["Start", "Mitte", "Fertig"], berlinDate(new Date()), task.dueOn);
+    return <p className="fo-live-small">Abgabe {task.dueOn.split("-").reverse().join(".")}: Plane den letzten Schritt spätestens für den {plan[plan.length - 1].day.split("-").reverse().join(".")}. Der Tag davor bleibt frei.</p>;
+  }
+  return null;
+}
+
+/** Lernen without a task: start picture, running journeys, own tasks, Methodenkoffer by skill, Lernentwicklung, Erfolge. */
+function Library({ tasks, all }: { tasks: Task[]; all: Task[] }) {
+  const records = useLearningRecords();
   const running = tasks.filter(t => typeof localStorage !== "undefined" && localStorage.getItem(`familyos.journey.v1.${t.id}`));
   const own = tasks.filter(t => !t.seriesId || t.kind === "school").slice(0, 12);
   const released = Object.values(METHODS).filter(m => m.status === "released");
   const later = Object.values(METHODS).filter(m => m.status !== "released");
+  const stage = (id: string) => learning.methodStage(records, id);
+  const group = (skill: learning.MasterSkill | null) => released.filter(m => m.skill === skill);
+  const item = (m: learning.LearningMethod) => { const st = stage(m.id); return (
+    <li key={m.id}><Art id={methodArt(m.id, null)} size="thumb" /><span><strong>{m.title}</strong><small>{m.short}</small>
+      {st.stage > 0 && <small className="fo-coach-stage">{learning.STAGES[st.stage - 1].label}{st.completed ? ` · ${st.completed}× geschafft` : ""}</small>}</span></li>); };
   return (
     <div className="fo-live fo-coach-world">
       <header className="fo-coach-hero">
-        <Art id="learning-world" size="hero" />
+        <Art id="learning-world" size="hero" eager />
         <h1>Dein Lerncoach</h1>
         <p>Wähle eine Aufgabe. Der Lerncoach zeigt dir, wie du anfangen kannst.</p>
       </header>
       <nav className="fo-coach-tiles" aria-label="Lernen">
-        <a href="#lib-tasks"><Art id="homework" size="card" /><span>Meine Aufgaben</span></a>
-        <a href="#lib-m"><Art id="methods" size="card" /><span>Lernmethoden</span></a>
+        <a href="#lib-tasks"><Art id="homework" size="card" eager /><span>Meine Aufgaben</span></a>
+        <a href="#lib-m"><Art id="methods" size="card" eager /><span>Lernmethoden</span></a>
+        <Link href="/explore/lernen?fokus=1"><Art id="focus" size="card" eager /><span>Fokus</span></Link>
+        <a href="#lib-progress"><Art id="competence" size="card" eager /><span>Mein Fortschritt</span></a>
       </nav>
       {running.length > 0 && <section aria-labelledby="lib-run"><h2 id="lib-run" className="fo-live-subhead">Weitermachen</h2>
         <ul className="fo-coach-list">{running.map(t => <li key={t.id}><Link href={`/explore/lernen?aufgabe=${t.id}`}><Art id={taskArt(t)} size="thumb" /><span>{t.title}</span></Link></li>)}</ul></section>}
@@ -358,9 +522,46 @@ function Library({ tasks }: { tasks: Task[] }) {
         {own.length ? <ul className="fo-coach-list">{own.map(t => <li key={t.id}><Link href={`/explore/lernen?aufgabe=${t.id}`}><Art id={taskArt(t)} size="thumb" /><span>{t.title}</span></Link></li>)}</ul>
           : <p className="fo-live-small">Gerade keine offenen Aufgaben. Gut gemacht!</p>}</section>
       <section aria-labelledby="lib-m-h" id="lib-m"><h2 id="lib-m-h" className="fo-live-subhead">Dein Methodenkoffer</h2>
-        <ul className="fo-coach-methods">{released.map(m => <li key={m.id}><Art id={methodArt(m.id, null)} size="thumb" /><span><strong>{m.title}</strong><small>{m.short}</small></span></li>)}</ul>
+        <p className="fo-live-small">Fünf Fähigkeiten stecken hinter allen Methoden.</p>
+        {SKILLS.map(sk => (
+          <div key={sk.id} className="fo-coach-skill">
+            <h3><Art id={sk.id} size="thumb" /><span>{sk.title}<small>{sk.text}</small></span></h3>
+            {group(sk.id).length ? <ul className="fo-coach-methods">{group(sk.id).map(item)}</ul>
+              : <p className="fo-live-small">Die Methoden dazu werden noch geprüft.</p>}
+          </div>))}
+        <div className="fo-coach-skill"><h3><span>Rund ums Lernen<small>Planen, wiederholen, dranbleiben</small></span></h3>
+          <ul className="fo-coach-methods">{group(null).map(item)}</ul></div>
         <details className="fo-coach-alt"><summary>Kommen später ({later.length})</summary><ul className="fo-coach-methods">{later.map(m => <li key={m.id}><Art id={methodArt(m.id, null)} size="thumb" /><span><strong>{m.title}</strong><small>{m.status === "review" ? "wird noch geprüft" : "wird noch erforscht"}</small></span></li>)}</ul></details>
       </section>
+      <Development records={records} tasks={all} />
     </div>
+  );
+}
+
+/* ── Deine Lernentwicklung (view 10) and Erfolge: from stored journeys only ──────────────────────── */
+function Development({ records, tasks }: { records: learning.JourneyRecord[]; tasks: Task[] }) {
+  const counts = learning.stairCounts(records);
+  const top = ([4, 3, 2, 1] as const).find(k => counts[k] > 0) ?? 0;
+  const byTask = new Map(tasks.map(t => [t.id, { type: learning.classify({ title: t.title, subject: t.subject, details: t.details }), dueOn: t.dueOn }]));
+  const wins = learning.achievements(records, byTask);
+  const art: Record<learning.AchievementId, CoachArtId> = { effort: "achievement-effort", prepared: "achievement-prepared", project: "achievement-project" };
+  const used = [...new Set(records.map(r => r.methodId))].filter(id => (METHODS as Record<string, unknown>)[id]);
+  return (
+    <section aria-labelledby="lib-progress-h" id="lib-progress" className="fo-coach-card">
+      <Art id="competence" size="hero" />
+      <h2 id="lib-progress-h">Deine Lernentwicklung</h2>
+      <ol className="fo-coach-stair" aria-label="Kompetenztreppe">
+        {learning.STAGES.map(s => <li key={s.stage} data-on={s.stage <= top} data-current={s.stage === top}>
+          <span className="fo-coach-stair__n">{s.stage}</span><strong>{s.label}</strong><small>{counts[s.stage] ? `${counts[s.stage]} ${counts[s.stage] === 1 ? "Methode" : "Methoden"}` : "–"}</small></li>)}
+      </ol>
+      {top ? <p>{learning.STAGES[top - 1].text} Jede Methode hat ihre eigene Treppe.</p>
+        : <p>Starte einen Lernweg – dann siehst du hier, wie du mit jeder Methode vorankommst.</p>}
+      {used.length > 0 && <ul className="fo-coach-methods">{used.map(id => { const m = METHODS[id as MethodId], st = learning.methodStage(records, id); return (
+        <li key={id}><Art id={methodArt(id, null)} size="thumb" /><span><strong>{m.title}</strong><small>{learning.STAGES[st.stage - 1]?.label}{st.completed ? ` · ${st.completed}× geschafft an ${st.days} ${st.days === 1 ? "Tag" : "Tagen"}` : ""}</small></span></li>); })}</ul>}
+      <h3 className="fo-live-subhead">Erfolge</h3>
+      <ul className="fo-coach-wins">{wins.map(w => (
+        <li key={w.id} data-earned={w.earned}><Art id={art[w.id]} size="card" /><strong>{w.title}</strong>
+          <small>{w.earned ? "Geschafft!" : w.progress ?? "Noch offen"}</small><small>{w.how}</small></li>))}</ul>
+    </section>
   );
 }

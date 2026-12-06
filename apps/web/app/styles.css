@@ -1029,3 +1029,63 @@ button.fo-live-link:disabled { opacity: .5; cursor: default; }
 .fo-coach-review > .fo-coach-choices { grid-column: 1 / -1; }
 .fo-coach-asked { display: flex; align-items: center; gap: var(--fo-space-2); margin: 0; font-weight: 600; }
 .fo-learn-hero { inline-size: 100%; max-inline-size: 320px; block-size: auto; border-radius: 18px; justify-self: center; }
+
+/* Lerncoach Stufe 2: Schrittplan, Hilfe-Zeile, Fokus, Eselsbrücke, Mindmap, Methodenkoffer, Lernentwicklung, Erfolge */
+.fo-coach-plan { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.fo-coach-plan li { display: flex; align-items: center; gap: var(--fo-space-2); padding: 8px 10px; border-radius: var(--fo-radius-md); background: var(--fo-surface-hover); }
+.fo-coach-plan li > span:last-child { display: grid; gap: 1px; font-weight: 600; }
+.fo-coach-plan small { color: var(--fo-ink-muted); font-weight: 400; }
+.fo-coach-plan__n { display: grid; place-items: center; inline-size: 28px; block-size: 28px; flex: none; border-radius: 50%; background: var(--fo-paper-sky); color: var(--fo-ink); font-weight: 800; }
+.fo-coach-helprow { display: flex; align-items: center; gap: var(--fo-space-2); }
+.fo-coach-helprow > span { display: grid; gap: 0; }
+.fo-coach-helprow small { color: var(--fo-ink-muted); }
+.fo-coach-hint__note { color: var(--fo-ink-muted); font-size: var(--fo-type-small); }
+.fo-coach-focus { position: fixed; inset: 0; z-index: 60; overflow-y: auto; display: grid; align-content: start; justify-items: center; gap: var(--fo-space-3); text-align: center;
+  padding: max(var(--fo-space-5), env(safe-area-inset-top)) var(--fo-space-4) max(var(--fo-space-5), env(safe-area-inset-bottom));
+  background:
+    radial-gradient(220px 90px at 0 0, color-mix(in srgb, var(--fo-paper-blue) 45%, transparent), transparent 72%),
+    radial-gradient(240px 100px at 100% 100%, color-mix(in srgb, var(--fo-paper-butter) 38%, transparent), transparent 72%),
+    var(--fo-canvas, var(--fo-surface)); color: var(--fo-ink); }
+.fo-coach-focus h1 { margin: 0; font-size: 1.75rem; line-height: 1.1; overflow-wrap: anywhere; }
+.fo-coach-focus p { margin: 0; max-inline-size: 34ch; }
+.fo-coach-focus .fo-coach-art--hero { max-inline-size: 280px; }
+.fo-coach-focus .fo-coach-main, .fo-coach-focus .fo-button { inline-size: min(100%, 360px); }
+.fo-coach-focus__time { font-family: var(--fo-font-display, inherit); font-size: 4rem; font-weight: 800; letter-spacing: -.02em; font-variant-numeric: tabular-nums; line-height: 1; }
+.fo-coach-fields { display: grid; gap: var(--fo-space-2); }
+.fo-coach-fields label { display: grid; gap: 4px; font-weight: 600; }
+.fo-coach-pair { font-family: var(--fo-font-display, inherit); font-size: 1.75rem; font-weight: 800; text-align: center; margin: 0; overflow-wrap: anywhere; }
+.fo-mindmap { position: relative; display: grid; grid-template-columns: 1fr 1fr; grid-template-areas: "b0 b1" "c c" "b2 b3"; gap: var(--fo-space-2); margin: 0; padding: var(--fo-space-2); border-radius: var(--fo-radius-md); background: var(--fo-surface-hover); }
+.fo-mindmap__c { grid-area: c; justify-self: center; padding: 10px 18px; border-radius: 999px; background: var(--fo-ink); color: var(--fo-surface); font-weight: 800; text-align: center; overflow-wrap: anywhere; }
+.fo-mindmap__b { display: grid; gap: 2px; padding: 8px 10px; border-radius: 16px; text-align: center; color: var(--fo-ink); min-inline-size: 0; overflow-wrap: anywhere; }
+.fo-mindmap__b small { color: var(--fo-ink-muted); }
+.fo-mindmap__b--0 { grid-area: b0; background: var(--fo-paper-sand); } .fo-mindmap__b--1 { grid-area: b1; background: var(--fo-paper-sky); }
+.fo-mindmap__b--2 { grid-area: b2; background: var(--fo-paper-mint); } .fo-mindmap__b--3 { grid-area: b3; background: var(--fo-paper-peach); }
+.fo-mindmap__b[hidden] { display: none; }
+.fo-coach-skill { display: grid; gap: var(--fo-space-2); margin-block-end: var(--fo-space-3); }
+.fo-coach-skill h3 { display: flex; align-items: center; gap: var(--fo-space-2); margin: 0; font-size: 1rem; }
+.fo-coach-skill h3 > span { display: grid; }
+.fo-coach-skill h3 small { font-weight: 400; color: var(--fo-ink-muted); font-size: var(--fo-type-small); }
+.fo-coach-stage { color: var(--fo-success) !important; font-weight: 700; }
+.fo-coach-stair { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); align-items: end; gap: 6px; }
+.fo-coach-stair li { display: grid; justify-items: center; align-content: end; gap: 2px; padding: 8px 4px; border-radius: 12px; background: var(--fo-surface-hover); text-align: center; font-size: .8125rem; min-inline-size: 0; }
+.fo-coach-stair li:nth-child(1) { min-block-size: 76px; } .fo-coach-stair li:nth-child(2) { min-block-size: 96px; }
+.fo-coach-stair li:nth-child(3) { min-block-size: 116px; } .fo-coach-stair li:nth-child(4) { min-block-size: 136px; }
+.fo-coach-stair li[data-on="true"]:nth-child(1) { background: var(--fo-paper-peach); } .fo-coach-stair li[data-on="true"]:nth-child(2) { background: var(--fo-paper-mint); }
+.fo-coach-stair li[data-on="true"]:nth-child(3) { background: var(--fo-paper-sand); } .fo-coach-stair li[data-on="true"]:nth-child(4) { background: var(--fo-paper-sky); }
+.fo-coach-stair li[data-on="true"] { color: var(--fo-ink-on-paper, var(--fo-ink)); }
+.fo-coach-stair li[data-current="true"] { box-shadow: 0 0 0 2px var(--fo-ink); }
+.fo-coach-stair strong { overflow-wrap: anywhere; hyphens: auto; }
+.fo-coach-stair__n { font-family: var(--fo-font-display, inherit); font-size: 1.5rem; font-weight: 800; }
+.fo-coach-wins { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--fo-space-2); }
+.fo-coach-wins li { display: grid; gap: 2px; text-align: center; font-size: .8125rem; min-inline-size: 0; }
+.fo-coach-wins small { color: var(--fo-ink-muted); }
+.fo-coach-wins li[data-earned="false"] .fo-coach-art { filter: grayscale(1); opacity: .45; }
+.fo-kid-progressrow { display: flex; align-items: center; gap: var(--fo-space-2); }
+.fo-kid-progressrow > .fo-kid-progress { flex: 1; }
+.fo-sheet__art .fo-coach-art { max-inline-size: 200px; margin-inline: auto; }
+.fo-kid-plan__head .fo-coach-art--thumb, .fo-kid-missions .fo-coach-art--thumb { inline-size: 48px; block-size: 36px; }
+.fo-coach-focus__time { position: static; }
+.fo-coach-controls { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.fo-coach-controls button { font-size: .75rem; hyphens: manual; padding-inline: 2px; }
+.fo-coach-alt .fo-live-link { display: grid; justify-items: start; text-align: start; gap: 0; }
+.fo-coach-alt .fo-live-link small { font-weight: 400; color: var(--fo-ink-muted); }

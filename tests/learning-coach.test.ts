@@ -149,3 +149,28 @@ test("parents' weekly load (0030): minutes and steps since Monday, open deadline
     row({ due_on: "2026-12-12", state: "completed", steps_done: 4 }), row({ child_person_id: "b", active_minutes: 50 }), row({ due_on: "2026-12-20" })];
   assert.deepEqual(weekLoad(rows, "a", "2026-12-09"), { minutes: 30, steps: 6, deadlines: 1 });
 });
+
+test("Lernentwicklung: stage per method only from observed evidence; achievements from real milestones", async () => {
+  const { methodStage, stairCounts, achievements } = await import("../packages/planning/src/learning/progress.ts");
+  const r = (methodId: string, day: string, o: Record<string, unknown> = {}) => ({ taskId: `${methodId}-${day}`, methodId, state: "completed", day, askedParent: false, checkedCorrect: 0, checkedTotal: 0, ...o });
+  assert.equal(methodStage([], "recall").stage, 0);
+  assert.equal(methodStage([r("recall", "2026-12-01", { state: "paused" })], "recall").stage, 1, "started = Entdecken");
+  assert.equal(methodStage([r("recall", "2026-12-01")], "recall").stage, 2, "one finished = Verstehen");
+  assert.equal(methodStage([r("recall", "2026-12-01"), r("recall", "2026-12-01", { taskId: "b" })], "recall").stage, 2, "same day twice is not practice");
+  assert.equal(methodStage([r("recall", "2026-12-01"), r("recall", "2026-12-03")], "recall").stage, 3);
+  const weeks = [r("recall", "2026-12-01"), r("recall", "2026-12-04"), r("recall", "2026-12-09")];
+  assert.equal(methodStage(weeks, "recall").stage, 4, "three days over a week, alone");
+  assert.equal(methodStage([...weeks.slice(0, 2), r("recall", "2026-12-09", { askedParent: true })], "recall").stage, 3, "needed help last time");
+  assert.equal(methodStage([...weeks.slice(0, 2), r("recall", "2026-12-09", { checkedCorrect: 2, checkedTotal: 3 })], "recall").stage, 3, "not all checked right");
+  assert.equal(methodStage([...weeks.slice(0, 2), r("recall", "2026-12-05")], "recall").stage, 3, "less than a week apart");
+  assert.deepEqual(stairCounts([...weeks, r("mindmap", "2026-12-02"), r("keyword", "2026-12-02", { state: "in_progress" })]), { 1: 1, 2: 1, 3: 0, 4: 1 });
+  const tasks = new Map([["t1", { type: "exam" as const, dueOn: "2026-12-10" }], ["t2", { type: "presentation" as const, dueOn: null }]]);
+  const a = (recs: ReturnType<typeof r>[]) => Object.fromEntries(achievements(recs, tasks).map(x => [x.id, x.earned]));
+  assert.deepEqual(a([]), { effort: false, prepared: false, project: false });
+  assert.equal(achievements([r("recall", "2026-12-01")], tasks)[0].progress, "1 von 5");
+  assert.equal(a([r("recall", "2026-12-09", { taskId: "t1" })]).prepared, true, "before the test day");
+  assert.equal(a([r("recall", "2026-12-10", { taskId: "t1" })]).prepared, false, "on the test day is too late");
+  assert.equal(a([r("recall", "2026-12-09", { taskId: "t1", state: "paused" })]).prepared, false, "only finished counts");
+  assert.equal(a([r("mindmap", "2026-12-02", { taskId: "t2" })]).project, true);
+  assert.equal(a(["a", "b", "c", "d", "e"].map((x, i) => r("recall", `2026-12-0${i + 1}`, { taskId: x }))).effort, true);
+});
