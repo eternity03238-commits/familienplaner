@@ -1,5 +1,6 @@
 "use client";
 /** Writes for "Schnell eintragen" through the 0006 RPCs (validated + audited server-side), plus task reading. */
+import { offlineTasks, saveTasks } from "./offline-cache.ts";
 import { useCallback, useEffect, useState } from "react";
 import { getSupabase } from "../supabase/browser.ts";
 import { berlinToUtc, type Draft } from "../quick/parse.ts";
@@ -129,10 +130,16 @@ export function useTasks() {
       const sb = getSupabase();
       if (!sb) return;
       // "*" keeps this working before and after migration 0010 (created_by_person_id is new there).
-      const { data } = await sb.from("tasks").select("*").neq("status", "cancelled").order("due_on", { ascending: true, nullsFirst: false }).limit(300);
+      const offline = typeof navigator !== "undefined" && navigator.onLine === false;
+      const { data, error } = offline ? { data: null, error: { message: "offline" } } : await sb.from("tasks").select("*").neq("status", "cancelled").order("due_on", { ascending: true, nullsFirst: false }).limit(300);
+      // No network: a child device shows its own tasks from the offline copy (lib/live/offline-cache.ts).
+      if (error) { const cached = offlineTasks(); if (alive) setState({ loading: false, tasks: (cached ?? []) as Task[] }); return; }
       if (alive) setState({ loading: false, tasks: (data ?? []).map(t => ({ id: t.id, childId: t.child_person_id, title: t.title, dueOn: t.due_on, done: t.status === "done",
         seriesId: t.series_id ?? null, recurrence: t.recurrence ?? null, createdBy: t.created_by_person_id ?? null, byChild: t.provenance === "child",
         planEventId: t.plan_event_id ?? null, subject: t.subject ?? null, parentTaskId: t.parent_task_id ?? null, source: t.provenance ?? "manual", kind: t.kind ?? null, doneAt: t.done_at ?? null, details: t.details ?? null })) });
+      if (alive && data) saveTasks((data ?? []).map(t => ({ id: t.id, childId: t.child_person_id, title: t.title, dueOn: t.due_on, done: t.status === "done",
+        seriesId: t.series_id ?? null, recurrence: t.recurrence ?? null, createdBy: t.created_by_person_id ?? null, byChild: t.provenance === "child",
+        planEventId: t.plan_event_id ?? null, subject: t.subject ?? null, parentTaskId: t.parent_task_id ?? null, source: t.provenance ?? "manual", kind: t.kind ?? null, doneAt: t.done_at ?? null })));
     })();
     return () => { alive = false; };
   }, [tick]);

@@ -1153,3 +1153,4 @@ button.fo-live-link:disabled { opacity: .5; cursor: default; }
 .fo-kid-peek { display: grid; gap: var(--fo-space-2); padding: var(--fo-space-3); border-radius: var(--fo-radius-lg); background: var(--fo-surface); }
 .fo-coach-goal { display: grid; gap: var(--fo-space-2); margin: 0; padding: 0; border: 0; }
 .fo-coach-goal legend { font-weight: 700; margin-block-end: var(--fo-space-1); }
+.fo-offline-note { margin: 0 var(--fo-space-4) var(--fo-space-2); padding: 10px 12px; border-radius: var(--fo-radius-md); background: var(--fo-warning-tint); color: var(--fo-ink); font-size: var(--fo-type-small); font-weight: 600; }

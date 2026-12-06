@@ -13,3 +13,15 @@
 - Inhalt einer Mitteilung: nur Titel/Uhrzeit, keine Orte. Logs enthalten nur Statuscodes.
 - Schlüssel (`VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `CRON_SECRET`) erzeugt die Besitzerin unter `/einrichten/schluessel` lokal im Browser und trägt sie direkt in Vercel ein — kein Geheimnis im Chat oder in Git.
 - Kindergerät in der Home-Bildschirm-App: iOS trennt deren Speicher von Safari, ein QR öffnet immer Safari. Daher sind Tickets jetzt kurze Codes (`XXXX-XXXX`, 32⁸, 10 Minuten, einmalig), die man unter `/verbinden` eintippen kann.
+
+## Nachtrag 6.12.2026 – Offline-Start für Kindergeräte (Freigabe Katharina)
+
+- **Service Worker:** Er speichert jetzt zusätzlich die Seitenhülle der Kinderansicht (`/explore…`, zuerst aus dem Netz, nur ohne Netz aus dem Speicher) und die statischen Dateien (`/_next/static`, Bilder; zuerst aus dem Speicher).
+  - Nie zwischengespeichert werden `/api`, andere Adressen (Supabase), POST-Anfragen und Elternseiten.
+- **Daten:** Auf einem **Kindergerät** liegen in `localStorage` die eigenen Aufgaben des Kindes und die Namen und Rollen der Familie.
+  - Gespeichert werden von jeder Aufgabe nur Titel, Fälligkeit, Status und Fach. Freitext aus dem Hausaufgabenheft wird nicht gespeichert.
+  - Elterngeräte speichern nichts.
+  - Die Daten verfallen nach 7 Tagen und werden beim Abmelden gelöscht.
+  - Code: `apps/web/lib/live/offline-cache.ts`.
+- **Ohne Netz:** Die App zeigt einen Hinweis. Abhaken und Eintragen funktionieren erst wieder mit Netz.
+- **Tests:** `tests/offline.test.ts` (Kopie und Regeln des Service Workers) und ein Browsertest mit echtem Offline-Modus (Seite und Skript aus dem Speicher, Daten nicht).

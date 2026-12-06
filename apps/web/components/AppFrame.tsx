@@ -7,7 +7,7 @@ import { ArrowLeftRight } from "lucide-react";
 import { BrandLogo } from "./BrandLogo.tsx";
 import { usePrefs } from "./Prefs.tsx";
 
-export interface NavItem { href: string; label: string; Icon: LucideIcon }
+export interface NavItem { href: string; label: string; Icon: LucideIcon; also?: string[] }
 
 /**
  * App frame for both perspectives: one world, two characters (V2). Full-screen on phones (no device mock),
@@ -22,7 +22,7 @@ export function AppFrame({ role, nav, children, hideSwitch = false, demoNote = "
 }) {
   const path = usePathname();
   const { theme, look } = usePrefs();
-  const current = (href: string) => (href === nav[0].href ? path === href : path.startsWith(href));
+  const current = (href: string) => { const item = nav.find(n => n.href === href); return href === nav[0].href ? path === href || !!item?.also?.some(a => path.startsWith(a)) : path.startsWith(href) || !!item?.also?.some(a => path.startsWith(a)); };
   return (
     <div className={`fo-app fo-app--${role}`} data-fo-role={role} data-fo-theme={theme} data-fo-look={role === "child" ? look : undefined}>
       <a className="fo-skip" href="#inhalt">Zum Inhalt springen</a>

@@ -108,4 +108,10 @@ Unterlagen: `SPEC.md`, `OPUS_5_5_HANDOFF.md`, `ASSETS.md`, `MOEWENFLUG_INTEGRATI
 - **Offline:**
   - Lernstände liegen auf dem Gerät und überstehen Neuladen und Funkloch; sie werden nachgereicht, sobald wieder Netz da ist.
   - Ganz ohne Netz **startet die App nicht**. Der Service Worker (`public/sw.js`) ist laut ADR-0010 nur für Erinnerungen da und speichert nichts zwischen.
-  - Echter Offline-Start bräuchte zusätzlich zwischengespeicherte Aufgaben. Das ist eine Architektur- und Datenschutzentscheidung und offen.
+  - **Nachtrag:** Offline-Start ist für Kindergeräte umgesetzt (Freigabe 6.12.2026, siehe ADR-0010).
+
+## Navigation der Kinder wie im Konzept (6.12.2026)
+
+- Die Tabs heißen jetzt: Heute / Planer / Lernen / Erfolge / Familie.
+- Die alten Adressen bleiben gültig. `/explore/schule` ist der Planer, `/explore/missionen` und `/explore/kalender` gehören zu Heute, `/explore/profil` zu Familie. Der Rücksprung aus Möwenflug ändert sich also nicht.
+- `/explore/erfolge` zeigt Lernentwicklung, Erfolge, Sterne und Abzeichen. Die Lernen-Kachel „Mein Fortschritt“ führt dorthin.

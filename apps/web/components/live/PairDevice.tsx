@@ -50,7 +50,7 @@ export function PairDevice() {
           ) : !code && step === "welcome" ? (
             <form className="fo-pair__typed" onSubmit={e => { e.preventDefault(); }}>
               <h1 id="pair-title">Code eingeben</h1>
-              <p>Mama oder Papa öffnen in ihrer App Profil → Geräte der Kinder → Gerät verbinden. Dort steht ein Code wie <strong>K7P4-M2QX</strong>.</p>
+              <p>Mama oder Papa öffnen in ihrer App Familie → Geräte der Kinder → Gerät verbinden. Dort steht ein Code wie <strong>K7P4-M2QX</strong>.</p>
               <label htmlFor="pair-code">Code</label>
               <input id="pair-code" value={typed} autoComplete="one-time-code" autoCapitalize="characters" spellCheck={false} maxLength={11}
                 inputMode="text" placeholder="XXXX-XXXX" onChange={e => setTyped(e.target.value)} />

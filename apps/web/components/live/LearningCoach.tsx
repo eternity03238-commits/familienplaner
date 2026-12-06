@@ -18,6 +18,7 @@ import { notifyRequest } from "../../lib/live/push-client.ts";
 import { askCoach, clearJourney, MOEWEN_ENABLED, MOEWEN_URL, stepsFor, useJourney, useLearningRecords } from "../../lib/live/coach-client.ts";
 import { berlinDate } from "../../lib/live/google-client.ts";
 import type { LiveFamily } from "../../lib/live/session.ts";
+import { KidRewards } from "./Rewards.tsx";
 import type { CoachArtId } from "../../lib/art/coach-art.ts";
 import { Art, methodArt, SKILLS, taskArt } from "./CoachArt.tsx";
 
@@ -510,7 +511,7 @@ function ProjectStep({ task, step }: { task: Task; step: string }) {
 }
 
 /** Lernen without a task: start picture, running journeys, own tasks, Methodenkoffer by skill, Lernentwicklung, Erfolge. */
-function Library({ tasks, all }: { tasks: Task[]; all: Task[] }) {
+function Library({ tasks }: { tasks: Task[]; all?: Task[] }) {
   const records = useLearningRecords();
   const running = tasks.filter(t => typeof localStorage !== "undefined" && localStorage.getItem(`familyos.journey.v1.${t.id}`));
   const own = tasks.filter(t => !t.seriesId || t.kind === "school").slice(0, 12);
@@ -532,7 +533,7 @@ function Library({ tasks, all }: { tasks: Task[]; all: Task[] }) {
         <a href="#lib-tasks"><Art id="homework" size="card" eager /><span>Meine Aufgaben</span></a>
         <a href="#lib-m"><Art id="methods" size="card" eager /><span>Lernmethoden</span></a>
         <Link href="/explore/lernen?fokus=1"><Art id="focus" size="card" eager /><span>Fokus</span></Link>
-        <a href="#lib-progress"><Art id="competence" size="card" eager /><span>Mein Fortschritt</span></a>
+        <Link href="/explore/erfolge"><Art id="competence" size="card" eager /><span>Mein Fortschritt</span></Link>
         <Link href="/explore#kid-rewards" className="fo-coach-tile--icon"><span className="fo-coach-tile__icon" data-tone="peach"><Heart size={36} aria-hidden="true" /></span><span>Motivation<small>Sterne und Wünsche</small></span></Link>
         <Link href="/explore/profil" className="fo-coach-tile--icon"><span className="fo-coach-tile__icon" data-tone="sky"><Users size={36} aria-hidden="true" /></span><span>Familie<small>Wer dir hilft</small></span></Link>
       </nav>
@@ -553,13 +554,12 @@ function Library({ tasks, all }: { tasks: Task[]; all: Task[] }) {
           <ul className="fo-coach-methods">{group(null).map(item)}</ul></div>
         <details className="fo-coach-alt"><summary>Kommen später ({later.length})</summary><ul className="fo-coach-methods">{later.map(m => <li key={m.id}><Art id={methodArt(m.id, null)} size="thumb" /><span><strong>{m.title}</strong><small>{m.status === "review" ? "wird noch geprüft" : "wird noch erforscht"}</small></span></li>)}</ul></details>
       </section>
-      <Development records={records} tasks={all} />
     </div>
   );
 }
 
 /* ── Deine Lernentwicklung (view 10) and Erfolge: from stored journeys only ──────────────────────── */
-function Development({ records, tasks }: { records: learning.JourneyRecord[]; tasks: Task[] }) {
+export function Development({ records, tasks }: { records: learning.JourneyRecord[]; tasks: Task[] }) {
   const counts = learning.stairCounts(records);
   const top = ([4, 3, 2, 1] as const).find(k => counts[k] > 0) ?? 0;
   const byTask = new Map(tasks.map(t => [t.id, { type: learning.classify({ title: t.title, subject: t.subject, details: t.details }), dueOn: t.dueOn }]));
@@ -622,4 +622,19 @@ function StationsTool({ taskId, method, step, dispatch }: { taskId: string; meth
     {shown < st.places.length ? <button type="button" className="fo-button fo-button--secondary" onClick={() => setShown(n => n + 1)}>Gewusst? Nächste Station zeigen</button>
       : <div className="fo-coach-choices" role="group" aria-label="Wie lief es?"><button type="button" onClick={() => dispatch({ t: "checked", correct: true })}>Alle in der richtigen Reihenfolge</button><button type="button" onClick={() => dispatch({ t: "checked", correct: false })}>Einer fehlte</button></div>}</div>;
   return null;
+}
+
+/** Erfolge (Tab, SPEC): Lernentwicklung and collectible milestones from the child's real journeys. */
+export function Achievements({ family }: { family: LiveFamily }) {
+  const { tasks } = useTasks();
+  const me = family.members.find(m => m.isMe)!;
+  const records = useLearningRecords();
+  return (
+    <div className="fo-live fo-coach-world">
+      <header className="fo-coach-hero"><Art id="achievement-effort" size="hero" eager /><h1>Deine Erfolge</h1>
+        <p>Hier siehst du, was du mit dem Lerncoach schon geschafft hast. Jede Methode hat ihre eigene Treppe.</p></header>
+      <Development records={records} tasks={tasks.filter(t => t.childId === me.personId)} />
+      <KidRewards me={me.personId} tasks={tasks.filter(t => t.childId === me.personId)} />
+    </div>
+  );
 }

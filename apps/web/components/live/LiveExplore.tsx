@@ -34,7 +34,7 @@ import { TaktColorPicker } from "./TaktColors.tsx";
 import { createContext, useContext, useEffect } from "react";
 import { savePersonLook, usePersonLook, useTaktColors, type World } from "../../lib/live/look-client.ts";
 import { usePrefs, type Look } from "../Prefs.tsx";
-import { LearningCoach } from "./LearningCoach.tsx";
+import { Achievements, LearningCoach } from "./LearningCoach.tsx";
 import { Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 
@@ -115,6 +115,7 @@ function ChildView({ family }: { family: LiveFamily }) {
   if (path.endsWith("/missionen")) return <ChildMissions family={family} />;
   if (path.endsWith("/schule")) return <ChildSchool family={family} />;
   if (path.endsWith("/projekt")) return <ChildProjects family={family} />;
+  if (path.endsWith("/erfolge")) return <Achievements family={family} />;
   if (path.endsWith("/profil")) return <ChildProfile family={family} />;
   if (path.endsWith("/lernen")) return <Suspense fallback={null}><LearningRoute family={family} /></Suspense>;
   return <ChildToday family={family} />;
@@ -237,7 +238,7 @@ function ChildSchool({ family }: { family: LiveFamily }) {
   const returnTo = useReturnTask();
   return (
     <div className="fo-live">
-      <header className="fo-viewhead"><h1>Schule</h1><p>Hausaufgaben, Lernpläne und Projekte.</p></header>
+      <header className="fo-viewhead"><h1>Planer</h1><p>Hausaufgaben, Lernpläne und Projekte.</p></header>
       {loading ? <Skeleton lines={3} label="Schule wird geladen" /> : <>
         <section aria-labelledby="school-hw">
           <SectionHeading id="school-hw" title="Hausaufgaben" />
