@@ -1,5 +1,8 @@
 # Opus 5.5 / Claude Code – Learning Coach
 Lies zuerst SPEC.md im selben Verzeichnis. Dieses Paket ist freigegebene Produktabsicht, noch keine freigegebene Implementierung. Aktiven Integrationsbranch ermitteln (main ist Bootstrap), bestehende docs/lernmethoden und Design-Branches vergleichen, auf aktuellem Integrationsstand separaten Implementierungsbranch anlegen. Diese Spezifikation gezielt übernehmen; nicht blind ältere Branches mergen.
+
+**Englisch zuerst:** Setze für Englisch-Vokabeln und Englisch-Testvorbereitung den Teilauftrag [Möwenflug-Integration](MOEWENFLUG_INTEGRATION.md) um. Die dort definierten Einstiege verwenden die bereits vorhandenen Möwenflug-Übungen.
+
 1. Inventar: bestehende Routen, Aufgabenmodelle, RLS, Planung, UI-Tokens, Assets, CLAUDE.md, Testbefehle dokumentieren. Konflikte mit vorhandenen Methoden auflösen; keine Funktionen entfernen.
 2. Implementiere typisierte Methodenregistry mit Quellenstatus und deterministischer Zuordnung anhand Lernziel, nicht nur Fach. Tests für Matrix und unbekannte Fälle. Research-only niemals empfehlen.
 3. Baue kinderfreundliche Heute-/Aufgabendetail-/Lernweg-Oberfläche mit Hauptaktion und direkter Alternative, Methodenkarten, Fortschritt, Hilfeleiter, Pausen/Resume. Bestehende Navigation erhalten, falls Anpassung nötig dokumentieren.
@@ -55,3 +58,4 @@ Arbeite mit Claude Code auf dem in Schritt 1 ermittelten Integrationsstand. Die 
 | `achievement-prepared.webp` | Erfolge / Vorbereitung |
 | `achievement-project.webp` | Erfolge / Projektabschluss |
 | `learning-world.webp` | Lernen / Einstieg in die Lernwelt |
+
