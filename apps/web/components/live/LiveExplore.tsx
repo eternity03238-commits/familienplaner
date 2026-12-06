@@ -5,7 +5,7 @@
  */
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Bell, BookOpen, Camera, CheckCircle2, ChevronRight, Eye, Loader2, Lock, MapPin, Plus, Rocket, Send, Trash2, X } from "lucide-react";
+import { Bell, BookOpen, Camera, CheckCircle2, ChevronRight, Eye, Loader2, Lock, MapPin, Plus, Send, Trash2, X } from "lucide-react";
 import { useCallback, useId, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
 import { readHomeworkPhoto, type Proposal } from "../../lib/live/homework-client.ts";
 import { looksLikeEvent, matchProposal } from "../../lib/live/homework-match.ts";
@@ -15,7 +15,7 @@ import { isSchool, planKidDay, schoolList, stepLabel, studyPlans } from "../../l
 import { childProjects, KIND_LABEL, projectKind, suggestSteps, type ProjectKind, type StepDraft } from "../../lib/live/projects.ts";
 import { PushSettings } from "./PushSettings.tsx";
 import { WeekStrip } from "../WeekStrip.tsx";
-import { Art } from "./CoachArt.tsx";
+import { Art, ArtField, artTone, taskArt } from "./CoachArt.tsx";
 import { SwitchToParent } from "./SwitchToParent.tsx";
 import { EmptyState, Skeleton } from "../EmptyState.tsx";
 import { SectionHeading } from "../ui.tsx";
@@ -34,7 +34,7 @@ import { TaktColorPicker } from "./TaktColors.tsx";
 import { createContext, useContext, useEffect } from "react";
 import { savePersonLook, usePersonLook, useTaktColors, type World } from "../../lib/live/look-client.ts";
 import { usePrefs, type Look } from "../Prefs.tsx";
-import { Achievements, LearningCoach } from "./LearningCoach.tsx";
+import { Achievements, coachFor, LearningCoach } from "./LearningCoach.tsx";
 import { Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 
@@ -147,79 +147,67 @@ function ChildToday({ family }: { family: LiveFamily }) {
   const mine = tasks.filter(t => t.childId === me.personId);
   const plan = planKidDay(mine, range.day);
   const school = plan.today.filter(isSchool), missions = plan.today.filter(t => !isSchool(t));
-  const plans = studyPlans(mine, range.day);
   const { colors: famColors } = useTaktColors(family.members);
   const myColor = famColors[me.personId] ?? familyColors([{ personId: me.personId, role: "child" }], { [me.personId]: look })[me.personId];
   const streak = taktStreak(mine, range.day);
-  const unplanned = childProjects(mine, range.day).toPlan[0];
   const asks = tasks.filter(t => t.childId !== me.personId && t.createdBy === me.personId);
-  const [peek, setPeek] = useState(range.day);
-  const week = Array.from({ length: 7 }, (_, i) => addDays(range.day, i)); // today and the next six days
-  const openOn = Object.fromEntries(week.map(d => [d, mine.filter(t => !t.done && t.dueOn === d && !t.seriesId).length]));
-  const peekTasks = mine.filter(t => t.dueOn === peek && !t.seriesId);
+  // Heute answers "Was mache ich jetzt?": one next task up front, today's list, nothing about later days (that is the Planer).
+  const next = school[0] ?? missions[0] ?? null;
+  const nextCoach = next ? coachFor(next, range.day) : null;
+  const [busy, setBusy] = useState(false);
+  const tick = (t: Task) => { setBusy(true); void setTaskDone(t.id, true).then(r => { setBusy(false); if (r.ok) announceChange(); }); };
   return (
-    <div className="fo-live">
-      <section className="fo-kid-takt" aria-labelledby="kid-hello">
-        <div className="fo-kid-takt__top">
-          <p className="fo-home-date"><Link href="/explore/kalender" className="fo-home-date__link">{dayLabel(range.day)}</Link>{!ev.loading && todays.length > 0 ? ` · ${todays.slice(0, 2).map(e => `${e.allDay ? "" : `${timeOf(e.startsAt!)} `}${e.title}`).join(" · ")}` : ""}</p>
-          <TaktKnot size={64} label="Familien-Takt: dein Teil leuchtet" mutedOthers={me.personId}
+    <div className="fo-live fo-lc fo-kid-home">
+      <header className="fo-home-hero" aria-labelledby="kid-hello">
+        <div className="fo-home-hero__top">
+          <p className="fo-home-date"><Link href="/explore/kalender" className="fo-home-date__link">{dayLabel(range.day)}</Link></p>
+          <KidStarChip me={me.personId} />
+        </div>
+        <h1 id="kid-hello">Hallo {me.name}!</h1>
+        <p className="fo-lc-claim">{loading ? "" : plan.total === 0 ? "Heute ist frei." : plan.allDone ? "Geschafft! Für heute ist alles erledigt." : `Noch ${plan.today.length} ${plan.today.length === 1 ? "Aufgabe" : "Aufgaben"} für heute.`}</p>
+        {!ev.loading && todays.length > 0 && <p className="fo-home-events">{todays.slice(0, 2).map(e => `${e.allDay ? "" : `${timeOf(e.startsAt!)} `}${e.title}`).join(" · ")}</p>}
+        <div className="fo-home-takt">
+          <TaktKnot size={72} label="Familien-Takt: dein Teil leuchtet" mutedOthers={me.personId}
             parts={family.members.map(m => m.personId === me.personId
               ? { id: m.personId, name: m.name, color: myColor, done: plan.doneCount, total: plan.total }
               : { id: m.personId, name: "", color: famColors[m.personId] ?? "violet", done: 1, total: 1 })} />
+          <span>
+            <strong>{plan.total ? `${plan.doneCount} von ${plan.total} geschafft` : "Heute frei"}</strong>
+            <span className="fo-home-bar" style={{ ["--c" as string]: `var(--fo-person-${myColor})`, ["--p" as string]: `${plan.total ? Math.round((plan.doneCount / plan.total) * 100) : 100}%` } as React.CSSProperties}
+              role="img" aria-label={`${plan.doneCount} von ${plan.total} geschafft`}><span /></span>
+            {streak >= 2 && <small>{streak} Tage in Folge alles geschafft</small>}
+          </span>
         </div>
-        <div className="fo-kid-hello"><h1 id="kid-hello">Hallo {me.name}</h1><KidStarChip me={me.personId} /></div>
-        <p className="fo-kid-hello__sub">{loading ? "" : plan.total === 0 ? "Heute ist frei." : plan.allDone ? "Geschafft! Für heute ist alles erledigt." : `Noch ${plan.today.length} ${plan.today.length === 1 ? "Aufgabe" : "Aufgaben"} für heute.`}</p>
-        <KidGoalHero />
-        <div className="fo-kid-takt__bar" style={{ ["--c" as string]: `var(--fo-person-${myColor})`, ["--cd" as string]: `var(--fo-person-${myColor}-deep)`, ["--p" as string]: `${plan.total ? Math.round((plan.doneCount / plan.total) * 100) : 100}%` } as React.CSSProperties}
-          role="img" aria-label={`${plan.doneCount} von ${plan.total} geschafft`}>
-          <span>{plan.total ? `${plan.doneCount}/${plan.total}` : "frei"}</span>
-        </div>
-        <p className="fo-live-small">{plan.allDone && plan.total > 0 ? "Deine Form ist voll – im Familien-Takt leuchtet dein Teil jetzt ganz." : "Jede erledigte Aufgabe füllt deine Form. Ist sie voll, hast du heute alles geschafft."}</p>
-        <details className="fo-kid-done fo-takt-help">
+        <details className="fo-takt-help">
           <summary>Was ist der Familien-Takt?</summary>
-          <p className="fo-live-small">Das Zeichen oben rechts ist eure Familie: Jede Form gehört einer Person, deine ist {myColor === "coral" ? "die rote" : myColor === "lilac" ? "die fliederfarbene" : "deine Farbe"}. Jeder füllt seine Form mit seinen eigenen Aufgaben. Wenn alle fertig sind, ist das Zeichen ganz – so wie euer App-Symbol. Niemand vergleicht, ihr schafft es zusammen.</p>
+          <p className="fo-live-small">Das Zeichen ist eure Familie: Jede Form gehört einer Person, deine ist {myColor === "coral" ? "die rote" : myColor === "lilac" ? "die fliederfarbene" : "deine Farbe"}. Jeder füllt seine Form mit seinen eigenen Aufgaben. Wenn alle fertig sind, ist das Zeichen ganz. Niemand vergleicht, ihr schafft es zusammen.</p>
         </details>
-        {streak >= 2 && <p className="fo-takt-streak">{streak} Tage in Folge alles geschafft</p>}
-      </section>
-      <section aria-label="Deine Woche" className="fo-kid-week">
-        <WeekStrip days={week} value={peek} onChange={setPeek} label="Tag der Woche ansehen" marks={openOn} today={range.day} />
-        {peek !== range.day && <div className="fo-kid-peek">
-          <h3 className="fo-live-subhead">{peek < range.day ? `${dayLabel(peek)} (vorbei)` : `Fällig ${dayLabel(peek)}`}</h3>
-          {peekTasks.length ? <MissionList tasks={peekTasks} today={range.day} /> : <p className="fo-live-small">An dem Tag ist nichts fällig.</p>}
-          <button type="button" className="fo-live-link" onClick={() => setPeek(range.day)}>Zurück zu heute</button>
-        </div>}
-      </section>
-      <KidAdd family={family} />
-      <section aria-labelledby="kid-missions">
-        <SectionHeading id="kid-missions" title="Heute zu tun" />
-        {loading ? <Skeleton lines={2} label="Aufgaben werden geladen" /> : <>
-          {plan.total > 0 && <Progress done={plan.doneCount} total={plan.total} />}
+        <KidGoalHero />
+      </header>
+      {loading ? <Skeleton lines={3} label="Aufgaben werden geladen" /> : <>
+        {next && <section className="fo-lc-card" aria-labelledby="home-next">
+          <h2 id="home-next">Als Nächstes</h2>
+          <div className="fo-lc-strategy" data-tone={artTone(taskArt(next))}>
+            <Art id={taskArt(next)} size="card" eager />
+            <span><strong>{next.title}</strong><small>{[next.subject, `fällig ${dueHint(next.dueOn, range.day)}`].filter(Boolean).join(" · ")}</small></span>
+          </div>
+          {nextCoach && (nextCoach.primary || nextCoach.special)
+            ? <Link className="fo-button fo-button--primary fo-coach-main" href={`/explore/lernen?aufgabe=${next.id}`}>Mit Lerncoach starten</Link>
+            : <button type="button" className="fo-button fo-button--primary fo-coach-main" disabled={busy} onClick={() => tick(next)}>Geschafft</button>}
+        </section>}
+        <section className="fo-lc-card" aria-labelledby="kid-missions">
+          <h2 id="kid-missions">Heute zu tun</h2>
           {plan.allDone
-            ? <p className="fo-kid-cheer">{plan.total > 0 ? "Alles für heute geschafft! 🌟" : "Für heute steht nichts an. 🌟"}</p>
+            ? <div className="fo-home-done"><ArtField id="home-progress" size="card" />
+                <p className="fo-lc-lead">{plan.total > 0 ? "Alles für heute geschafft!" : "Für heute steht nichts an."}</p>
+                <Link className="fo-button fo-button--secondary" href="/explore/schule">Im Planer schauen, was als Nächstes kommt</Link></div>
             : <>
                 {school.length > 0 && <><h3 className="fo-live-subhead">Schule</h3><MissionList tasks={school} today={range.day} school openId={returnTo} /></>}
                 {missions.length > 0 && <><h3 className="fo-live-subhead">Jeden Tag</h3><MissionList tasks={missions} today={range.day} openId={returnTo} /></>}
               </>}
-        </>}
-      </section>
-      {!loading && (plans.length > 0 || unplanned) && (
-        <section aria-labelledby="kid-soon">
-          <SectionHeading id="kid-soon" title="Kommt bald" />
-          {plans.map(p => <StudyPlanCard key={p.eventId} plan={p} today={range.day} />)}
-          {unplanned && <Link className="fo-kid-projectlink" href="/explore/projekt"><Rocket size={20} aria-hidden="true" />
-            <span><strong>{KIND_LABEL[unplanned.kind]} erkannt: {unplanned.project.title}</strong><small>{dueHint(unplanned.project.dueOn, range.day)} · Jetzt in kleine Schritte aufteilen</small></span></Link>}
         </section>
-      )}
-      {!loading && plan.allDone && (
-        <section aria-labelledby="kid-ahead" className="fo-kid-ahead">
-          <SectionHeading id="kid-ahead" title="Wenn du Lust hast" />
-          {plan.ahead.length > 0
-            ? <><p className="fo-live-small">Das kannst du schon für die nächsten Tage erledigen:</p><MissionList tasks={plan.ahead} today={range.day} /></>
-            : <p className="fo-live-small">Für die nächsten Tage ist auch schon alles erledigt.</p>}
-          <Link className="fo-kid-projectlink" href="/explore/projekt"><Rocket size={20} aria-hidden="true" /><span><strong>An einem Projekt weiterarbeiten</strong><small>Referat, Lesetagebuch oder Plakat – Schritt für Schritt</small></span></Link>
-        </section>
-      )}
-      {!loading && plan.done.length > 0 && <DoneDrawer tasks={plan.done} />}
+        {plan.done.length > 0 && <DoneDrawer tasks={plan.done} />}
+      </>}
       <KidRewards me={me.personId} tasks={mine} />
       <MoodCard />
       {asks.length > 0 && <Requests tasks={asks} family={family} />}
@@ -233,21 +221,37 @@ function ChildSchool({ family }: { family: LiveFamily }) {
   const { loading, tasks } = useTasks();
   const day = today();
   const mine = tasks.filter(t => t.childId === me.personId);
-  const open = schoolList(mine.filter(t => !t.done && isSchool(t) && !t.planEventId && !t.parentTaskId), day);
   const plans = studyPlans(mine, day), proj = childProjects(mine, day);
   const returnTo = useReturnTask();
+  // Planer answers "Was kommt wann?": the week ahead (today is on Heute), entering homework, tests, projects, later.
+  const week = Array.from({ length: 7 }, (_, i) => addDays(day, i));
+  const openOn = Object.fromEntries(week.map(d => [d, mine.filter(t => !t.done && t.dueOn === d && !t.seriesId && !t.planEventId && !t.parentTaskId).length]));
+  const firstBusy = week.slice(1).find(d => openOn[d] > 0) ?? week[1];
+  const [peek, setPeek] = useState(firstBusy);
+  const peekTasks = mine.filter(t => t.dueOn === peek && !t.seriesId && !t.planEventId && !t.parentTaskId);
+  const later = schoolList(mine.filter(t => !t.done && isSchool(t) && !t.planEventId && !t.parentTaskId && (t.dueOn === null || t.dueOn > week[6])), day);
+  const unplanned = proj.toPlan[0];
   return (
-    <div className="fo-live">
-      <header className="fo-viewhead"><h1>Planer</h1><p>Hausaufgaben, Lernpläne und Projekte.</p></header>
-      {loading ? <Skeleton lines={3} label="Schule wird geladen" /> : <>
-        <section aria-labelledby="school-hw">
-          <SectionHeading id="school-hw" title="Hausaufgaben" />
-          {open.length ? <MissionList tasks={open} today={day} openId={returnTo} /> : <p className="fo-kid-cheer">Keine offenen Hausaufgaben. 🌟</p>}
+    <div className="fo-live fo-lc">
+      <header className="fo-lc-splash fo-lc-splash--small"><h1 className="fo-lc-h">Dein Planer</h1>
+        <p className="fo-lc-claim">Was kommt wann? Hausaufgaben, Tests und Projekte.</p></header>
+      {loading ? <Skeleton lines={3} label="Planer wird geladen" /> : <>
+        <section className="fo-lc-card" aria-labelledby="plan-week">
+          <h2 id="plan-week">Deine Woche</h2>
+          <WeekStrip days={week} value={peek} onChange={setPeek} label="Tag der Woche ansehen" marks={openOn} today={day} />
+          <h3 className="fo-live-subhead">{peek === day ? "Heute fällig" : `Fällig ${dayLabel(peek)}`}</h3>
+          {peekTasks.length ? <MissionList tasks={peekTasks} today={day} openId={returnTo} /> : <p className="fo-live-small">An dem Tag ist nichts fällig.</p>}
         </section>
-        {plans.length > 0 && <section aria-labelledby="school-plans"><SectionHeading id="school-plans" title="Lernpläne" />
+        <section className="fo-lc-card" aria-labelledby="plan-add"><h2 id="plan-add">Eintragen</h2><KidAdd family={family} /></section>
+        {plans.length > 0 && <section className="fo-lc-card" aria-labelledby="plan-tests"><h2 id="plan-tests">Tests und Lernpläne</h2>
           {plans.map(p => <StudyPlanCard key={p.eventId} plan={p} today={day} />)}</section>}
-        <Link className="fo-kid-projectlink" href="/explore/projekt"><Rocket size={20} aria-hidden="true" />
-          <span><strong>Projekte</strong><small>{proj.planned.length ? `${proj.planned.length} geplant` : "Keins geplant"}{proj.toPlan.length ? ` · ${proj.toPlan.length} zu planen` : ""}</small></span></Link>
+        <section className="fo-lc-card" aria-labelledby="plan-proj"><h2 id="plan-proj">Projekte</h2>
+          <Link className="fo-lc-strategy fo-plan-proj" data-tone="coral" href="/explore/projekt"><Art id="project-plan" size="card" />
+            <span><strong>{unplanned ? `${KIND_LABEL[unplanned.kind]} erkannt: ${unplanned.project.title}` : "Deine Projekte"}</strong>
+              <small>{unplanned ? `${dueHint(unplanned.project.dueOn, day)} · Jetzt in kleine Schritte aufteilen` : `${proj.planned.length ? `${proj.planned.length} geplant` : "Keins geplant"}${proj.toPlan.length ? ` · ${proj.toPlan.length} zu planen` : ""}`}</small></span></Link>
+        </section>
+        {later.length > 0 && <section className="fo-lc-card" aria-labelledby="plan-later"><h2 id="plan-later">Später</h2>
+          <MissionList tasks={later} today={day} openId={returnTo} /></section>}
       </>}
     </div>
   );
@@ -255,17 +259,6 @@ function ChildSchool({ family }: { family: LiveFamily }) {
 
 const addDays = (ymd: string, n: number) => new Date(Date.parse(`${ymd}T12:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
 
-function Progress({ done, total }: { done: number; total: number }) {
-  return (
-    <>
-      <div className="fo-kid-progressrow"><Art id="home-progress" size="thumb" />
-        <div className="fo-kid-progress" role="img" aria-label={`${done} von ${total} Missionen geschafft`}>
-          <span style={{ inlineSize: `${(done / total) * 100}%` }} />
-        </div></div>
-      {done < total && <p className="fo-live-small">{`${done} von ${total} geschafft`}</p>}
-    </>
-  );
-}
 
 /** One class test: progress over its study steps, the next step up front, all steps foldable to tick off early. */
 function StudyPlanCard({ plan, today }: { plan: ReturnType<typeof studyPlans<Task>>[number]; today: string }) {
