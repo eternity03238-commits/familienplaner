@@ -25,6 +25,11 @@ const { METHODS, recommend, recommendable } = learning;
 type MethodId = learning.MethodId;
 type Rec = learning.Recommendation;
 
+/** Lernziel (SPEC step 2): the six goals a child can confirm; the method follows the goal. */
+const GOALS: { v: learning.GoalType; label: string }[] = [
+  { v: "remember", label: "Merken" }, { v: "understand", label: "Verstehen" }, { v: "apply", label: "Anwenden" },
+  { v: "produce", label: "Text schreiben" }, { v: "plan", label: "Projekt planen" }, { v: "correct", label: "Korrigieren" },
+];
 const SELF: { v: learning.SelfCheck; label: string }[] = [{ v: "new", label: "Neu für mich" }, { v: "some", label: "Etwas bekannt" }, { v: "sure", label: "Sicher" }];
 
 export function coachFor(t: Pick<Task, "title" | "subject" | "details" | "kind" | "seriesId" | "dueOn" | "planEventId">, today: string): Rec {
@@ -52,6 +57,8 @@ function Coach({ task, family }: { task: Task; family: LiveFamily }) {
   const [method, setMethod] = useState<MethodId | null>(rec.primary);
   const [doneMsg, setDoneMsg] = useState<string | null>(null);
   const [focusOn, setFocusOn] = useState(false);
+  const [goal, setGoal] = useState<learning.GoalType | null>(rec.goal);
+  const [before, setBefore] = useState<learning.SelfCheck | null>(null);
   const finishTask = () => void setTaskDone(task.id, true).then(r => { if (r.ok) { dispatch({ t: "complete" }); announceChange(); setDoneMsg("Aufgabe erledigt. Stark!"); } });
 
   if (doneMsg || task.done) return (
@@ -73,10 +80,15 @@ function Coach({ task, family }: { task: Task; family: LiveFamily }) {
             <p>{method === rec.primary ? rec.reason : m.short}</p>
             <p className="fo-live-small">Etwa {m.minutes} Minuten · du kannst jederzeit pausieren</p>
             {rec.warnings.map(w => <p key={w} className="fo-status fo-status--warning">{w}</p>)}
-            {!special?.startsWith("moewenflug") && <StepPlan method={m} special={special} />}
-            {!special && <StartHelp task={task} method={m} />}
-            <button type="button" className="fo-button fo-button--primary fo-coach-main" onClick={() => { start(method!, steps.length ? steps : ["s"], special); }}>
+            {!special?.startsWith("moewenflug") && special !== "fractions" && <fieldset className="fo-coach-goal"><legend>Dein Ziel heute</legend>
+              <div className="fo-coach-choices">{GOALS.map(g => <button key={g.v} type="button" aria-pressed={goal === g.v} onClick={() => { setGoal(g.v); setMethod(learning.methodForGoal(g.v, method, rec)); }}>{g.label}</button>)}</div></fieldset>}
+            <fieldset className="fo-coach-goal"><legend>Wie gut kennst du das schon?</legend>
+              <div className="fo-coach-choices">{SELF.map(x => <button key={x.v} type="button" aria-pressed={before === x.v} onClick={() => setBefore(x.v)}>{x.label}</button>)}</div>
+              <small className="fo-live-small">Nur für dich – das ist kein Test.</small></fieldset>
+            <button type="button" className="fo-button fo-button--primary fo-coach-main" onClick={() => { start(method!, steps.length ? steps : ["s"], special); if (before) dispatch({ t: "self", when: "before", value: before }); }}>
               <Play size={18} aria-hidden="true" />Mit Lerncoach starten</button>
+            {!special?.startsWith("moewenflug") && <details className="fo-coach-alt"><summary>So läuft dein Lernweg ({special === "fractions" ? 4 : m.steps.length} Schritte)</summary><StepPlan method={m} special={special} /></details>}
+            {!special && <StartHelp task={task} method={m} />}
           </> : <><h2 id="coach-intro">Direkt loslegen</h2><p>{rec.reason}</p></>}
           {(rec.alternatives.length > 0 || (rec.primary && method !== rec.primary)) && (
             <details className="fo-coach-alt"><summary>Andere Methode wählen</summary>

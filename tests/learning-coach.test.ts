@@ -203,3 +203,13 @@ test("Anstehend (7 Tage) counts open journey deadlines and planned sessions, eac
   assert.equal(weekLoad([row], "a", "2026-12-07", [{ id: "t1" }, { id: "t2" }]).deadlines, 2);
   assert.equal(weekLoad([], "a", "2026-12-07", [{ id: "t2" }, { id: "t3" }]).deadlines, 2, "planned sessions count without any journey");
 });
+
+test("Lernziel: the chosen goal picks a fitting released method, keeps a fitting one", async () => {
+  const { methodForGoal, recommend, METHODS } = await import("../packages/planning/src/learning/index.ts");
+  const rec = recommend({ title: "Sachtext über Vulkane lesen", subject: "Deutsch" }, { today: "2026-12-06" });
+  assert.equal(methodForGoal("understand", rec.primary, rec), rec.primary, "fits already");
+  for (const g of ["remember", "apply", "produce", "plan", "correct"] as const) {
+    const m = methodForGoal(g, rec.primary, rec)!;
+    assert.ok(METHODS[m].goals.includes(g) && METHODS[m].status === "released", `${g} → ${m}`);
+  }
+});

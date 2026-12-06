@@ -14,6 +14,7 @@ import { notifyRequest } from "../../lib/live/push-client.ts";
 import { isSchool, planKidDay, schoolList, stepLabel, studyPlans } from "../../lib/live/kid-plan.ts";
 import { childProjects, KIND_LABEL, projectKind, suggestSteps, type ProjectKind, type StepDraft } from "../../lib/live/projects.ts";
 import { PushSettings } from "./PushSettings.tsx";
+import { WeekStrip } from "../WeekStrip.tsx";
 import { Art } from "./CoachArt.tsx";
 import { SwitchToParent } from "./SwitchToParent.tsx";
 import { EmptyState, Skeleton } from "../EmptyState.tsx";
@@ -151,6 +152,10 @@ function ChildToday({ family }: { family: LiveFamily }) {
   const streak = taktStreak(mine, range.day);
   const unplanned = childProjects(mine, range.day).toPlan[0];
   const asks = tasks.filter(t => t.childId !== me.personId && t.createdBy === me.personId);
+  const [peek, setPeek] = useState(range.day);
+  const week = Array.from({ length: 7 }, (_, i) => addDays(range.day, i)); // today and the next six days
+  const openOn = Object.fromEntries(week.map(d => [d, mine.filter(t => !t.done && t.dueOn === d && !t.seriesId).length]));
+  const peekTasks = mine.filter(t => t.dueOn === peek && !t.seriesId);
   return (
     <div className="fo-live">
       <section className="fo-kid-takt" aria-labelledby="kid-hello">
@@ -174,6 +179,14 @@ function ChildToday({ family }: { family: LiveFamily }) {
           <p className="fo-live-small">Das Zeichen oben rechts ist eure Familie: Jede Form gehört einer Person, deine ist {myColor === "coral" ? "die rote" : myColor === "lilac" ? "die fliederfarbene" : "deine Farbe"}. Jeder füllt seine Form mit seinen eigenen Aufgaben. Wenn alle fertig sind, ist das Zeichen ganz – so wie euer App-Symbol. Niemand vergleicht, ihr schafft es zusammen.</p>
         </details>
         {streak >= 2 && <p className="fo-takt-streak">{streak} Tage in Folge alles geschafft</p>}
+      </section>
+      <section aria-label="Deine Woche" className="fo-kid-week">
+        <WeekStrip days={week} value={peek} onChange={setPeek} label="Tag der Woche ansehen" marks={openOn} today={range.day} />
+        {peek !== range.day && <div className="fo-kid-peek">
+          <h3 className="fo-live-subhead">{peek < range.day ? `${dayLabel(peek)} (vorbei)` : `Fällig ${dayLabel(peek)}`}</h3>
+          {peekTasks.length ? <MissionList tasks={peekTasks} today={range.day} /> : <p className="fo-live-small">An dem Tag ist nichts fällig.</p>}
+          <button type="button" className="fo-live-link" onClick={() => setPeek(range.day)}>Zurück zu heute</button>
+        </div>}
       </section>
       <KidAdd family={family} />
       <section aria-labelledby="kid-missions">

@@ -118,3 +118,12 @@ export function recommend(t: CoachTask, ctx: CoachContext): Recommendation {
  * the child chooses shorter or longer.
  */
 export const focusStartMinutes = (ageYears?: number | null) => Math.min(30, Math.max(10, Math.round((ageYears ?? 10) * 2)));
+
+/** Lernziel chosen by the child: keep the current method if it serves that goal, else the suggestion's alternatives,
+ *  else the first released method for the goal. Never a method under review or research. */
+export function methodForGoal(goal: GoalType, current: MethodId | null, rec: Pick<Recommendation, "primary" | "alternatives" | "secondary">): MethodId | null {
+  const fits = (id: MethodId | null | undefined): id is MethodId => !!id && recommendable(METHODS[id]) && METHODS[id].goals.includes(goal);
+  if (fits(current)) return current;
+  return [rec.primary, ...rec.alternatives, rec.secondary].find(fits)
+    ?? (Object.values(METHODS).find(m => recommendable(m) && m.goals.includes(goal))?.id as MethodId | undefined) ?? current;
+}

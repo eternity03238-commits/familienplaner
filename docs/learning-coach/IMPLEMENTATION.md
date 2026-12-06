@@ -81,3 +81,15 @@ Unterlagen: `SPEC.md`, `OPUS_5_5_HANDOFF.md`, `ASSETS.md`, `MOEWENFLUG_INTEGRATI
 - `tests/db/quick-entry.test.ts` +1 (DB, lokal): Kind speichert, Eltern lesen nur den Umriss, Fremde sehen nichts, keine direkten Tabellenzugriffe, Prüfregeln, älterer Stand ignoriert, Fertig bleibt fertig, Lernweg verschwindet mit der Aufgabe. DB gesamt 85/85. Rollback und erneutes Anwenden lokal geprüft (36 → 34 → 36 Tabellen).
 - `tests/ai-coach.test.ts` (4): Eingabeprüfung, alle drei Aktionen mit kontrolliertem Testanbieter, Rückfrage bei fehlender Info, ungültige Ausgabe/Fehler/Timeout → Rückfall, Datenminimierung und Prompt-Injection.
 - Ein echter API-Aufruf ist nur ausgewiesen, wenn er in der Vorschau tatsächlich gelaufen ist (siehe PR-Text).
+
+## Ergänzt am 6.12.2026 (Abend)
+
+- **Lernziel und Selbstcheck vor dem Start (SPEC Schritt 2):**
+  - Das Kind bestätigt das vorgeschlagene Ziel oder wählt ein anderes: Merken, Verstehen, Anwenden, Text schreiben, Projekt planen oder Korrigieren.
+  - Die Methode passt sich dem Ziel an (`methodForGoal`, getestet). Methoden unter Prüfung oder in Erforschung kommen dabei nie in Frage.
+  - Der Selbstcheck „Wie gut kennst du das schon?“ ist freiwillig und wird als `selfBefore` gespeichert. Er bleibt nur für das Kind sichtbar.
+  - Der Schrittplan steht eingeklappt unter dem Start-Knopf.
+- **Wochenstreifen auf Heute:**
+  - Er zeigt heute und die nächsten sechs Tage.
+  - Ein Punkt markiert Tage mit offenen Aufgaben.
+  - Tippt das Kind auf einen Tag, sieht es die Aufgaben, die an diesem Tag fällig sind. „Zurück zu heute“ führt zurück.

@@ -1141,3 +1141,15 @@ button.fo-live-link:disabled { opacity: .5; cursor: default; }
 [data-fo-role="parent"] :is(.fo-agenda, .fo-month, .fo-mood-chart, .fo-mood-weeks) { padding: var(--fo-space-3); border-radius: var(--fo-radius-lg); }
 [data-fo-role="parent"] :is(.fo-viewhead h1, .fo-tile__title, .fo-stat-card h2, .fo-agenda__day) { font-family: var(--fo-font-display, inherit); }
 [data-fo-role="parent"] .fo-live-tasks { padding: 4px var(--fo-space-3); border-radius: var(--fo-radius-lg); background: var(--fo-surface); }
+
+/* Heute: Wochenstreifen (SPEC) mit Punkt für offene Aufgaben, heute umrandet */
+.fo-week[data-days="7"] { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.fo-week[data-days="7"] .fo-week__day { min-block-size: 56px; padding: 6px 0; font-size: 11px; position: relative; }
+.fo-week__day[data-today] { border-color: var(--fo-interactive); border-width: 2px; }
+.fo-week__mark { display: block; inline-size: 6px; block-size: 6px; border-radius: 50%; background: transparent; }
+.fo-week__mark[data-on="true"] { background: var(--fo-interactive); }
+.fo-week__day[aria-pressed="true"] .fo-week__mark[data-on="true"] { background: var(--fo-interactive-ink); }
+.fo-kid-week { display: grid; gap: var(--fo-space-2); }
+.fo-kid-peek { display: grid; gap: var(--fo-space-2); padding: var(--fo-space-3); border-radius: var(--fo-radius-lg); background: var(--fo-surface); }
+.fo-coach-goal { display: grid; gap: var(--fo-space-2); margin: 0; padding: 0; border: 0; }
+.fo-coach-goal legend { font-weight: 700; margin-block-end: var(--fo-space-1); }
