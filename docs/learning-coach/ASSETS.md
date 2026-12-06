@@ -1,6 +1,8 @@
 # Assetmanifest – familyOS Learning Coach
 
-Status: Briefing, keine fertigen 3D-Rasterdateien zugesichert. Originale, keine Stockbilder, keine Logos fremder Apps. Matte 3D-Materialien, weiche Schatten, warmes Studiolicht, einheitliche Perspektive, nicht kindlich. Kein Text im Bild. Hero 1200×900 WebP, kleine Karten 480×360, transparente Objekte optional. SVG-Fallback nur wenn tatsächlich vorhanden; keine leeren Platzhalter. Zielpfad relativ zum Web-public-Verzeichnis nach Repo-Abgleich: learning-coach/<id>.webp. Alttext bei informativer Grafik, sonst alt="". Keine persönlichen Daten.
+Alle 35 eigenständigen Originalillustrationen liegen unter [apps/web/public/learning-coach](../../apps/web/public/learning-coach). Die [bestätigte Originalcollage und die Zuordnung der zehn Ansichten](design/README.md) bestimmen die Gestaltung: cremefarbene Papierstruktur, blaue und gelbe Pinselakzente, matte plastische Formen und weiche Schatten. Die WebP-Dateien sind im Format 4:3 in 1200 × 900 für größere Ansichten oder 480 × 360 Pixel für Karten bereitgestellt. Nutze bei informativen Grafiken einen passenden Alternativtext; rein dekorative Grafiken erhalten leeren Alternativtext.
+
+Die [Einbauzuordnung für alle 35 Motive](OPUS_5_5_HANDOFF.md#designübergabe-für-opus-55) enthält die konkreten Dateinamen und Einsatzorte. Die visuelle App-Freigabe erfolgt anhand der implementierten Ansichten auf dem iPhone.
 
 | ID | Motiv / Alttext-Grundlage | Farbwelt |
 |---|---|---|
