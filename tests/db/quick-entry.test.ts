@@ -369,12 +369,13 @@ test("learning plans (0014): exam gets study steps before the date; moves re-pla
     await as(w.dev);
     const steps = async () => (await q("select title, due_on::text d, status from public.tasks where provenance = 'learning_plan' order by due_on"));
     let s = await steps();
-    assert.deepEqual(s.map(r => r.title), ["Mathematik-Arbeit: Stoff sammeln: Was kommt dran?", "Mathematik-Arbeit: Üben", "Mathematik-Arbeit: Üben Teil 2", "Mathematik-Arbeit: Probetest und Lücken schließen"]);
-    assert.deepEqual(s.map(r => r.d), [await day(1), await day(3), await day(4), await day(5)], "spread over the days before the test");
+    // 0024: a Klassenarbeit with six days ahead gets five steps (one more than before).
+    assert.deepEqual(s.map(r => r.title), ["Mathematik-Arbeit: Stoff sammeln: Was kommt dran?", "Mathematik-Arbeit: Hefter und Buch durchgehen", "Mathematik-Arbeit: Üben", "Mathematik-Arbeit: Üben Teil 2", "Mathematik-Arbeit: Probetest und Lücken schließen"]);
+    assert.deepEqual(s.map(r => r.d), [await day(0), await day(1), await day(3), await day(4), await day(5)], "spread over the days before the test");
     assert.equal((await q("select 1 from public.tasks where provenance = 'beste_schule'")).length, 1, "same homework in a double period counts once");
     await q("select public.set_task_done(id, true) from public.tasks where title like '%Stoff sammeln%'");
     await as("service"); await apply([await exam(6), await hw("hw:1")]);
-    await as(w.dev); assert.equal((await steps()).length, 4, "unchanged date: nothing re-planned");
+    await as(w.dev); assert.equal((await steps()).length, 5, "unchanged date: nothing re-planned");
     await as("service"); await apply([await exam(2), await hw("hw:2")]);
     await as(w.dev);
     s = await steps();
@@ -616,5 +617,46 @@ test("0023: adults give tasks to themselves and each other (also daily); manage 
     await q("select public.delete_task($1)", [given]);
     await as(w.dev); assert.equal(await fails("select public.add_task($1, 'x', current_date)", [w.me1]), "42501", "children use add_task_by_child");
     await as(w.stranger); assert.equal(await fails("select public.add_task($1, 'x', current_date)", [w.me1]), "42501");
+  });
+});
+
+test("0024: exam topic shapes the plan (a test stays small), a new topic re-plans; reassign by adults only; unique Takt colours", async () => {
+  await tx(async (q, as, fails) => {
+    const w = await world(q, as);
+    const day = async (n: number) => (await q("select ((now() at time zone 'Europe/Berlin')::date + $1::int)::text d", [n]))[0].d as string;
+    await as("service");
+    const con = (await q("select public.srv_save_beste_connection($1, $2, 'eltern', '{\"access_token\":\"a\"}'::jsonb) id", [w.me1, w.a]))[0].id as string;
+    const apply = async (topic: string | null) => q("select public.srv_apply_beste_items($1, $2::date, $3::date, $4::jsonb)",
+      [con, await day(0), await day(28), JSON.stringify([{ external_id: "ex:9", kind: "exam", version: "1", title: "Test Geographie", subject: "Geographie", date: await day(8), topic }])]);
+    await apply("Klimazonen\nEuropas   ");
+    await as(w.dev);
+    const steps = async () => (await q("select title from public.tasks where provenance = 'learning_plan' order by due_on")).map(r => r.title);
+    assert.deepEqual(await steps(), ["Geographie-Test: Was kommt dran? Klimazonen Europas", "Geographie-Test: Üben: Klimazonen Europas", "Geographie-Test: Probetest und Lücken schließen"], "short test: three steps, with the topic");
+    assert.equal((await q("select topic from public.calendar_events where source = 'beste_schule'"))[0].topic, "Klimazonen Europas", "topic cleaned to one line");
+    await as("service"); await apply("Flüsse");
+    await as(w.dev); assert.ok((await steps()).includes("Geographie-Test: Üben: Flüsse"), "new topic re-plans the open steps");
+
+    // reassign: a child's request to parent 1 goes on to parent 2; children and strangers cannot.
+    await as(w.dev);
+    const req = (await q("select public.add_task_by_child($1, 'Schrank umstellen', null) id", [w.me1]))[0].id as string;
+    assert.equal(await fails("select public.reassign_task($1, $2)", [req, w.a]), "42501", "children cannot reassign");
+    await as("super");
+    const me2 = (await q("select person_id from public.users where auth_user_id = $1", [w.p2.sub]))[0].person_id as string;
+    await as(w.p1);
+    assert.equal((await q("select public.reassign_task($1, $2) n", [req, me2]))[0].n, 1);
+    await as(w.p2); assert.equal((await q("select child_person_id from public.tasks where id = $1", [req]))[0].child_person_id, me2, "now with parent 2");
+    await as(w.stranger); assert.equal(await fails("select public.reassign_task($1, $2)", [req, w.a]), "42501", "strangers cannot");
+
+    // Takt colours: own and child's; no two members of a family share one; partners see each other's choice.
+    await as(w.p1);
+    await q("select public.set_takt_color($1, 'teal')", [w.me1]);
+    await q("select public.set_takt_color($1, 'coral')", [w.a]);
+    assert.equal(await fails("select public.set_takt_color($1, 'teal')", [w.b]), "23505", "taken in the family");
+    assert.equal(await fails("select public.set_takt_color($1, 'gold')", [w.b]), "22023");
+    await as(w.p2);
+    assert.equal(await fails("select public.set_takt_color($1, 'violet')", [w.me1]), "42501", "not for the partner");
+    const colors = Object.fromEntries((await q("select person_id, color from public.family_takt_colors()")).map(r => [r.person_id, r.color]));
+    assert.equal(colors[w.me1], "teal"); assert.equal(colors[w.a], "coral");
+    await as(w.stranger); assert.equal((await q("select * from public.family_takt_colors()")).length, 0);
   });
 });

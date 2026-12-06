@@ -92,6 +92,8 @@ export const addTaskByChild = (forPerson: string, title: string, dueOn: string |
   rpc("add_task_by_child", { p_for: forPerson, p_title: title, p_due_on: dueOn });
 export const planProject = (task: string, steps: { title: string; dueOn: string }[]) =>
   rpc("plan_project", { p_task: task, p_steps: steps.map(s => ({ title: s.title, due_on: s.dueOn })) });
+/** A grown-up hands a task on to another family member (0024); a repeating one moves with all open copies. */
+export const reassignTask = (task: string, to: string) => rpc("reassign_task", { p_task: task, p_to: to });
 export const setTaskKind = (task: string, kind: "school" | "routine", wholeSeries = true) => rpc("set_task_kind", { p_task: task, p_kind: kind, p_whole_series: wholeSeries });
 export const setSeriesDays = (series: string, rule: "daily" | "schoolnights" | "schooldays") => rpc("set_series_days", { p_series: series, p_rule: rule });
 /** Ask the server for fresh school data (beste.schule); the one-minute tick fetches it. Rate-limited in the DB. */

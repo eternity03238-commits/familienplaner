@@ -9,8 +9,7 @@ import { useEffect, useState } from "react";
 import { getSupabase } from "../../lib/supabase/browser.ts";
 import { berlinDate } from "../../lib/live/google-client.ts";
 import { addDays, familyStats, type DayState, type StatRow } from "../../lib/live/stats.ts";
-import { familyColors } from "../../lib/live/takt.ts";
-import { usePeopleLooks } from "../../lib/live/look-client.ts";
+import { useTaktColors } from "../../lib/live/look-client.ts";
 import { useOnChange } from "../../lib/live/entries.ts";
 import type { LiveFamily } from "../../lib/live/session.ts";
 
@@ -37,8 +36,7 @@ function useStatRows(from: string, to: string) {
 export function FamilyStats({ family }: { family: LiveFamily }) {
   const [today] = useState(() => berlinDate(new Date()));
   const rows = useStatRows(addDays(today, -27), today);
-  const looks = usePeopleLooks(family.members.filter(m => m.role === "child").map(m => m.personId));
-  const colors = familyColors(family.members, looks);
+  const { colors } = useTaktColors(family.members);
   const people = [...family.members].sort((a, b) => (a.role === b.role ? 0 : a.role === "child" ? -1 : 1));
   const s = rows ? familyStats(rows, people.map(p => p.personId), today) : null;
   const max = Math.max(1, ...(s?.weekdays.map(w => w.rate ?? 0) ?? [1]));

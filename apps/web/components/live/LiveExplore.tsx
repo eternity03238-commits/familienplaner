@@ -5,7 +5,7 @@
  */
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BookOpen, Camera, CheckCircle2, Loader2, Lock, MapPin, Plus, Rocket, Send, Sparkles, Trash2, X } from "lucide-react";
+import { Bell, BookOpen, Camera, CheckCircle2, ChevronRight, Eye, Loader2, Lock, MapPin, Plus, Rocket, Send, Trash2, X } from "lucide-react";
 import { useCallback, useId, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
 import { readHomeworkPhoto, type Proposal } from "../../lib/live/homework-client.ts";
 import { notifyRequest } from "../../lib/live/push-client.ts";
@@ -24,10 +24,12 @@ import { MissionList, TimerDock, dueHint } from "./KidTasks.tsx";
 import { MoodCard } from "./MoodCard.tsx";
 import { KidGoalHero, KidRewards, KidStarChip } from "./Rewards.tsx";
 import { TaktKnot } from "./TaktKnot.tsx";
-import { familyColors, taktStreak } from "../../lib/live/takt.ts";
+import { familyColors, taktStreak, type PersonColor } from "../../lib/live/takt.ts";
+import { taktLayerUrl } from "../../lib/art/paths.ts";
+import { TaktColorPicker } from "./TaktColors.tsx";
 import { createContext, useContext, useEffect } from "react";
-import { savePersonLook, usePersonLook, type World } from "../../lib/live/look-client.ts";
-import { LOOKS, usePrefs, type Look } from "../Prefs.tsx";
+import { savePersonLook, usePersonLook, useTaktColors, type World } from "../../lib/live/look-client.ts";
+import { usePrefs, type Look } from "../Prefs.tsx";
 
 const PIN_EVENT = "familyos:pin";
 const subscribePin = (fn: () => void) => { window.addEventListener(PIN_EVENT, fn); return () => window.removeEventListener(PIN_EVENT, fn); };
@@ -125,7 +127,8 @@ function ChildToday({ family }: { family: LiveFamily }) {
   const plan = planKidDay(mine, range.day);
   const school = plan.today.filter(isSchool), missions = plan.today.filter(t => !isSchool(t));
   const plans = studyPlans(mine, range.day);
-  const myColor = familyColors([{ personId: me.personId, role: "child" }], { [me.personId]: look }) [me.personId];
+  const { colors: famColors } = useTaktColors(family.members);
+  const myColor = famColors[me.personId] ?? familyColors([{ personId: me.personId, role: "child" }], { [me.personId]: look })[me.personId];
   const streak = taktStreak(mine, range.day);
   const unplanned = childProjects(mine, range.day).toPlan[0];
   const asks = tasks.filter(t => t.childId !== me.personId && t.createdBy === me.personId);
@@ -135,8 +138,9 @@ function ChildToday({ family }: { family: LiveFamily }) {
         <div className="fo-kid-takt__top">
           <p className="fo-home-date">{dayLabel(range.day)}{!ev.loading && todays.length > 0 ? ` · ${todays.slice(0, 2).map(e => `${e.allDay ? "" : `${timeOf(e.startsAt!)} `}${e.title}`).join(" · ")}` : ""}</p>
           <TaktKnot size={64} label="Familien-Takt: dein Teil leuchtet" mutedOthers={me.personId}
-            parts={[{ id: "a1", name: "", color: "violet", done: 1, total: 1 }, { id: "a2", name: "", color: "tangerine", done: 1, total: 1 },
-              { id: me.personId, name: me.name, color: myColor, done: plan.doneCount, total: plan.total }, { id: "a3", name: "", color: myColor === "lilac" ? "coral" : "lilac", done: 1, total: 1 }]} />
+            parts={family.members.map(m => m.personId === me.personId
+              ? { id: m.personId, name: m.name, color: myColor, done: plan.doneCount, total: plan.total }
+              : { id: m.personId, name: "", color: famColors[m.personId] ?? "violet", done: 1, total: 1 })} />
         </div>
         <div className="fo-kid-hello"><h1 id="kid-hello">Hallo {me.name}</h1><KidStarChip me={me.personId} /></div>
         <p className="fo-kid-hello__sub">{loading ? "" : plan.total === 0 ? "Heute ist frei." : plan.allDone ? "Geschafft! Für heute ist alles erledigt." : `Noch ${plan.today.length} ${plan.today.length === 1 ? "Aufgabe" : "Aufgaben"} für heute.`}</p>
@@ -458,7 +462,7 @@ function KidAdd({ family }: { family: LiveFamily }) {
       <input id={`${uid}-t`} value={title} maxLength={200} autoFocus enterKeyHint="done" placeholder="z. B. Mathe Seite 34, Nr. 2"
         aria-invalid={touched && !!problem && title.trim().length === 0} onChange={e => setTitle(e.target.value)} />
       {adults.length > 0 && <fieldset>
-        <legend>Für wen?</legend>
+        <legend>Für wen? <small className="fo-live-small">Tippe auf den Namen – er wird farbig.</small></legend>
         <div className="fo-live-segment">
           <label><input type="radio" name={`${uid}-for`} checked={forId === me.personId} onChange={() => setForId(me.personId)} /><span>Für mich</span></label>
           {adults.map(a => <label key={a.personId}><input type="radio" name={`${uid}-for`} checked={forId === a.personId} onChange={() => setForId(a.personId)} /><span>{a.name}</span></label>)}
@@ -475,30 +479,12 @@ function KidAdd({ family }: { family: LiveFamily }) {
       </fieldset>
       {touched && problem && <p className="fo-status fo-status--warning" role="alert">{problem}</p>}
       {msg && !msg.ok && <p className="fo-status fo-status--warning" role="alert">{msg.text}</p>}
-      <button type="submit" className="fo-button fo-button--primary" disabled={busy} aria-busy={busy}>{forId === me.personId ? "Eintragen" : "Bitte schicken"}</button>
+      <button type="submit" className="fo-button fo-button--primary" disabled={busy} aria-busy={busy}>{forId === me.personId ? "Für mich eintragen" : `Bitte an ${adults.find(a => a.personId === forId)?.name ?? ""} schicken`}</button>
     </form>
   );
 }
 
-const LOOK_LABEL: Record<Look, string> = { explorer: "Flieder", tech: "Türkis", forest: "Grün", sunset: "Koralle" };
 /** Own colour and world; saved for the child so every device looks the same. Display only. */
-function LookPicker({ personId }: { personId: string }) {
-  const { look, setLook } = usePrefs();
-  const { world, setWorld } = useContext(WorldCtx);
-  const [saved, setSaved] = useState<boolean | null>(null);
-  const save = (l: Look, w: World) => { setLook(l); setWorld(w); void savePersonLook(personId, l, w).then(setSaved); };
-  return (
-    <section aria-labelledby="look-h" className="fo-kid-plan">
-      <p className="fo-kid-plan__head" id="look-h"><Sparkles size={18} aria-hidden="true" /><strong>Dein Design</strong></p>
-      <fieldset className="fo-kid-look">
-        <legend>Deine Farbe im Familien-Takt</legend>
-        {LOOKS.filter(l => l === "sunset" || l === "explorer").map(l => <label key={l} data-fo-look={l}><input type="radio" name="look" checked={look === l} onChange={() => save(l, world)} /><span className="fo-kid-swatch" aria-hidden="true" />{LOOK_LABEL[l]}</label>)}
-      </fieldset>
-
-      {saved === false && <p className="fo-status fo-status--warning" role="alert">Konnte nicht gespeichert werden – auf diesem Gerät ist es trotzdem eingestellt.</p>}
-    </section>
-  );
-}
 
 /** Own iPhone → no PIN; shared device → PIN. Switching to "own" needs the current PIN once (no sibling shortcut). */
 function DeviceLock() {
@@ -643,16 +629,39 @@ function ProjectPlanner({ task, kind, steps: initial, today: day, onDone }: { ta
 
 function ChildProfile({ family }: { family: LiveFamily }) {
   const me = family.members.find(m => m.isMe)!;
+  const { colors } = useTaktColors(family.members);
+  const { setLook } = usePrefs();
+  const { world } = useContext(WorldCtx);
+  // Koralle/Flieder also tint the app (look); violet and tangerine keep the default look.
+  const tint = (c: PersonColor) => { const l: Look | null = c === "coral" ? "sunset" : c === "lilac" ? "explorer" : null; if (l) { setLook(l); void savePersonLook(me.personId, l, world); } };
   return (
     <div className="fo-live">
-      <header className="fo-viewhead"><h1>{me.name}</h1><p>{family.familyName}</p></header>
-      <h2 className="fo-live-subhead">Aussehen</h2>
-      <LookPicker personId={me.personId} />
-      <h2 className="fo-live-subhead">Mitteilungen</h2>
-      <PushSettings child />
-      <h2 className="fo-live-subhead">Dieses Gerät</h2>
-      <DeviceLock />
-      <p className="fo-live-small">Mama oder Papa sehen in ihrer App, welche Aufgaben du geschafft hast und was du selbst eingetragen hast. Deine Gedanken im Gefühlsbarometer nur, wenn du sie teilst.</p>
+      <header className="fo-kid-profile__head">
+        {/* eslint-disable-next-line @next/next/no-img-element -- own shape of the icon */}
+        <img src={taktLayerUrl(colors[me.personId] ?? "coral")} alt="" width={72} height={72} />
+        <span><h1>{me.name}</h1><p>Familie {family.familyName}</p></span>
+      </header>
+      <section className="fo-kid-plan" aria-labelledby="kp-color">
+        <h2 id="kp-color" className="fo-kid-plan__head">Meine Farbe im Familien-Takt</h2>
+        <TaktColorPicker family={family} personId={me.personId} editable onPicked={tint} />
+      </section>
+      <div className="fo-settings">
+        <details className="fo-settings__group">
+          <summary><span className="fo-settings__icon"><Bell size={20} aria-hidden="true" /></span>
+            <span className="fo-settings__text"><strong>Mitteilungen</strong><small>Erinnerungen und Timer-Alarm</small></span><ChevronRight className="fo-settings__chev" size={18} aria-hidden="true" /></summary>
+          <div className="fo-settings__body"><PushSettings child /></div>
+        </details>
+        <details className="fo-settings__group">
+          <summary><span className="fo-settings__icon"><Lock size={20} aria-hidden="true" /></span>
+            <span className="fo-settings__text"><strong>Dieses Gerät</strong><small>Mit oder ohne PIN öffnen</small></span><ChevronRight className="fo-settings__chev" size={18} aria-hidden="true" /></summary>
+          <div className="fo-settings__body"><DeviceLock /></div>
+        </details>
+        <details className="fo-settings__group">
+          <summary><span className="fo-settings__icon"><Eye size={20} aria-hidden="true" /></span>
+            <span className="fo-settings__text"><strong>Was sehen Mama und Papa?</strong><small>Kurz erklärt</small></span><ChevronRight className="fo-settings__chev" size={18} aria-hidden="true" /></summary>
+          <div className="fo-settings__body"><p className="fo-live-small">Welche Aufgaben du geschafft hast und was du selbst eingetragen hast. Deine Gedanken im Gefühlsbarometer nur, wenn du sie teilst.</p></div>
+        </details>
+      </div>
       <Link className="fo-live-link" href="/explore">Zurück zu meinem Tag</Link>
     </div>
   );

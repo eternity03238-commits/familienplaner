@@ -1,6 +1,7 @@
 /**
  * beste.schule journal lessons → familyOS items (ADR-0011). Pure: no IO.
- * Only notes of type "Hausaufgabe" (due on the lesson's date) and "Klassenarbeit" are used; the same entry in a
+ * Only notes of type "Hausaufgabe" (due on the lesson's date), tests and "Klassenarbeit" (with their announced topic,
+ * never a grade) are used; the same entry in a
  * double period counts once; everything else (lesson content, grades,
  * substitution notes, teacher names, rooms) is ignored and never leaves this function.
  */
@@ -15,13 +16,20 @@ export const Lesson = z.object({
 }).passthrough();
 export type Lesson = z.infer<typeof Lesson>;
 
-export interface BesteItem { external_id: string; kind: "homework" | "exam"; version: string; title: string; subject: string | null; date: string }
+export interface BesteItem { external_id: string; kind: "homework" | "exam"; version: string; title: string; subject: string | null; date: string; topic?: string | null }
 
 const HOMEWORK = /^hausaufgabe/i, EXAM = /^(klassenarbeit|klausur|leistungskontrolle|test)/i;
-/** "Sonstige Leistung" is usually an announced short test (checked with the family). Only subject and date are used –
- *  never its text, which could carry a grade. */
+/** "Sonstige Leistung" is usually an announced short test (checked with the family). */
 const TEST = /^sonstige leistung/i;
 const ymd = (s: string) => s.slice(0, 10);
+/** Lines that look like a grade or points are never taken (an exam note can be edited after it was marked). */
+const GRADE = /\b(note|noten|zensur|punkte?|bewertung|ergebnis|durchschnitt)\b|\b[1-6]\s?[+-]?\s*$/i;
+/** The announced topic of a test or Klassenarbeit: every line of the note except grade-like ones, one line, ≤ 300 chars. */
+export function examTopic(description?: string | null): string | null {
+  const lines = (description ?? "").split(/\r?\n/).map(x => x.replace(/\s+/g, " ").trim()).filter(x => x && !GRADE.test(x));
+  const t = lines.join(" · ").replace(/^(thema|themen|inhalt|stoff)\s*:\s*/i, "").slice(0, 300).trim();
+  return t || null;
+}
 const firstLine = (s?: string | null) => (s ?? "").split(/\r?\n/).map(x => x.trim()).find(Boolean)?.replace(/\s+/g, " ") ?? "";
 const hash = (s: string) => { let h = 5381; for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0; return (h >>> 0).toString(36); };
 
@@ -45,16 +53,17 @@ export function mapLessons(raw: unknown[], today: string): BesteItem[] {
         out.push({ external_id: id, kind: "homework", version: hash(`${title}|${date}`), title, subject, date });
       } else if (TEST.test(type)) {
         if (date < today) continue;
-        const title = `Test${subject ? ` ${subject}` : ""}`;
+        const title = `Test${subject ? ` ${subject}` : ""}`, topic = examTopic(n.description);
         const id = `ex:${n.id}`, same = `ex|${subject ?? ""}|${date}`;
         if (seen.has(id) || seen.has(same)) continue; seen.add(id); seen.add(same);
-        out.push({ external_id: id, kind: "exam", version: hash(`${title}|${date}`), title, subject, date });
+        out.push({ external_id: id, kind: "exam", version: hash(`${title}|${date}|${topic ?? ""}`), title, subject, date, topic });
       } else if (EXAM.test(type)) {
         if (date < today) continue;
-        const title = `${type.trim() || "Klassenarbeit"}${subject ? ` ${subject}` : ""}${text ? `: ${text}` : ""}`.slice(0, 200);
+        // The topic lives in its own field (0024) so the learning plan can use it; the title stays short.
+        const title = `${type.trim() || "Klassenarbeit"}${subject ? ` ${subject}` : ""}`.slice(0, 200), topic = examTopic(n.description);
         const id = `ex:${n.id}`, same = `ex|${subject ?? ""}|${date}`;
         if (seen.has(id) || seen.has(same)) continue; seen.add(id); seen.add(same);
-        out.push({ external_id: id, kind: "exam", version: hash(`${title}|${date}`), title, subject, date });
+        out.push({ external_id: id, kind: "exam", version: hash(`${title}|${date}|${topic ?? ""}`), title, subject, date, topic });
       }
     }
   }

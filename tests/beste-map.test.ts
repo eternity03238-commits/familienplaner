@@ -15,7 +15,7 @@ test("homework is due on the lesson it is entered at; only homework and exams pa
   ], TODAY);
   assert.deepEqual(items.map(i => [i.kind, i.title, i.date, i.subject]), [
     ["homework", "Englisch: Vokabeln Unit 3", "2026-12-09", "Englisch"],
-    ["exam", "Klassenarbeit Mathematik: Brüche", "2026-12-11", "Mathematik"]
+    ["exam", "Klassenarbeit Mathematik", "2026-12-11", "Mathematik"]
   ]);
   assert.ok(!JSON.stringify(items).includes("can/can't") && !JSON.stringify(items).includes("Note"), "lesson content and grades never pass");
 });
@@ -44,4 +44,14 @@ test("'Sonstige Leistung' in the future becomes a test (subject and date only, n
     L("2026-12-08", GEO, [{ id: 31, type: "Sonstige Leistung", description: "Kurztest Kontinente, Note folgt" }], 2)], TODAY);
   assert.deepEqual(items.map(i => [i.kind, i.title, i.date]), [["exam", "Test Geografie", "2026-12-08"]]);
   assert.ok(!JSON.stringify(items).includes("Note") && !JSON.stringify(items).includes("Kontinente"));
+});
+
+test("exam topic (0024): announced topic kept, grade-like lines never", async () => {
+  const { examTopic, mapLessons } = await import("../apps/web/lib/beste/map.ts");
+  assert.equal(examTopic("Thema: Klimazonen\nSeite 34–40"), "Klimazonen · Seite 34–40");
+  assert.equal(examTopic("Bruchrechnung\nNote: 2"), "Bruchrechnung");
+  assert.equal(examTopic("Punkte 18/20"), null);
+  assert.equal(examTopic(""), null);
+  const it = mapLessons([L("2026-12-11", MA, [{ id: 40, type: "Klassenarbeit", description: "Brüche\nKürzen und Erweitern" }])], TODAY)[0];
+  assert.equal(it.topic, "Brüche · Kürzen und Erweitern");
 });

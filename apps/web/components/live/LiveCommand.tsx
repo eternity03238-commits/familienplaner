@@ -5,23 +5,24 @@
  */
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BarChart3, Bell, Smile, CalendarDays, Check, ChevronRight, Copy, Gift, Share2, CalendarPlus, LogOut, MapPin, Plug, RefreshCw, Repeat2, Trash2, Unplug, UserPlus, Users, X } from "lucide-react";
+import { ArrowRightLeft, BarChart3, Bell, Palette, Smile, CalendarDays, Check, ChevronRight, Copy, Gift, Share2, CalendarPlus, LogOut, MapPin, Plug, RefreshCw, Repeat2, Trash2, Unplug, UserPlus, Users, X } from "lucide-react";
 import { QuickAdd } from "./QuickAdd.tsx";
 import { DeviceTickets } from "./DeviceTickets.tsx";
 import { ChildShares } from "./ChildShares.tsx";
 import { RewardsAdmin, RewardsNudge } from "./Rewards.tsx";
 import { MoodTrends } from "./MoodTrends.tsx";
 import { FamilyStats } from "./FamilyStats.tsx";
-import { usePeopleLooks } from "../../lib/live/look-client.ts";
+import { FamilyTaktColors } from "./TaktColors.tsx";
+import { useTaktColors } from "../../lib/live/look-client.ts";
 import { TaktKnot, TaktLegend, type TaktPart } from "./TaktKnot.tsx";
-import { familyColors, taktStreak, type PersonColor } from "../../lib/live/takt.ts";
+import { taktStreak, type PersonColor } from "../../lib/live/takt.ts";
 import { artUrl } from "../../lib/art/paths.ts";
 import { EditEventButton, EditTaskButton } from "./EditEntry.tsx";
 import { disconnectBeste, startBeste, syncBesteNow, useAutoBesteSync, useBesteConnections } from "../../lib/live/beste-client.ts";
 import { PushSettings } from "./PushSettings.tsx";
 import { planKidDay, stepLabel, studyPlans } from "../../lib/live/kid-plan.ts";
 import { SwitchToParent } from "./SwitchToParent.tsx";
-import { announceChange, deleteEvent, deleteEventSeries, deleteTask, deleteTaskSeries, setSeriesDays, setTaskDone, setTaskKind, useTasks, type Task } from "../../lib/live/entries.ts";
+import { announceChange, deleteEvent, deleteEventSeries, deleteTask, deleteTaskSeries, reassignTask, setSeriesDays, setTaskDone, setTaskKind, useTasks, type Task } from "../../lib/live/entries.ts";
 import { parentView, RULE_LABEL } from "../../lib/live/parent-tasks.ts";
 import { moodFace, useChildMoods } from "../../lib/live/mood-client.ts";
 import { REPEAT_LABEL, type Repeat } from "../../lib/quick/parse.ts";
@@ -109,7 +110,7 @@ function LiveHome({ family }: { family: LiveFamily }) {
   const ev = useEvents(range.from, range.to);
   useAutoSync(google.items, () => { google.reload(); ev.reload(); });
   const { loading, tasks } = useTasks();
-  const looks = usePeopleLooks(kids(family).map(c => c.personId));
+  const { colors } = useTaktColors(family.members);
   const [now] = useState(() => Date.now());
   const tomorrow = addDaysYmd(range.day, 1);
   const [todayEv, tomorrowEv] = byDay(ev.events, range.day, 2).map(d => d.events);
@@ -121,7 +122,6 @@ function LiveHome({ family }: { family: LiveFamily }) {
   });
   const myTasks = tasks.filter(t => !t.done && me && t.childId === me.personId)
     .sort((x, y) => Number(y.byChild) - Number(x.byChild) || (x.dueOn ?? "9999").localeCompare(y.dueOn ?? "9999"));
-  const colors = familyColors(family.members, looks);
   const parts: TaktPart[] = family.members.map(m => {
     const mine = tasks.filter(t => t.childId === m.personId);
     const d = planKidDay(mine, range.day);
@@ -199,9 +199,9 @@ function LiveHome({ family }: { family: LiveFamily }) {
           {loading ? <Skeleton lines={1} label="Wird geladen" /> : myTasks.length ? (
             <ul className="fo-tile__checks">
               {myTasks.slice(0, 3).map(t => (
-                <li key={t.id}><button type="button" onClick={() => void setTaskDone(t.id, true).then(r => { if (r.ok) announceChange(); })}>
+                <li key={t.id} className="fo-tile__checkrow"><button type="button" onClick={() => void setTaskDone(t.id, true).then(r => { if (r.ok) announceChange(); })}>
                   <span className="fo-tile__box" aria-hidden="true" /><span>{t.title}{t.byChild && <small> · Bitte von {family.members.find(m => m.personId === t.createdBy)?.name ?? "einem Kind"}</small>}</span>
-                </button></li>
+                </button>{t.byChild && <PassOn task={t} family={family} />}</li>
               ))}
               {myTasks.length > 3 && <li><Link className="fo-live-link" href="/command/planung">+ {myTasks.length - 3} weitere</Link></li>}
             </ul>
@@ -260,8 +260,7 @@ function LiveCalendar({ family }: { family: LiveFamily }) {
   const ev = useEvents(range.from, range.to);
   useAutoSync(google.items, () => { google.reload(); ev.reload(); });
   const { tasks } = useTasks();
-  const looks = usePeopleLooks(kids(family).map(c => c.personId));
-  const colors = familyColors(family.members, looks);
+  const { colors } = useTaktColors(family.members);
   const [shown, setShown] = useState(14);
   const [picked, setPicked] = useState<string | null>(null);
   const oneOff = tasks.filter(t => !t.seriesId && t.dueOn && !t.done);
@@ -409,6 +408,27 @@ function taskWho(t: Task, family: LiveFamily): string {
   return name(t.childId);
 }
 
+/** "Weitergeben an …": a grown-up hands a task on (0024). A native select: big targets on the iPhone, no extra dialog. */
+function PassOn({ task, family }: { task: Task; family: LiveFamily }) {
+  const [busy, setBusy] = useState(false);
+  const others = family.members.filter(m => m.personId !== task.childId);
+  if (!others.length) return null;
+  return (
+    <label className="fo-passon" title="Weitergeben">
+      <ArrowRightLeft size={18} aria-hidden="true" />
+      <span className="fo-sr-only">„{task.title}“ weitergeben an</span>
+      <select value="" disabled={busy} onChange={e => {
+        const to = e.target.value; if (!to) return;
+        setBusy(true);
+        void reassignTask(task.id, to).then(r => { setBusy(false); if (r.ok) announceChange(); });
+      }}>
+        <option value="">Weitergeben an …</option>
+        {others.map(m => <option key={m.personId} value={m.personId}>{m.isMe ? "mich" : m.name}</option>)}
+      </select>
+    </label>
+  );
+}
+
 function TaskList({ tasks, family }: { tasks: Task[]; family: LiveFamily }) {
   const today = berlinDate(new Date());
   return (
@@ -421,6 +441,7 @@ function TaskList({ tasks, family }: { tasks: Task[]; family: LiveFamily }) {
           </label>
           <span className="fo-live-actions">
             {family.members.some(m => m.personId === t.childId && m.role === "child") && <EditTaskButton task={t} />}
+            <PassOn task={t} family={family} />
             <DeleteButton title={t.title} series={!!t.seriesId}
               one={() => deleteTask(t.id)} all={() => deleteTaskSeries(t.seriesId!)} />
           </span>
@@ -777,6 +798,9 @@ function LiveProfile({ family, email, signOut }: { family: LiveFamily; email: st
           <ChildShares family={family} />
         </SettingsGroup>
         <p className="fo-settings__label">Im Alltag</p>
+        <SettingsGroup id="g-farben" icon={<Palette size={20} aria-hidden="true" />} title="Farben im Familien-Takt" status="Jede Person ihre eigene Farbe">
+          <FamilyTaktColors family={family} />
+        </SettingsGroup>
         <SettingsGroup id="g-belohnungen" icon={<Gift size={20} aria-hidden="true" />} title="Belohnungen" status="Sterne und Wunschziele">
           <RewardsAdmin family={family} />
         </SettingsGroup>

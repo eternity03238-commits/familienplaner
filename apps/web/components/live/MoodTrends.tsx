@@ -7,8 +7,8 @@
 import Link from "next/link";
 import { useState } from "react";
 import { MOODS, moodFace, useChildrenMoods, type MoodEntry } from "../../lib/live/mood-client.ts";
-import { familyColors, type PersonColor } from "../../lib/live/takt.ts";
-import { usePeopleLooks } from "../../lib/live/look-client.ts";
+import type { PersonColor } from "../../lib/live/takt.ts";
+import { useTaktColors } from "../../lib/live/look-client.ts";
 import { berlinDate } from "../../lib/live/google-client.ts";
 import type { LiveFamily } from "../../lib/live/session.ts";
 
@@ -20,8 +20,7 @@ const short = (ymd: string) => new Intl.DateTimeFormat("de-DE", { weekday: "shor
 
 export function MoodTrends({ family }: { family: LiveFamily }) {
   const kids = family.members.filter(m => m.role === "child");
-  const looks = usePeopleLooks(kids.map(k => k.personId));
-  const colors = familyColors(family.members, looks);
+  const { colors } = useTaktColors(family.members);
   const all = useChildrenMoods(kids.map(k => k.personId), DAYS);
   const series = kids.map(k => ({ id: k.personId, name: k.name, color: colors[k.personId], moods: all[k.personId] ?? [] }));
   const today = berlinDate(new Date());

@@ -8,16 +8,21 @@ export type PersonColor = "violet" | "tangerine" | "coral" | "lilac";
 const LOOK_COLOR: Record<string, PersonColor> = { explorer: "lilac", sunset: "coral" };
 const ORDER: PersonColor[] = ["violet", "tangerine", "coral", "lilac"];
 
-export function familyColors(members: { personId: string; role: string }[], looks: Record<string, string>): Record<string, PersonColor> {
+export const TAKT_COLORS: PersonColor[] = ["violet", "tangerine", "coral", "lilac"];
+const isTakt = (c: string | undefined): c is PersonColor => !!c && (TAKT_COLORS as string[]).includes(c);
+
+/** chosen: colours people picked (0024, unique per family, checked by the database) – they always win. */
+export function familyColors(members: { personId: string; role: string }[], looks: Record<string, string>, chosen: Record<string, string> = {}): Record<string, PersonColor> {
   const out: Record<string, PersonColor> = {}, used = new Set<PersonColor>();
+  for (const m of members) { const c = chosen[m.personId]; if (isTakt(c) && !used.has(c)) { out[m.personId] = c; used.add(c); } }
   const take = (id: string, prefs: (PersonColor | undefined)[]) => {
     const c = prefs.find((x): x is PersonColor => !!x && !used.has(x)) ?? ORDER.find(o => !used.has(o)) ?? "violet";
     out[id] = c; used.add(c);
   };
   const kids = members.filter(m => m.role === "child");
   // Children first, so their own pick (or coral, lilac) is never taken by an adult; adults violet, tangerine.
-  kids.forEach(m => take(m.personId, [LOOK_COLOR[looks[m.personId] ?? ""], "coral", "lilac"]));
-  members.filter(m => m.role !== "child").forEach(m => take(m.personId, ["violet", "tangerine"]));
+  kids.filter(m => !out[m.personId]).forEach(m => take(m.personId, [LOOK_COLOR[looks[m.personId] ?? ""], "coral", "lilac"]));
+  members.filter(m => m.role !== "child" && !out[m.personId]).forEach(m => take(m.personId, ["violet", "tangerine"]));
   return out;
 }
 
