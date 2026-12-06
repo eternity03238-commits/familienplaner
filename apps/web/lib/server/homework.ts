@@ -6,7 +6,8 @@ import "server-only";
 import { prompt, TOOL } from "@familyos/ai/homework";
 import type { AnthropicEnv } from "./env.ts";
 
-export class ModelError extends Error { constructor(public readonly code: "timeout" | "upstream" | "no_tool") { super(code); } }
+/** status: the model API's HTTP status (0 = no answer), so a setup problem (key, model, credit) can be told apart. */
+export class ModelError extends Error { constructor(public readonly code: "timeout" | "upstream" | "no_tool", public readonly status = 0) { super(code); } }
 
 export async function readHomework(env: AnthropicEnv, dataUrl: string, today: string, weekday: string): Promise<unknown> {
   const [, mediaType, data] = /^data:(image\/(?:jpeg|png|webp));base64,(.+)$/.exec(dataUrl)!;
@@ -25,7 +26,7 @@ export async function readHomework(env: AnthropicEnv, dataUrl: string, today: st
         ] }]
       })
     });
-    if (!res.ok) { console.error("[familyos] model call failed", { status: res.status }); throw new ModelError("upstream"); }
+    if (!res.ok) { console.error("[familyos] model call failed", { status: res.status }); throw new ModelError("upstream", res.status); }
     const body = await res.json() as { content?: { type: string; input?: unknown }[] };
     const tool = body.content?.find(c => c.type === "tool_use");
     if (!tool) throw new ModelError("no_tool");

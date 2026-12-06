@@ -43,6 +43,11 @@ export async function POST(req: Request): Promise<Response> {
     return json(200, normalise(raw, today));
   } catch (e) {
     const code = e instanceof ModelError ? e.code : "upstream";
-    return json(502, { code, error: code === "timeout" ? "Das hat zu lange gedauert. Bitte noch einmal versuchen." : "Die Foto-Erkennung ist gerade nicht erreichbar. Bitte später noch einmal." });
+    const status = e instanceof ModelError ? e.status : 0;
+    // A setup problem (key 401/403, unknown model 404, no credit 400/402) is not "try later": say so, with the status.
+    const setup = status === 401 || status === 403 || status === 404 || status === 400 || status === 402;
+    return json(502, { code, status, error: code === "timeout" ? "Das hat zu lange gedauert. Bitte noch einmal versuchen."
+      : setup ? `Die Foto-Erkennung ist falsch eingerichtet (Fehler ${status}). Bitte den Eltern Bescheid sagen.`
+      : "Die Foto-Erkennung ist gerade nicht erreichbar. Bitte später noch einmal." });
   }
 }
