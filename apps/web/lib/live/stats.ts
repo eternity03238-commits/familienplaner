@@ -40,6 +40,6 @@ export function familyStats(rows: StatRow[], people: string[], today: string, wi
     trend: last7 === null || prev7 === null ? null : last7 - prev7 > 0.05 ? "up" : prev7 - last7 > 0.05 ? "down" : "same",
     week,
     weekdays,
-    best: ranked.length >= 2 && ranked[0].rate! > ranked[ranked.length - 1].rate! ? ranked[0].weekday : null,
+    best: ranked.length >= 2 && ranked[0].rate! > ranked[1].rate! ? ranked[0].weekday : null, // a tie names no day
   };
 }

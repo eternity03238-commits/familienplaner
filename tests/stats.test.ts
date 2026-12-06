@@ -29,3 +29,10 @@ test("best weekday needs enough data", () => {
   const s = familyStats(rows, ["f"], "2026-11-20");
   assert.equal(s.best, 0);
 });
+
+test("a tie at the top names no best weekday", () => {
+  const rows = [];
+  for (const d of ["2026-11-02", "2026-11-09", "2026-11-16", "2026-11-03", "2026-11-10", "2026-11-17"]) rows.push({ person: "f", day: d, done: true });
+  for (const d of ["2026-11-04", "2026-11-11", "2026-11-18"]) rows.push({ person: "f", day: d, done: false });
+  assert.equal(familyStats(rows, ["f"], "2026-11-20").best, null);
+});
