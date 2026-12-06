@@ -937,3 +937,5 @@ button.fo-live-link:disabled { opacity: .5; cursor: default; }
 .fo-kid-profile__head { display: flex; align-items: center; gap: var(--fo-space-3); }
 .fo-kid-profile__head h1 { margin: 0; }
 .fo-kid-profile__head p { margin: 0; font-family: var(--fo-font-hand, inherit); font-size: 1.125rem; color: var(--fo-ink-muted); }
+.fo-kid-review__match { display: block; font-size: .875rem; color: var(--fo-ink-muted); }
+.fo-kid-review li[data-match="exam"] .fo-kid-review__match { color: var(--fo-success); font-weight: 600; }

@@ -660,3 +660,22 @@ test("0024: exam topic shapes the plan (a test stays small), a new topic re-plan
     await as(w.stranger); assert.equal((await q("select * from public.family_takt_colors()")).length, 0);
   });
 });
+
+test("0025: a diary photo adds its topic to the matching test; the plan is rebuilt; others may not", async () => {
+  await tx(async (q, as, fails) => {
+    const w = await world(q, as);
+    const day = async (n: number) => (await q("select ((now() at time zone 'Europe/Berlin')::date + $1::int)::text d", [n]))[0].d as string;
+    await as("service");
+    const con = (await q("select public.srv_save_beste_connection($1, $2, 'eltern', '{\"access_token\":\"a\"}'::jsonb) id", [w.me1, w.a]))[0].id as string;
+    await q("select public.srv_apply_beste_items($1, $2::date, $3::date, $4::jsonb)", [con, await day(0), await day(28),
+      JSON.stringify([{ external_id: "ex:7", kind: "exam", version: "1", title: "Test Geographie", subject: "Geographie", date: await day(5) }])]);
+    await as(w.dev);
+    const ev = (await q("select id from public.calendar_events where source = 'beste_schule'"))[0].id as string;
+    assert.ok(Number((await q("select public.add_exam_topic($1, 'Maßstab, Atlas') n", [ev]))[0].n) > 0, "child adds the topic, plan rebuilt");
+    assert.ok((await q("select 1 from public.tasks where title like '%Üben: Maßstab, Atlas%'")).length === 1);
+    assert.equal((await q("select public.add_exam_topic($1, 'Maßstab') n", [ev]))[0].n, 0, "already contained: nothing changes");
+    await as(w.p1); await q("select public.add_exam_topic($1, 'Bundesländer')", [ev]);
+    assert.equal((await q("select topic from public.calendar_events where id = $1", [ev]))[0].topic, "Maßstab, Atlas · Bundesländer");
+    await as(w.stranger); assert.equal(await fails("select public.add_exam_topic($1, 'x')", [ev]), "42501");
+  });
+});
