@@ -589,22 +589,22 @@ function StepList({ journey, goals }: { journey: learning.Journey; goals: string
    These methods stay locked (status "review") until the editorial release; the tool is ready for then. ── */
 const STATION_PRESET: Record<"loci" | "body-list" | "chain", string[]> = {
   loci: ["Flur", "Küche", "Wohnzimmer", "Schlafzimmer"],
-  "body-list": ["Kopf", "Schultern", "Bauch", "Knie", "Füße"],
+  "body-list": ["Kopf", "Schulter", "Hand", "Bauch", "Knie", "Fuß"],
   chain: ["", "", "", "", ""],
 };
 function StationsTool({ taskId, method, step, dispatch }: { taskId: string; method: "loci" | "body-list" | "chain"; step: string; dispatch: Dispatch }) {
   const preset = STATION_PRESET[method];
-  const [st, setSt] = useLocal(`familyos.stations.v1.${taskId}`, { places: preset, items: preset.map(() => ""), story: "" });
+  const [st, setSt] = useLocal(`familyos.stations.v1.${taskId}`, { route: "", places: preset, items: preset.map(() => ""), story: "" });
   const [shown, setShown] = useState<number>(0);
   const set = (k: "places" | "items", i: number, v: string) => setSt({ ...st, [k]: st[k].map((x, j) => j === i ? v.slice(0, 40) : x) });
   const list = (hide: boolean) => <ol className="fo-coach-stations">{st.places.map((p, i) => (method === "chain" ? st.items[i] : true) && (
     <li key={i}><span className="fo-coach-plan__n" aria-hidden="true">{i + 1}</span><span>{method === "chain" ? "" : <strong>{p}</strong>}{method === "chain" ? " " : " – "}{hide && i >= shown ? "?" : st.items[i] || "…"}</span></li>))}</ol>;
-  const editPlaces = (method === "loci" && step === "route") || (method === "body-list" && step === "stations");
-  const editItems = (method === "loci" && step === "stations") || (method === "body-list" && step === "link") || (method === "chain" && step === "order");
+  const editPlaces = (method === "loci" && step === "stations") || (method === "body-list" && step === "stations");
+  const editItems = (method === "loci" && step === "images") || (method === "body-list" && step === "link") || (method === "chain" && step === "order");
+  if (method === "loci" && step === "route") return <label className="fo-coach-fields">Dein Weg<input className="fo-coach-input" value={st.route ?? ""} onChange={e => setSt({ ...st, route: e.target.value.slice(0, 40) })} placeholder="z. B. durch unsere Wohnung" /></label>;
   const recall = (method === "loci" && step === "walk") || step === "recall";
   if (editPlaces) return <div className="fo-coach-fields">{st.places.map((p, i) => <label key={i}>{method === "loci" ? `Ort ${i + 1} auf deinem Weg` : `Station ${i + 1}`}<input className="fo-coach-input" value={p} onChange={e => set("places", i, e.target.value)} /></label>)}</div>;
-  if (editItems) return <div className="fo-coach-fields">{st.places.map((p, i) => <label key={i}>{method === "chain" ? `Begriff ${i + 1}` : `Was liegt bei „${p}“?`}<input className="fo-coach-input" value={st.items[i]} onChange={e => set("items", i, e.target.value)} /></label>)}</div>;
-  if (method === "loci" && step === "images") return <div className="fo-coach-fields">{list(false)}<p className="fo-live-small">Mach jedes Bild groß, bunt und ein bisschen verrückt.</p></div>;
+  if (editItems) return <div className="fo-coach-fields">{st.places.map((p, i) => <label key={i}>{method === "chain" ? `Begriff ${i + 1}` : `Was liegt bei „${p}“? Stell es dir groß und bunt vor.`}<input className="fo-coach-input" value={st.items[i]} onChange={e => set("items", i, e.target.value)} /></label>)}</div>;
   if (method === "chain" && step === "story") return <div className="fo-coach-fields">{list(false)}<label>Deine Geschichte<textarea className="fo-coach-text" rows={3} value={st.story} onChange={e => setSt({ ...st, story: e.target.value.slice(0, 400) })} /></label><small className="fo-live-small">Bleibt nur auf diesem Gerät.</small></div>;
   if (recall) return <div className="fo-coach-fields">{list(true)}
     {shown < st.places.length ? <button type="button" className="fo-button fo-button--secondary" onClick={() => setShown(n => n + 1)}>Gewusst? Nächste Station zeigen</button>
