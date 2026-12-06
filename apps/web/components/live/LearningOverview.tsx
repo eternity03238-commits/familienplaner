@@ -77,7 +77,7 @@ function ChildBlock({ name, rows, all, id, today, planned }: { name: string; row
       {!rows.length && <p className="fo-live-small">{name} hat noch keinen Lernweg begonnen.</p>}
       {planned.length > 0 && <><h3 className="fo-learn-sub">Geplant in den nächsten 7 Tagen</h3>
         <ul className="fo-learn-list">{planned.map(t => <li key={t.id} className="fo-learn-item fo-learn-item--row"><Art id={taskArt(t)} size="thumb" />
-          <div className="fo-learn-item__head"><strong>{t.title}</strong><span className="fo-status">{dueText(t.dueOn, today).replace("fällig ", "")}</span></div></li>)}</ul></>}
+          <span className="fo-learn-item__text"><strong title={t.title}>{t.title}</strong><small>{dueText(t.dueOn, today)}</small></span></li>)}</ul></>}
       {help.length > 0 && <><h3 className="fo-learn-sub">Möchte Hilfe</h3><ul className="fo-learn-list">{help.map(r => <JourneyItem key={r.task_id} r={r} today={today} help />)}</ul></>}
       {open.length > 0 && <><h3 className="fo-learn-sub">Läuft gerade</h3><ul className="fo-learn-list">{open.map(r => <JourneyItem key={r.task_id} r={r} today={today} />)}</ul></>}
       {done.length > 0 && <details className="fo-learn-done"><summary>Abgeschlossen ({done.length})</summary>

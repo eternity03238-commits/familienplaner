@@ -1120,3 +1120,7 @@ button.fo-live-link:disabled { opacity: .5; cursor: default; }
     var(--fo-surface); }
 .fo-tile--learn__text { display: grid; gap: 2px; min-inline-size: 0; }
 .fo-tile--learn .fo-coach-art--card { inline-size: 120px; }
+.fo-learn-item__text { display: grid; gap: 2px; min-inline-size: 0; flex: 1; }
+.fo-learn-item__text strong { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
+.fo-learn-item__text small { color: var(--fo-ink-muted); font-size: var(--fo-type-small); }
+.fo-learn-item__head strong { overflow-wrap: anywhere; }
