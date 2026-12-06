@@ -12,7 +12,8 @@ import { getSupabase } from "../../lib/supabase/browser.ts";
 import { berlinDate } from "../../lib/live/google-client.ts";
 import type { LiveFamily } from "../../lib/live/session.ts";
 import { coachArtUrl } from "../../lib/art/coach-art.ts";
-import { weekLoad, addDays, type JourneyRow } from "../../lib/live/learning-overview.ts";
+import { weekLoad, addDays, plannedSessions, type JourneyRow } from "../../lib/live/learning-overview.ts";
+import { useTasks, type Task } from "../../lib/live/entries.ts";
 
 const STATE: Record<string, string> = { proposed: "Vorgeschlagen", accepted: "Angenommen", in_progress: "Läuft", paused: "Pause", completed: "Fertig", cancelled: "Abgebrochen" };
 const dueText = (d: string | null, today: string) => !d ? "ohne Frist" : d === today ? "heute fällig" : d === addDays(today, 1) ? "morgen fällig"
@@ -39,6 +40,7 @@ function useOverview() {
 export function LearningOverview({ family }: { family: LiveFamily }) {
   const kids = family.members.filter(m => m.role === "child");
   const { rows, failed } = useOverview();
+  const { tasks } = useTasks();
   const today = berlinDate(new Date());
   return (
     <div className="fo-live">
@@ -47,15 +49,16 @@ export function LearningOverview({ family }: { family: LiveFamily }) {
       <header className="fo-viewhead"><p className="fo-eyebrow">Lernen</p><h1>Woran lernen die Kinder?</h1>
         <p>Was die Kinder mit dem Lerncoach angefangen haben: Schritte, geprüfte Aufgaben und Bitten um Hilfe. Ihre Selbsteinschätzung bleibt bei ihnen.</p></header>
       {failed && <p className="fo-live-small" role="status">Die Lernwege konnten gerade nicht geladen werden. Später noch einmal öffnen.</p>}
-      {rows === null ? <p className="fo-live-small" role="status">Wird geladen …</p>
-        : !rows.length && !failed ? <p className="fo-live-small">Noch keine Lernwege. Die Kinder starten den Lerncoach bei einer Aufgabe mit „Mit Lerncoach starten“ oder unter „Lernen“.</p>
-        : kids.map(k => <ChildBlock key={k.personId} name={k.name} rows={rows.filter(r => r.child_person_id === k.personId)} all={rows} id={k.personId} today={today} />)}
+      {rows === null ? <p className="fo-live-small" role="status">Wird geladen …</p> : <>
+        {!rows.length && !failed && <p className="fo-live-small">Noch keine Lernwege. Die Kinder starten den Lerncoach bei einer Aufgabe mit „Mit Lerncoach starten“ oder unter „Lernen“.</p>}
+        {kids.map(k => <ChildBlock key={k.personId} name={k.name} rows={rows.filter(r => r.child_person_id === k.personId)} all={rows} id={k.personId} today={today} planned={plannedSessions(tasks, k.personId, today)} />)}
+      </>}
       <p className="fo-live-small"><Link className="fo-live-link" href="/command">‹ Zurück zur Übersicht</Link></p>
     </div>
   );
 }
 
-function ChildBlock({ name, rows, all, id, today }: { name: string; rows: JourneyRow[]; all: JourneyRow[]; id: string; today: string }) {
+function ChildBlock({ name, rows, all, id, today, planned }: { name: string; rows: JourneyRow[]; all: JourneyRow[]; id: string; today: string; planned: Task[] }) {
   const load = weekLoad(all, id, today);
   const help = rows.filter(r => r.asked_parent && r.state !== "completed" && r.state !== "cancelled");
   const open = rows.filter(r => !help.includes(r) && r.state !== "completed" && r.state !== "cancelled")
@@ -70,6 +73,9 @@ function ChildBlock({ name, rows, all, id, today }: { name: string; rows: Journe
         <div><dt>Fristen 7 Tage</dt><dd>{load.deadlines}</dd></div>
       </dl>
       {!rows.length && <p className="fo-live-small">{name} hat noch keinen Lernweg begonnen.</p>}
+      {planned.length > 0 && <><h3 className="fo-learn-sub">Geplant in den nächsten 7 Tagen</h3>
+        <ul className="fo-learn-list">{planned.map(t => <li key={t.id} className="fo-learn-item"><div className="fo-learn-item__head"><strong>{t.title}</strong>
+          <span className="fo-status">{dueText(t.dueOn, today).replace("fällig ", "")}</span></div></li>)}</ul></>}
       {help.length > 0 && <><h3 className="fo-learn-sub">Möchte Hilfe</h3><ul className="fo-learn-list">{help.map(r => <JourneyItem key={r.task_id} r={r} today={today} />)}</ul></>}
       {open.length > 0 && <><h3 className="fo-learn-sub">Läuft gerade</h3><ul className="fo-learn-list">{open.map(r => <JourneyItem key={r.task_id} r={r} today={today} />)}</ul></>}
       {done.length > 0 && <details className="fo-learn-done"><summary>Abgeschlossen ({done.length})</summary>

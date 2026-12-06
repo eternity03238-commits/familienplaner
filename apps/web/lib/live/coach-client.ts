@@ -62,9 +62,48 @@ if (typeof window !== "undefined") { window.addEventListener("online", () => voi
 export function clearJourney(taskId: string) { try { localStorage.removeItem(KEY(taskId)); } catch { /* ignore */ } }
 export function savedJourney(taskId: string): Journey | null { return typeof localStorage === "undefined" ? null : load(taskId); }
 
-/** Local, offline-first journey for one task. `start(method, steps)` begins (or restarts with another method). */
-export function useJourney(taskId: string) {
+/** Step ids of a journey: the special paths have their own, every other method its registry steps. */
+export function stepsFor(methodId: string, special: string | null): string[] {
+  if (special === "fractions") return ["warmup", "try", "similar", "self"];
+  if (special?.startsWith("moewenflug")) return ["open", "back"];
+  const m = (learning.METHODS as Record<string, { steps: { id: string }[] } | undefined>)[methodId];
+  return m?.steps.length ? m.steps.map(s => s.id) : ["s"];
+}
+
+interface ServerRow { task_id: string; method_id: string; state: string; steps_total: number; steps_done: number; steps_skipped: number; checked_correct: number; checked_total: number;
+  asked_parent: boolean; active_minutes: number; self_before: learning.SelfCheck | null; self_after: learning.SelfCheck | null; client_updated_at: string }
+
+/** Another device started this journey: rebuild it from the server copy (counts only), paused at the next open step. */
+export function journeyFromServer(r: ServerRow, special: string | null): Journey | null {
+  if (r.state === "completed" || r.state === "cancelled") return null;
+  const ids = stepsFor(r.method_id, special);
+  if (ids.length !== r.steps_total) return null; // the method changed in between: start fresh rather than guess
+  const at = Date.parse(r.client_updated_at) || 0;
+  const steps = ids.map((id, k) => ({ id, state: (k < r.steps_done ? "done" : k < r.steps_done + r.steps_skipped ? "skipped" : k === r.steps_done + r.steps_skipped ? "active" : "pending") as learning.StepState }));
+  const index = Math.min(r.steps_done + r.steps_skipped, ids.length - 1);
+  return { v: 1, id: `${r.task_id}:${at}`, taskId: r.task_id, methodId: r.method_id, special, state: "paused", steps, index, selfBefore: r.self_before, selfAfter: r.self_after,
+    checked: { correct: r.checked_correct, total: r.checked_total }, helpLevel: 0, askedParent: r.asked_parent, activeMs: r.active_minutes * 60_000, runningSince: null, updatedAt: at };
+}
+
+/** Local, offline-first journey for one task. `start(method, steps)` begins (or restarts with another method).
+ *  `specialFor` tells which special path a method takes for this task (needed to rebuild from the server copy). */
+export function useJourney(taskId: string, specialFor: (methodId: string) => string | null = () => null) {
   const [j, setJ] = useState<Journey | null>(() => (typeof localStorage === "undefined" ? null : load(taskId)));
+  const [checked, setChecked] = useState<string | null>(null);
+  useEffect(() => {
+    if (j || checked === taskId || !UUID.test(taskId)) return;
+    let alive = true;
+    void (async () => {
+      const sb = getSupabase(); if (!sb || (typeof navigator !== "undefined" && navigator.onLine === false)) return;
+      const { data } = await sb.rpc("my_learning_journeys");
+      if (!alive) return;
+      setChecked(taskId);
+      const row = (data as ServerRow[] | null)?.find(r => r.task_id === taskId);
+      const rebuilt = row ? journeyFromServer(row, specialFor(row.method_id)) : null;
+      if (rebuilt && !load(taskId)) { try { localStorage.setItem(KEY(taskId), JSON.stringify(rebuilt)); } catch { /* memory only */ } setJ(rebuilt); }
+    })();
+    return () => { alive = false; };
+  }, [j, checked, taskId, specialFor]);
   // Another task: reload its saved journey (state update during render, not in an effect).
   const [forTask, setForTask] = useState(taskId);
   if (forTask !== taskId) { setForTask(taskId); setJ(typeof localStorage === "undefined" ? null : load(taskId)); }

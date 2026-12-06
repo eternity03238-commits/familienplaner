@@ -1089,3 +1089,16 @@ button.fo-live-link:disabled { opacity: .5; cursor: default; }
 .fo-coach-controls button { font-size: .75rem; hyphens: manual; padding-inline: 2px; }
 .fo-coach-alt .fo-live-link { display: grid; justify-items: start; text-align: start; gap: 0; }
 .fo-coach-alt .fo-live-link small { font-weight: 400; color: var(--fo-ink-muted); }
+.fo-coach-tiles .fo-coach-tile--icon { align-content: start; }
+.fo-coach-tile__icon { display: grid; place-items: center; aspect-ratio: 4 / 3; border-radius: 18px; background: var(--fo-surface-hover); color: var(--fo-ink); }
+.fo-coach-tile__icon[data-tone="peach"] { background: var(--fo-paper-peach, var(--fo-surface-hover)); color: var(--fo-ink-on-paper, var(--fo-ink)); }
+.fo-coach-tile__icon[data-tone="sky"] { background: var(--fo-paper-sky, var(--fo-surface-hover)); color: var(--fo-ink-on-paper, var(--fo-ink)); }
+.fo-coach-tile--icon > span:last-child { display: grid; }
+.fo-coach-tile--icon small { font-weight: 400; color: var(--fo-ink-muted); }
+.fo-mindmap__lines { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; pointer-events: none; }
+.fo-mindmap__lines line { stroke: var(--fo-ink-muted); stroke-width: 1.2; vector-effect: non-scaling-stroke; stroke-dasharray: 4 3; }
+.fo-mindmap__b, .fo-mindmap__c { position: relative; z-index: 1; }
+.fo-mindmap__lines { z-index: 0; }
+.fo-coach-plan li[data-state="done"] .fo-coach-plan__n { background: var(--fo-success-tint, var(--fo-paper-mint)); color: var(--fo-success); }
+.fo-coach-stations { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.fo-coach-stations li { display: flex; align-items: center; gap: var(--fo-space-2); padding: 6px 8px; border-radius: var(--fo-radius-md); background: var(--fo-surface-hover); overflow-wrap: anywhere; }

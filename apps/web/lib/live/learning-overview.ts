@@ -24,3 +24,11 @@ export function weekLoad(rows: JourneyRow[], child: string, today: string) {
   };
 }
 
+
+/** Planned learning sessions for one child in the next 7 days: study-plan steps, project stages and accepted reviews. */
+export function plannedSessions<T extends { childId: string; title: string; dueOn: string | null; done: boolean; planEventId?: string | null; parentTaskId?: string | null }>(tasks: T[], child: string, today: string): T[] {
+  const in7 = addDays(today, 7);
+  return tasks.filter(t => t.childId === child && !t.done && !!t.dueOn && t.dueOn >= today && t.dueOn <= in7
+    && (!!t.planEventId || !!t.parentTaskId || /^Wiederholen: /.test(t.title)))
+    .sort((a, b) => (a.dueOn ?? "").localeCompare(b.dueOn ?? ""));
+}

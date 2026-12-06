@@ -174,3 +174,24 @@ test("Lernentwicklung: stage per method only from observed evidence; achievement
   assert.equal(a([r("mindmap", "2026-12-02", { taskId: "t2" })]).project, true);
   assert.equal(a(["a", "b", "c", "d", "e"].map((x, i) => r("recall", `2026-12-0${i + 1}`, { taskId: x }))).effort, true);
 });
+
+test("second device: a journey is rebuilt from the server copy, paused at the next open step; finished ones are not", async () => {
+  const { journeyFromServer, stepsFor } = await import("../apps/web/lib/live/coach-client.ts");
+  const row = { task_id: "11111111-1111-4111-8111-111111111111", method_id: "recall", state: "in_progress", steps_total: 5, steps_done: 2, steps_skipped: 1, checked_correct: 1, checked_total: 2,
+    asked_parent: true, active_minutes: 7, self_before: "new" as const, self_after: null, client_updated_at: "2026-12-06T10:00:00Z" };
+  const j = journeyFromServer(row, null)!;
+  assert.deepEqual(j.steps.map(s => s.state), ["done", "done", "skipped", "active", "pending"]);
+  assert.deepEqual([j.state, j.index, j.activeMs, j.askedParent, j.checked.total], ["paused", 3, 420_000, true, 2]);
+  assert.equal(journeyFromServer({ ...row, state: "completed" }, null), null);
+  assert.equal(journeyFromServer({ ...row, steps_total: 9 }, null), null, "method changed: start fresh");
+  assert.deepEqual(stepsFor("worked-example", "fractions"), ["warmup", "try", "similar", "self"]);
+  assert.equal(journeyFromServer({ ...row, method_id: "worked-example", steps_total: 4, steps_done: 1, steps_skipped: 0 }, "fractions")!.special, "fractions");
+});
+
+test("parents see planned sessions: study steps, project stages and accepted reviews within 7 days", async () => {
+  const { plannedSessions } = await import("../apps/web/lib/live/learning-overview.ts");
+  const t = (o: Record<string, unknown>) => ({ id: String(Math.random()), childId: "a", title: "Mathe S. 3", dueOn: "2026-12-08", done: false, planEventId: null, parentTaskId: null, ...o });
+  const out = plannedSessions([t({}), t({ title: "Wiederholen: Brüche" }), t({ planEventId: "e", dueOn: "2026-12-07" }), t({ parentTaskId: "p", dueOn: "2026-12-20" }),
+    t({ parentTaskId: "p", done: true }), t({ childId: "b", title: "Wiederholen: x" })], "a", "2026-12-06");
+  assert.deepEqual(out.map(x => [x.title, x.dueOn]), [["Mathe S. 3", "2026-12-07"], ["Wiederholen: Brüche", "2026-12-08"]]);
+});

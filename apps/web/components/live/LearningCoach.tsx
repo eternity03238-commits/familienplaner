@@ -10,12 +10,12 @@
  * Pictures: the 35 original illustrations (lib/art/coach-art.ts), decorative next to their text, so alt="".
  */
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
-import { ArrowLeft, Check, HandHelping, Lightbulb, Pause, Play, SkipForward, Timer, X } from "lucide-react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { ArrowLeft, Check, Circle, HandHelping, Heart, Lightbulb, Pause, Play, SkipForward, Timer, Users, X } from "lucide-react";
 import { learning } from "@familyos/planning";
 import { addTaskByChild, announceChange, setTaskDone, useTasks, type Task } from "../../lib/live/entries.ts";
 import { notifyRequest } from "../../lib/live/push-client.ts";
-import { askCoach, clearJourney, MOEWEN_ENABLED, MOEWEN_URL, useJourney, useLearningRecords } from "../../lib/live/coach-client.ts";
+import { askCoach, clearJourney, MOEWEN_ENABLED, MOEWEN_URL, stepsFor, useJourney, useLearningRecords } from "../../lib/live/coach-client.ts";
 import { berlinDate } from "../../lib/live/google-client.ts";
 import type { LiveFamily } from "../../lib/live/session.ts";
 import type { CoachArtId } from "../../lib/art/coach-art.ts";
@@ -47,7 +47,8 @@ export function LearningCoach({ family, taskId, focus = false }: { family: LiveF
 function Coach({ task, family }: { task: Task; family: LiveFamily }) {
   const today = berlinDate(new Date());
   const rec = useMemo(() => coachFor(task, today), [task, today]);
-  const { journey, dispatch, start, reset } = useJourney(task.id);
+  const specialFor = useCallback((mid: string) => (mid === rec.primary ? rec.special : null), [rec]);
+  const { journey, dispatch, start, reset } = useJourney(task.id, specialFor);
   const [method, setMethod] = useState<MethodId | null>(rec.primary);
   const [doneMsg, setDoneMsg] = useState<string | null>(null);
   const [focusOn, setFocusOn] = useState(false);
@@ -61,7 +62,7 @@ function Coach({ task, family }: { task: Task; family: LiveFamily }) {
   if (!journey || journey.state === "completed" || journey.state === "cancelled") {
     const m = method ? METHODS[method] : null;
     const special = method === rec.primary ? rec.special : null;
-    const steps = special === "fractions" ? ["warmup", "try", "similar", "self"] : special?.startsWith("moewenflug") ? ["open", "back"] : (m?.steps.map(s => s.id) ?? []);
+    const steps = method ? stepsFor(method, special) : [];
     return (
       <div className="fo-live">
         <header className="fo-viewhead"><p className="fo-eyebrow">Lerncoach</p><h1>{task.title}</h1></header>
@@ -291,7 +292,8 @@ function GenericPath({ task, journey, dispatch, onFinish, family, onFocus }: { t
   const last = journey.index === m.steps.length - 1;
   const hero: CoachArtId | null = m.id === "keyword" && step.id === "picture" ? "keyword"
     : m.id === "mindmap" && step.id === "center" && taskArt(task) === "school-project" ? "school-project"
-    : m.id === "project-plan" && step.id === "result" ? "project-plan" : m.id === "focus-anchor" && step.id === "focus" ? "focus" : null;
+    : m.id === "project-plan" && step.id === "result" ? "project-plan" : m.id === "focus-anchor" && step.id === "focus" ? "focus"
+    : (m.id === "loci" && step.id === "route") || (m.id === "body-list" && step.id === "stations") || (m.id === "chain" && step.id === "story") ? (m.id as CoachArtId) : null;
   return (
     <section className="fo-coach-card" aria-labelledby="gp-h">
       <Progress i={journey.index} n={m.steps.length} art={hero ? null : methodArt(m.id, null)} />
@@ -301,9 +303,11 @@ function GenericPath({ task, journey, dispatch, onFinish, family, onFocus }: { t
       {m.id === "keyword" && <KeywordTool taskId={task.id} step={step.id} dispatch={dispatch} />}
       {m.id === "mindmap" && <MindmapTool task={task} step={step.id} dispatch={dispatch} />}
       {m.id === "project-plan" && <ProjectStep task={task} step={step.id} />}
+      {(m.id === "loci" || m.id === "body-list" || m.id === "chain") && <StationsTool taskId={task.id} method={m.id} step={step.id} dispatch={dispatch} />}
       {m.id === "focus-anchor" && step.id === "focus" && <button type="button" className="fo-button fo-button--secondary" onClick={onFocus}><Timer size={18} aria-hidden="true" />Fokuszeit starten</button>}
       <p className="fo-live-small">Fertig, wenn: {step!.done}</p>
       <button type="button" className="fo-button fo-button--primary fo-coach-main" onClick={() => dispatch({ t: "next" })}>{last ? "Geschafft" : "Erledigt, weiter"}</button>
+      <StepList journey={journey} goals={m.steps.map(x => x.goal)} />
       <HelpLadder prepared={[`Mach den Schritt kleiner: nur den ersten Satz oder das erste Wort.`, `Schau in dein Heft oder Buch, wie es dort steht.`, `Mach eine kurze Pause und versuch es dann noch einmal.`]} task={task} family={family} journey={journey} dispatch={dispatch}
         ask={level => askCoach({ action: "help", subject: task.subject, step: `${m.title}: ${step!.action}`, level }).then(a => a?.action === "help" ? a.text : null)} />
     </section>
@@ -470,6 +474,8 @@ function MindmapTool({ task, step, dispatch }: { task: Task; step: string; dispa
   const setAt = (k: "branches" | "words", i: number, v: string) => setMm({ ...mm, [k]: mm[k].map((x, j) => j === i ? v.slice(0, 40) : x) });
   const map = <figure className="fo-mindmap" aria-label={`Mindmap ${mm.center}: ${mm.branches.filter(Boolean).join(", ")}`}>
     {mm.branches.map((br, i) => <div key={i} className={`fo-mindmap__b fo-mindmap__b--${i}`} hidden={!br}><strong>{br}</strong>{mm.words[i] && <small>{mm.words[i]}</small>}</div>)}
+    <svg className="fo-mindmap__lines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+      {[[25, 17], [75, 17], [25, 83], [75, 83]].map(([x, y], i) => mm.branches[i] ? <line key={i} x1="50" y1="50" x2={x} y2={y} /> : null)}</svg>
     <div className="fo-mindmap__c">{mm.center || "Thema"}</div></figure>;
   if (step === "center") return <label className="fo-coach-fields">Dein Thema in der Mitte<input className="fo-coach-input" value={mm.center} onChange={e => setMm({ ...mm, center: e.target.value.slice(0, 40) })} /></label>;
   if (step === "branches") return <div className="fo-coach-fields">{mm.branches.map((v, i) => <label key={i}>Ast {i + 1}<input className="fo-coach-input" value={v} onChange={e => setAt("branches", i, e.target.value)} placeholder={["z. B. Entstehung", "z. B. Arten", "z. B. Ausbrüche", "z. B. Beispiele"][i]} /></label>)}</div>;
@@ -515,6 +521,8 @@ function Library({ tasks, all }: { tasks: Task[]; all: Task[] }) {
         <a href="#lib-m"><Art id="methods" size="card" eager /><span>Lernmethoden</span></a>
         <Link href="/explore/lernen?fokus=1"><Art id="focus" size="card" eager /><span>Fokus</span></Link>
         <a href="#lib-progress"><Art id="competence" size="card" eager /><span>Mein Fortschritt</span></a>
+        <Link href="/explore#kid-rewards" className="fo-coach-tile--icon"><span className="fo-coach-tile__icon" data-tone="peach"><Heart size={36} aria-hidden="true" /></span><span>Motivation<small>Sterne und Wünsche</small></span></Link>
+        <Link href="/explore/profil" className="fo-coach-tile--icon"><span className="fo-coach-tile__icon" data-tone="sky"><Users size={36} aria-hidden="true" /></span><span>Familie<small>Wer dir hilft</small></span></Link>
       </nav>
       {running.length > 0 && <section aria-labelledby="lib-run"><h2 id="lib-run" className="fo-live-subhead">Weitermachen</h2>
         <ul className="fo-coach-list">{running.map(t => <li key={t.id}><Link href={`/explore/lernen?aufgabe=${t.id}`}><Art id={taskArt(t)} size="thumb" /><span>{t.title}</span></Link></li>)}</ul></section>}
@@ -564,4 +572,42 @@ function Development({ records, tasks }: { records: learning.JourneyRecord[]; ta
           <small>{w.earned ? "Geschafft!" : w.progress ?? "Noch offen"}</small><small>{w.how}</small></li>))}</ul>
     </section>
   );
+}
+
+/** Dein Lernweg heute while working: every step with its state (folded, so one action stays in front). */
+function StepList({ journey, goals }: { journey: learning.Journey; goals: string[] }) {
+  return (
+    <details className="fo-coach-alt"><summary>Alle Schritte ({journey.steps.filter(x => x.state === "done").length} von {goals.length} erledigt)</summary>
+      <ol className="fo-coach-plan">{journey.steps.map((x, k) => (
+        <li key={x.id} data-state={x.state}><span className="fo-coach-plan__n" aria-hidden="true">{x.state === "done" ? <Check size={16} /> : x.state === "skipped" ? <Circle size={12} /> : k + 1}</span>
+          <span>{goals[k]}<small>{x.state === "done" ? "erledigt" : x.state === "skipped" ? "übersprungen" : k === journey.index ? "jetzt" : "kommt noch"}</small></span></li>))}</ol>
+    </details>
+  );
+}
+
+/* ── Gedächtnispalast, Körperliste, Kette (view 6): stations with a term each, then recall in order.
+   These methods stay locked (status "review") until the editorial release; the tool is ready for then. ── */
+const STATION_PRESET: Record<"loci" | "body-list" | "chain", string[]> = {
+  loci: ["Flur", "Küche", "Wohnzimmer", "Schlafzimmer"],
+  "body-list": ["Kopf", "Schultern", "Bauch", "Knie", "Füße"],
+  chain: ["", "", "", "", ""],
+};
+function StationsTool({ taskId, method, step, dispatch }: { taskId: string; method: "loci" | "body-list" | "chain"; step: string; dispatch: Dispatch }) {
+  const preset = STATION_PRESET[method];
+  const [st, setSt] = useLocal(`familyos.stations.v1.${taskId}`, { places: preset, items: preset.map(() => ""), story: "" });
+  const [shown, setShown] = useState<number>(0);
+  const set = (k: "places" | "items", i: number, v: string) => setSt({ ...st, [k]: st[k].map((x, j) => j === i ? v.slice(0, 40) : x) });
+  const list = (hide: boolean) => <ol className="fo-coach-stations">{st.places.map((p, i) => (method === "chain" ? st.items[i] : true) && (
+    <li key={i}><span className="fo-coach-plan__n" aria-hidden="true">{i + 1}</span><span>{method === "chain" ? "" : <strong>{p}</strong>}{method === "chain" ? " " : " – "}{hide && i >= shown ? "?" : st.items[i] || "…"}</span></li>))}</ol>;
+  const editPlaces = (method === "loci" && step === "route") || (method === "body-list" && step === "stations");
+  const editItems = (method === "loci" && step === "stations") || (method === "body-list" && step === "link") || (method === "chain" && step === "order");
+  const recall = (method === "loci" && step === "walk") || step === "recall";
+  if (editPlaces) return <div className="fo-coach-fields">{st.places.map((p, i) => <label key={i}>{method === "loci" ? `Ort ${i + 1} auf deinem Weg` : `Station ${i + 1}`}<input className="fo-coach-input" value={p} onChange={e => set("places", i, e.target.value)} /></label>)}</div>;
+  if (editItems) return <div className="fo-coach-fields">{st.places.map((p, i) => <label key={i}>{method === "chain" ? `Begriff ${i + 1}` : `Was liegt bei „${p}“?`}<input className="fo-coach-input" value={st.items[i]} onChange={e => set("items", i, e.target.value)} /></label>)}</div>;
+  if (method === "loci" && step === "images") return <div className="fo-coach-fields">{list(false)}<p className="fo-live-small">Mach jedes Bild groß, bunt und ein bisschen verrückt.</p></div>;
+  if (method === "chain" && step === "story") return <div className="fo-coach-fields">{list(false)}<label>Deine Geschichte<textarea className="fo-coach-text" rows={3} value={st.story} onChange={e => setSt({ ...st, story: e.target.value.slice(0, 400) })} /></label><small className="fo-live-small">Bleibt nur auf diesem Gerät.</small></div>;
+  if (recall) return <div className="fo-coach-fields">{list(true)}
+    {shown < st.places.length ? <button type="button" className="fo-button fo-button--secondary" onClick={() => setShown(n => n + 1)}>Gewusst? Nächste Station zeigen</button>
+      : <div className="fo-coach-choices" role="group" aria-label="Wie lief es?"><button type="button" onClick={() => dispatch({ t: "checked", correct: true })}>Alle in der richtigen Reihenfolge</button><button type="button" onClick={() => dispatch({ t: "checked", correct: false })}>Einer fehlte</button></div>}</div>;
+  return null;
 }

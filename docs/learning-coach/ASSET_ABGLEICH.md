@@ -30,27 +30,31 @@
 | parent-coach | Command / Elternunterstützung | `/command/lernen` (in der Vorschau geprüft) | am Ort |
 | achievement-effort, achievement-prepared, achievement-project | Erfolge | Lernen › „Mein Fortschritt“ › Erfolge (aus echten Meilensteinen); Einsatz-Pokal zusätzlich bei „Geschafft!“ | am Ort (3) |
 | learning-world | Lernen / Einstieg | Lernen › Kopfbild | am Ort |
-| loci, chain, body-list | Methodenkarte und Lernschritt (Gedächtnispalast, Kette, Körperliste) | nur in „Kommen später“ | **offen** |
+| loci, chain, body-list | Methodenkarte und Lernschritt (Gedächtnispalast, Kette, Körperliste) | Werkzeug mit Stationen ist fertig und gerendert geprüft (`loci-weg`, `loci-abruf`, `kette`, `koerperliste`). Für Kinder sichtbar erst nach der redaktionellen Freigabe. | **wartet auf Freigabe** |
 
 **Ergebnis: 32 von 35 Motiven sind an ihrem vorgesehenen Ort sichtbar.**
 
-**Offen – `loci`, `chain`, `body-list`:**
-- Der Lernschritt fehlt, weil die drei Methoden den Quellenstatus `review` haben.
-- Laut SPEC bleiben sie gesperrt, bis die Redaktion sie freigibt. Diese Freigabe ist der Blocker.
-- Danach braucht es keine Codeänderung: Die Bilder erscheinen automatisch in Methodenkarte und Schritten.
-- Der Gedächtnispalast mit Stationen (Ansicht 6 der Collage) wird nach der Freigabe als eigenes Werkzeug gebaut, so wie die Mindmap.
+**Wartet auf Freigabe – `loci`, `chain`, `body-list`:**
+- Das Werkzeug ist fertig (Stand 6.12., Nachmittag): Stationen anlegen, Begriffe zuordnen, Geschichte oder Bilder, dann der Reihe nach abrufen und das Ergebnis prüfen.
+- Kinder können die drei Methoden erst starten, wenn ihr Status in `packages/planning/src/learning/methods.ts` von `review` auf `released` wechselt. Das ist die redaktionelle Freigabe.
 
 ## Zehn Ansichten der Collage
 
 | Ansicht | Umsetzung | Abweichung |
 |---|---|---|
 | 1 familyOS Lerncoach | Lernen-Kopf mit `learning-world` | Kein eigener Startbildschirm; die Lernen-Seite ist der Einstieg. |
-| 2 Dein Lerncoach | Vier Kacheln: Meine Aufgaben, Lernmethoden, Fokus, Mein Fortschritt | „Motivation“ und „Familie“ fehlen. Familie gibt es im Tab „Profil“, Sterne und Ziele auf „Heute“. |
+| 2 Dein Lerncoach | Sechs Kacheln wie in der Collage. „Motivation“ führt zu Sternen und Wünschen auf Heute, „Familie“ zum Profil. | Für Motivation und Familie gibt es kein Originalbild; dort stehen ein Symbol und eine Pastellfläche. |
 | 3 Englisch | Vorschlag „In Möwenflug üben“ mit `flashcards`, Strategie und Start | Möwenflug ist erst nach dem iPhone-Test eingeschaltet; bis dahin üben die Kinder Karteikarten im Coach. |
-| 4 Dein Lernweg heute | Schrittplan im Vorschlag, mit Minuten je Schritt | Ohne Haken je Schritt; erledigte Schritte zeigt der Fortschrittsbalken. |
+| 4 Dein Lernweg heute | Schrittplan im Vorschlag mit Minuten je Schritt; während des Lernens „Alle Schritte“ mit Haken (eingeklappt) | — |
 | 5 Deine Eselsbrücke | Wortpaar groß, `keyword`, Feld „Meine Merkhilfe“ | — |
-| 6 Dein Gedächtnispalast | **offen**, Methode gesperrt (siehe oben) | — |
+| 6 Dein Gedächtnispalast | Haus-Bild, vier nummerierte Orte mit Begriffen, Abruf Station für Station | Für Kinder erst nach der Freigabe sichtbar. |
 | 7 Dein Textdetektiv | Fünf Schritte mit Fortschritt und `reading` | — |
-| 8 Mindmap | Mitte mit vier farbigen Ästen und Stichwörtern | Ohne Verbindungslinien; die Äste stehen im Raster. |
+| 8 Mindmap | Mitte mit vier farbigen Ästen, Stichwörtern und gestrichelten Verbindungslinien | — |
 | 9 Dein Methodenkoffer | Gruppen nach Fähigkeit, Stufe und „×-mal geschafft“ je Methode | Keine Prozentbalken, weil die SPEC Prozente ohne Nenner verbietet. |
 | 10 Deine Lernentwicklung | Vier Stufen, aktuelle umrandet, darunter Erfolge | Stufe 4 heißt „Sicher anwenden“ (SPEC) statt „Beherrschen“ (Collage). |
+
+## Ebenfalls umgesetzt (6.12., Nachmittag)
+
+- **Anderes Gerät:** Gibt es auf dem Gerät keinen Lernweg, holt die App den Stand vom Server (`my_learning_journeys`). Sie macht pausiert beim nächsten offenen Schritt weiter. Ist der Lernweg fertig oder hat sich die Methode geändert, beginnt sie neu.
+- **Eltern** (`/command/lernen`): je Kind „Geplant in den nächsten 7 Tagen“. Das sind Lernplan-Schritte, Projektetappen und angenommene Wiederholungen.
+- **Tests:** 182 Unit-Tests, darunter das Wiederherstellen vom Server und die geplanten Lernzeiten.
