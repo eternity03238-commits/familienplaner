@@ -11,7 +11,7 @@ export function Profile() {
       <section aria-labelledby="look" className="fo-stack">
         <SectionHeading id="look" title="Stil" />
         <div className="fo-choice" role="group" aria-labelledby="look">
-          <button type="button" aria-pressed={look === "explorer"} onClick={() => setLook("explorer")}><Telescope size={22} aria-hidden="true" /><strong>Explorer</strong><small>Observatorium, Violett</small></button>
+          <button type="button" aria-pressed={look === "explorer"} onClick={() => setLook("explorer")}><Telescope size={22} aria-hidden="true" /><strong>Explorer</strong><small>Papier, Dunkelblau</small></button>
           <button type="button" aria-pressed={look === "tech"} onClick={() => setLook("tech")}><Sparkles size={22} aria-hidden="true" /><strong>Tech</strong><small>Nacht und Türkis</small></button>
         </div>
       </section>
