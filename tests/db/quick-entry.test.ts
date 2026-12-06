@@ -634,7 +634,8 @@ test("0024: exam topic shapes the plan (a test stays small), a new topic re-plan
     assert.deepEqual(await steps(), ["Geographie-Test: Was kommt dran? Klimazonen Europas", "Geographie-Test: Üben: Klimazonen Europas", "Geographie-Test: Probetest und Lücken schließen"], "short test: three steps, with the topic");
     assert.equal((await q("select topic from public.calendar_events where source = 'beste_schule'"))[0].topic, "Klimazonen Europas", "topic cleaned to one line");
     await as("service"); await apply("Flüsse");
-    await as(w.dev); assert.ok((await steps()).includes("Geographie-Test: Üben: Flüsse"), "new topic re-plans the open steps");
+    // 0027: a new school topic is merged with the old one (never overwrites) and re-plans the open steps.
+    await as(w.dev); assert.ok((await steps()).some(t => String(t).startsWith("Geographie-Test: Üben: Klimazonen Europas · Flüsse")), (await steps()).join(" | "));
 
     // reassign: a child's request to parent 1 goes on to parent 2; children and strangers cannot.
     await as(w.dev);
@@ -704,5 +705,27 @@ test("0026: long topics are cut at a word; the same child entry for the same day
     await q("select public.add_exam_topic($1, $2)", [ev, long]);
     assert.ok(String((await q("select topic from public.calendar_events where id = $1", [ev]))[0].topic).length > 1000, "long text kept");
     assert.ok((await q("select title from public.tasks where plan_event_id = $1", [ev])).every(r => String(r.title).length <= 120), "titles stay short");
+  });
+});
+
+test("0027: beste.schule never overwrites the diary text; a fuller second photo replaces its shorter part", async () => {
+  await tx(async (q, as) => {
+    const w = await world(q, as);
+    const day = async (n: number) => (await q("select ((now() at time zone 'Europe/Berlin')::date + $1::int)::text d", [n]))[0].d as string;
+    await as("service");
+    const con = (await q("select public.srv_save_beste_connection($1, $2, 'eltern', '{\"access_token\":\"a\"}'::jsonb) id", [w.me1, w.a]))[0].id as string;
+    const sync = async (topic: string) => q("select public.srv_apply_beste_items($1, $2::date, $3::date, $4::jsonb)", [con, await day(0), await day(28),
+      JSON.stringify([{ external_id: "ex:5", kind: "exam", version: topic, title: "Klassenarbeit Mathematik", subject: "Mathematik", date: await day(6), topic }])]);
+    await sync("LB 1 Natürliche Zahlen");
+    await as(w.dev);
+    const ev = (await q("select id from public.calendar_events where source = 'beste_schule'"))[0].id as string;
+    const topic = async () => String((await q("select topic from public.calendar_events where id = $1", [ev]))[0].topic);
+    await q("select public.add_exam_topic($1, 'Teilbarkeitsregeln (bis 10 ohne 7), schriftlich Rechnen, Vorrang')", [ev]);
+    await q("select public.add_exam_topic($1, 'Teilbarkeitsregeln (bis 10 ohne 7), schriftlich Rechnen, Vorrangregeln, Terme')", [ev]);
+    assert.equal(await topic(), "LB 1 Natürliche Zahlen · Teilbarkeitsregeln (bis 10 ohne 7), schriftlich Rechnen, Vorrangregeln, Terme", "longer version replaces the cut one");
+    await as("service"); await sync("LB 1 Natürliche Zahlen");
+    await as(w.dev); assert.ok((await topic()).includes("Vorrangregeln, Terme"), "a new sync keeps the diary text");
+    await as("service"); await sync("LB 2 Brüche");
+    await as(w.dev); assert.ok((await topic()).includes("LB 2 Brüche") && (await topic()).includes("Terme"), "a new school topic is added, the diary text stays");
   });
 });
