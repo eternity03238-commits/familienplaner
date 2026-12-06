@@ -193,3 +193,33 @@ html[data-fo-theme="light"] .fo-coach-main { font-size: 1.25rem; min-block-size:
 .fo-lc-lead { font-size: 1.125rem; line-height: 1.4; }
 html[data-fo-theme="light"] .fo-coach-action { font-family: var(--fo-font-display); font-weight: 400; }
 html .fo-lc-title { font-size: 1.875rem; }
+
+/* ── Kinder-Startseite „Heute“ im Lerncoach-Look ───────────────────────────────────────────────── */
+.fo-home-hero { display: grid; gap: var(--fo-space-2); padding: var(--fo-space-4); border-radius: 26px; background: var(--fo-surface-raised); box-shadow: var(--fo-shadow-soft); }
+.fo-home-hero__top { display: flex; align-items: center; justify-content: space-between; gap: var(--fo-space-2); }
+.fo-home-hero h1 { font-family: var(--fo-font-display); font-weight: 600; font-size: 2.5rem; line-height: 1.05; color: var(--fo-ink); margin: 0; }
+.fo-home-hero .fo-lc-claim { max-inline-size: none; font-size: 1.25rem; }
+html .fo-home-date { font-family: var(--fo-font-display); font-weight: 500; color: var(--fo-ink-muted); margin: 0; }
+.fo-home-events { margin: 0; color: var(--fo-ink-muted); }
+.fo-home-takt { display: grid; grid-template-columns: 72px 1fr; align-items: center; gap: var(--fo-space-3); padding: var(--fo-space-3); border-radius: 20px; background: var(--fo-paper-lavender, var(--fo-surface-hover)); }
+.fo-home-takt > span { display: grid; gap: 6px; min-inline-size: 0; }
+.fo-home-takt strong { font-family: var(--fo-font-display); font-weight: 600; font-size: 1.25rem; color: var(--fo-ink); }
+.fo-home-takt small { color: var(--fo-ink-muted); }
+.fo-home-bar { display: block; block-size: 14px; border-radius: 7px; background: var(--fo-surface-raised); overflow: hidden; }
+.fo-home-bar > span { display: block; block-size: 100%; inline-size: var(--p); border-radius: 7px; background: var(--fo-ink); }
+.fo-takt-help summary { font-family: var(--fo-font-display); font-weight: 500; color: var(--fo-accent-school); min-block-size: 44px; display: flex; align-items: center; cursor: pointer; }
+.fo-home-done { display: grid; justify-items: center; gap: var(--fo-space-2); text-align: center; }
+.fo-home-done .fo-lc-art .fo-coach-art--card { inline-size: 180px; }
+
+/* Aufgabenlisten als Pastell-Zeilen (Heute, Planer) */
+html[data-fo-theme="light"] .fo-lc .fo-kid-missions { display: grid; gap: 8px; }
+html[data-fo-theme="light"] .fo-lc .fo-kid-missions > li { border-radius: 18px; background: var(--fo-paper-sand); border: 0; overflow: hidden; }
+html[data-fo-theme="light"] .fo-lc .fo-kid-missions > li:nth-child(2n) { background: var(--fo-paper-coral); }
+html[data-fo-theme="light"] .fo-lc .fo-kid-missions > li:nth-child(3n) { background: var(--fo-paper-sky); }
+html[data-fo-theme="light"] .fo-lc .fo-kid-missions strong { font-family: var(--fo-font-display); font-weight: 500; font-size: 1.0625rem; }
+html[data-fo-theme="light"] .fo-lc .fo-live-subhead { font-family: var(--fo-font-display); font-weight: 600; font-size: 1.0625rem; color: var(--fo-ink-muted); margin: var(--fo-space-1) 0 0; }
+.fo-plan-proj { text-decoration: none; color: var(--fo-ink); }
+.fo-plan-proj:focus-visible { outline: none; box-shadow: var(--fo-ring); }
+html[data-fo-theme="light"] .fo-lc .fo-kid-missions--v2 .fo-kid-open { display: grid; grid-template-columns: minmax(0, 1fr); grid-auto-flow: row; justify-items: start; gap: 2px; }
+html[data-fo-theme="light"] .fo-lc .fo-kid-missions--v2 .fo-kid-open small { font-family: var(--fo-font); font-size: .875rem; text-align: start; }
+html[data-fo-theme="light"] .fo-lc .fo-kid-missions--v2 .fo-kid-check { color: var(--fo-ink); }

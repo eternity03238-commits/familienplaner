@@ -154,7 +154,7 @@ function Controls({ journey, dispatch, onStop, onFocus }: { journey: learning.Jo
 
 /** Segmented progress like the collage (Textdetektiv 1 / 5); the picture of the step sits below it. */
 function Progress({ i, n }: { i: number; n: number; art?: CoachArtId | null }) {
-  return <p className="fo-coach-progress" aria-label={`Schritt ${i + 1} von ${n}`}>{Array.from({ length: n }, (_, k) => <span key={k} data-on={k < i} data-now={k === i} aria-hidden="true" />)}</p>;
+  return <p className="fo-coach-progress" role="img" aria-label={`Schritt ${i + 1} von ${n}`}>{Array.from({ length: n }, (_, k) => <span key={k} data-on={k < i} data-now={k === i} aria-hidden="true" />)}</p>;
 }
 
 /** Header row of a Lerncoach screen: back arrow, centred title, optional step count (collage views 3, 6, 7). */
