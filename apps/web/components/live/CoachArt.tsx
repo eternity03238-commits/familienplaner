@@ -35,3 +35,20 @@ export const SKILLS: { id: learning.MasterSkill; title: string; text: string }[]
   { id: "curiosity", title: "Spannung erzeugen", text: "Mit eigenen Fragen neugierig werden" },
   { id: "connect", title: "Verknüpfen", text: "Neues mit Bekanntem verbinden" },
 ];
+
+/** Pastel tone behind a picture (colour world from docs/learning-coach/ASSETS.md). */
+const TONE: Record<string, "mango" | "sky" | "coral" | "mint" | "lavender"> = {
+  "home-progress": "mango", homework: "mango", "test-prep": "sky", "school-project": "coral", methods: "mint", routines: "lavender",
+  structure: "mango", visualize: "sky", reduce: "coral", curiosity: "mango", connect: "mint", flashcards: "mint", recall: "mint",
+  "spaced-review": "sky", reading: "sky", mindmap: "mint", cluster: "coral", "worked-example": "mango", "self-explanation": "sky",
+  keyword: "mango", loci: "mint", chain: "coral", "body-list": "sky", "learning-sheet": "mango", proofread: "coral", focus: "mint",
+  pause: "mint", "project-plan": "coral", competence: "mango", help: "sky", "parent-coach": "mint", "achievement-effort": "mango",
+  "achievement-prepared": "sky", "achievement-project": "coral", "learning-world": "mint",
+};
+export const artTone = (id: CoachArtId | null) => (id ? TONE[id] : undefined) ?? "mango";
+
+/** A picture on its pastel field (the collage puts every illustration on a soft coloured card). */
+export function ArtField({ id, size = "hero", eager = false }: { id: CoachArtId | null; size?: "hero" | "card"; eager?: boolean }) {
+  if (!id) return null;
+  return <div className="fo-lc-art" data-tone={artTone(id)} data-size={size}><Art id={id} size={size} eager={eager} /></div>;
+}

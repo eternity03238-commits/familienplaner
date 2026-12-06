@@ -131,3 +131,33 @@
   :root { --fo-motion-fast: 0ms; --fo-motion-normal: 0ms; }
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
 }
+
+/* ── Collage-Look (Lerncoach-Konzept, Freigabe 6.12.2026: „für alles“) ───────────────────────────────────────
+   Quelle: docs/learning-coach/design/a_clean_infographic_app_concept_collage_in_a_brigh.png und SPEC.md
+   (Ivory, Ink, Mango, Ocean, Coral, Mint, Lavender). Cremefarbenes Papier, dunkelblaue Tinte und Knöpfe,
+   Pastellflächen hinter Tinte, runde Überschriften (Fredoka, SIL OFL). Gilt im hellen Thema für Kinder und Eltern;
+   die Kinder-Looks behalten ihre Akzentfarbe, aber nicht mehr eigenes Papier. Kontraste: tests/design-tokens.test.ts. */
+[data-fo-theme="light"], [data-fo-theme="light"][data-fo-role], [data-fo-theme="light"][data-fo-look] {
+  --fo-canvas: #F6F1E7;
+  --fo-surface: #FFFDF9;
+  --fo-surface-raised: #FFFFFF;
+  --fo-surface-hover: #F3ECDF;
+  --fo-ink: #243B50;
+  --fo-ink-muted: #3E4B5A;
+  --fo-ink-subtle: #56606E;
+  --fo-stroke: #E6DCCB;
+  --fo-focus: #2B6CB0;
+  --fo-accent-school: #2B6CB0;
+  --fo-shadow-soft: 0 6px 18px rgba(36, 59, 80, .08);
+  --fo-paper-blue: #A7C1EF; --fo-paper-sky: #DCE8F8; --fo-paper-peach: #F9DCD2; --fo-paper-sand: #FCE7B6;
+  --fo-paper-butter: #F5C55C; --fo-paper-orange: #F6B07A; --fo-paper-mint: #D3EFE2;
+  --fo-paper-lavender: #E3E1F7; --fo-paper-coral: #F9D5D2;
+  --fo-font-display: "Fredoka Variable", "Fredoka", var(--fo-font);
+  --fo-font-hand: "Fredoka Variable", "Fredoka", var(--fo-font);
+  --fo-radius-lg: 24px;
+}
+[data-fo-theme="light"], [data-fo-theme="light"][data-fo-role="parent"] {
+  --fo-interactive: #243B50;
+  --fo-interactive-ink: #FFFFFF;
+  --fo-interactive-tint: #E1E8F2;
+}
