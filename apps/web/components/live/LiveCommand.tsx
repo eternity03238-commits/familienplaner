@@ -15,6 +15,7 @@ import { FamilyStats } from "./FamilyStats.tsx";
 import { useExamTopics } from "../../lib/live/exam-topics.ts";
 import { FamilyTaktColors } from "./TaktColors.tsx";
 import { useTaktColors } from "../../lib/live/look-client.ts";
+import { learning } from "@familyos/planning";
 import { TaktKnot, TaktLegend, type TaktPart } from "./TaktKnot.tsx";
 import { taktStreak, type PersonColor } from "../../lib/live/takt.ts";
 import { artUrl } from "../../lib/art/paths.ts";
@@ -204,7 +205,8 @@ function LiveHome({ family }: { family: LiveFamily }) {
             <ul className="fo-tile__checks">
               {myTasks.slice(0, 3).map(t => (
                 <li key={t.id} className="fo-tile__checkrow"><button type="button" onClick={() => void setTaskDone(t.id, true).then(r => { if (r.ok) announceChange(); })}>
-                  <span className="fo-tile__box" aria-hidden="true" /><span>{t.title}{t.byChild && <small> · Bitte von {family.members.find(m => m.personId === t.createdBy)?.name ?? "einem Kind"}</small>}</span>
+                  <span className="fo-tile__box" aria-hidden="true" /><span>{t.title}{t.byChild && <small> · Bitte von {family.members.find(m => m.personId === t.createdBy)?.name ?? "einem Kind"}</small>}
+                    {t.byChild && t.title.startsWith("Hilfe bei: ") && <small className="fo-coach-tip"> {parentTip(t.title.slice(11))}</small>}</span>
                 </button>{t.byChild && <PassOn task={t} family={family} />}</li>
               ))}
               {myTasks.length > 3 && <li><Link className="fo-live-link" href="/command/planung">+ {myTasks.length - 3} weitere</Link></li>}
@@ -411,6 +413,20 @@ function taskWho(t: Task, family: LiveFamily): string {
   if (t.byChild && forMe) return `Bitte von ${name(t.createdBy)} an dich`;
   if (t.byChild && t.createdBy === t.childId) return `${name(t.childId)}, selbst eingetragen`;
   return name(t.childId);
+}
+
+/**
+ * Elterncoach (SPEC.md „Eltern“): a concrete, supportive suggestion for a child's explicit help request – built from
+ * the task title only (no answers, no reflections). Support, not control.
+ */
+function parentTip(taskTitle: string): string {
+  const type = learning.classify({ title: taskTitle });
+  const TIP: Partial<Record<learning.TaskType, string>> = {
+    math: "Tipp: Lass dir den Rechenweg erklären, bevor du hilfst.", nonfiction: "Tipp: Frag, worum es im Text geht – in einem Satz.",
+    vocabulary: "Tipp: Frag fünf Wörter ab, eins nach dem anderen.", presentation: "Tipp: Lass dir die erste Minute des Referats erzählen.",
+    essay: "Tipp: Lass dir die Gliederung zeigen, nicht den ganzen Text.", exam: "Tipp: Frag, welches Thema am schwersten ist, und übt nur das kurz.",
+  };
+  return TIP[type] ?? "Tipp: Frag zuerst, was schon klappt.";
 }
 
 /** "Weitergeben an …": a grown-up hands a task on (0024). A native select: big targets on the iPhone, no extra dialog. */

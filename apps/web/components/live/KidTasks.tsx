@@ -7,13 +7,15 @@
  *   page. At the end: chime + vibration in the app and a push from the server (also in the background).
  */
 import { useEffect, useRef, useState } from "react";
-import { CheckCircle2, ChevronDown, Circle, Pause, Play, Sparkles, Timer as TimerIcon, X } from "lucide-react";
+import { CheckCircle2, ChevronDown, Circle, GraduationCap, Pause, Play, Sparkles, Timer as TimerIcon, X } from "lucide-react";
 import { announceChange, setTaskDone, type Task } from "../../lib/live/entries.ts";
 import { dayLabel } from "../../lib/live/google-client.ts";
 import { tipsFor } from "../../lib/live/task-tips.ts";
 import { RULE_LABEL } from "../../lib/live/parent-tasks.ts";
 import { addMinutes, chime, formatLeft, pauseTimer, resumeTimer, startTimer, stopTimer, suggestMinutes, useTimer, type TimerState } from "../../lib/live/timer.ts";
 import { topicParts, useExamTopics } from "../../lib/live/exam-topics.ts";
+import Link from "next/link";
+import { coachFor } from "./LearningCoach.tsx";
 
 const addDays = (ymd: string, n: number) => new Date(Date.parse(`${ymd}T12:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
 export function dueHint(dueOn: string | null, today: string): string {
@@ -65,6 +67,7 @@ function TaskSheet({ task, today, onClose }: { task: Task; today: string; onClos
   const [busy, setBusy] = useState(false);
   const done = () => { setBusy(true); void setTaskDone(task.id, !task.done).then(r => { setBusy(false); if (r.ok) { announceChange(); onClose(); } }); };
   const pick = suggestMinutes(task.title);
+  const coach = coachFor(task, today);
   return (
     <dialog ref={ref} className="fo-sheet" aria-labelledby="sheet-title" onClose={onClose} onCancel={onClose}>
       <div className="fo-sheet__head">
@@ -72,6 +75,9 @@ function TaskSheet({ task, today, onClose }: { task: Task; today: string; onClos
         <button type="button" className="fo-live-icon" aria-label="Schließen" onClick={() => ref.current?.close()}><X size={20} aria-hidden="true" /></button>
       </div>
       <p className="fo-live-small">{task.done ? "Schon erledigt ✓" : `Fällig ${dueHint(task.dueOn, today)}`}{task.subject ? ` · ${task.subject}` : ""}</p>
+      {!task.done && (coach.primary || coach.special) && (
+        <Link className="fo-button fo-button--primary fo-sheet__coach" href={`/explore/lernen?aufgabe=${task.id}`}>
+          <GraduationCap size={18} aria-hidden="true" />Mit Lerncoach starten</Link>)}
       {task.planEventId && <StepTopic eventId={task.planEventId} />}
       {task.details && <div className="fo-topic"><p className="fo-topic__head">Aus deinem Heft</p><p>{task.details}</p></div>}
       <section aria-labelledby="sheet-how" className="fo-sheet__how">

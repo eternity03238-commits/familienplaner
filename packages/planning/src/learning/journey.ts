@@ -86,3 +86,6 @@ export function reduce(j: Journey, e: JourneyEvent): Journey {
 export const activeMinutes = (j: Journey, now: number) => Math.round((j.activeMs + (j.runningSince === null ? 0 : Math.max(0, now - j.runningSince))) / 60_000);
 /** Steps really done (skipped ones never count). */
 export const doneSteps = (j: Journey) => j.steps.filter(s => s.state === "done").length;
+
+/** An event without its timestamp (the caller adds `now`); distributive over the union. */
+export type JourneyAction = JourneyEvent extends infer E ? E extends JourneyEvent ? Omit<E, "now"> : never : never;

@@ -952,3 +952,39 @@ button.fo-live-link:disabled { opacity: .5; cursor: default; }
 .fo-kid-review__type button { min-block-size: 36px; padding: 0 14px; border: 0; border-radius: 999px; background: transparent; color: var(--fo-ink); font: inherit; font-weight: 700; }
 .fo-kid-review__type button[aria-pressed="true"] { background: var(--fo-interactive); color: var(--fo-interactive-ink); }
 .fo-agenda__topic { white-space: pre-line; overflow-wrap: anywhere; }
+/* ── Lerncoach: Papierkarte, eine Handlung pro Schritt ── */
+.fo-coach-card { display: grid; gap: var(--fo-space-3); padding: var(--fo-space-5) var(--fo-space-4); border-radius: 26px; background: var(--fo-surface); box-shadow: var(--fo-shadow-soft, none); }
+.fo-coach-card h1, .fo-coach-card h2 { margin: 0; }
+.fo-coach-card p { margin: 0; }
+.fo-coach-main { inline-size: 100%; min-block-size: 52px; justify-content: center; font-size: 1.0625rem; }
+.fo-coach-action { font-family: var(--fo-font-hand, inherit); font-size: 1.375rem; line-height: 1.25; }
+.fo-coach-task { font-family: var(--fo-font-display, inherit); font-size: 2rem; font-weight: 800; text-align: center; letter-spacing: .02em; }
+.fo-coach-input, .fo-coach-text { inline-size: 100%; box-sizing: border-box; font: inherit; font-size: 1.125rem; padding: 12px 14px; border-radius: var(--fo-radius-md); border: 2px solid var(--fo-stroke); background: var(--fo-surface); color: var(--fo-ink); }
+.fo-coach-input:focus-visible, .fo-coach-text:focus-visible { outline: none; box-shadow: var(--fo-ring); }
+.fo-coach-choices { display: flex; flex-wrap: wrap; gap: var(--fo-space-2); margin: 0; padding: 0; border: 0; }
+.fo-coach-choices legend { margin-block-end: var(--fo-space-2); font-weight: 700; }
+.fo-coach-choices button { min-block-size: 44px; padding: 0 16px; border-radius: 999px; border: 2px solid var(--fo-stroke); background: var(--fo-surface); color: var(--fo-ink); font: inherit; font-weight: 700; }
+.fo-coach-choices button[aria-pressed="true"] { border-color: var(--fo-interactive); background: var(--fo-interactive-tint); }
+.fo-coach-hint { display: flex; gap: 8px; align-items: flex-start; padding: var(--fo-space-3); border-radius: var(--fo-radius-md); background: var(--fo-paper-sand, var(--fo-warning-tint)); font-family: var(--fo-font-hand, inherit); font-size: 1.125rem; line-height: 1.3; }
+.fo-coach-hint svg { flex: none; margin-block-start: 3px; }
+.fo-coach-hint--ok { background: var(--fo-paper-mint, var(--fo-success-tint)); }
+.fo-coach-help { display: grid; gap: var(--fo-space-2); }
+.fo-coach-progress { display: flex; align-items: center; gap: 6px; margin: 0; }
+.fo-coach-progress span { inline-size: 22px; block-size: 6px; border-radius: 3px; background: var(--fo-stroke); }
+.fo-coach-progress span[data-on="true"] { background: var(--fo-interactive); }
+.fo-coach-progress small { margin-inline-start: auto; color: var(--fo-ink-muted); }
+.fo-coach-controls { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
+.fo-coach-controls button { display: grid; justify-items: center; gap: 2px; min-block-size: 56px; border: 0; border-radius: var(--fo-radius-md); background: var(--fo-surface); color: var(--fo-ink); font: inherit; font-size: .8125rem; font-weight: 600; }
+.fo-coach-controls button:disabled { opacity: .45; }
+.fo-coach-controls button:focus-visible { box-shadow: var(--fo-ring); outline: none; }
+.fo-coach-passage { margin: 0; padding: var(--fo-space-3); border-inline-start: 4px solid var(--fo-paper-blue, var(--fo-stroke)); background: var(--fo-surface-hover); white-space: pre-line; }
+.fo-coach-alt summary { cursor: pointer; font-weight: 700; color: var(--fo-interactive); min-block-size: 44px; display: flex; align-items: center; }
+.fo-coach-alt ul, .fo-coach-list, .fo-coach-methods { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--fo-space-2); }
+.fo-coach-list a { display: block; padding: 12px 14px; border-radius: var(--fo-radius-md); background: var(--fo-surface); color: var(--fo-ink); text-decoration: none; font-weight: 600; }
+.fo-coach-methods li { display: grid; gap: 2px; padding: 10px 14px; border-radius: var(--fo-radius-md); background: var(--fo-surface); }
+.fo-coach-methods small { color: var(--fo-ink-muted); }
+.fo-coach-finish { display: grid; gap: var(--fo-space-3); }
+.fo-coach-review { display: grid; gap: var(--fo-space-2); padding: var(--fo-space-3); border-radius: var(--fo-radius-md); background: var(--fo-surface-hover); }
+.fo-sheet__coach { justify-content: center; min-block-size: 48px; }
+.fo-home-date__link { color: inherit; text-decoration: underline dotted; text-underline-offset: 3px; }
+.fo-coach-tip { display: block; color: var(--fo-success); font-weight: 600; }

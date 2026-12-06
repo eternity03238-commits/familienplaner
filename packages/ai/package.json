@@ -1,1 +1,1 @@
-{"name":"@familyos/ai","version":"0.1.0","private":true,"type":"module","exports":{".":"./src/index.ts","./homework":"./src/homework.ts"},"dependencies":{"zod":"^4.6.7"}}
+{"name":"@familyos/ai","version":"0.1.0","private":true,"type":"module","exports":{".":"./src/index.ts","./homework":"./src/homework.ts","./coach":"./src/coach.ts"},"dependencies":{"zod":"^4.6.7"}}

@@ -32,6 +32,15 @@ import { TaktColorPicker } from "./TaktColors.tsx";
 import { createContext, useContext, useEffect } from "react";
 import { savePersonLook, usePersonLook, useTaktColors, type World } from "../../lib/live/look-client.ts";
 import { usePrefs, type Look } from "../Prefs.tsx";
+import { LearningCoach } from "./LearningCoach.tsx";
+import { Suspense } from "react";
+import { useSearchParams } from "next/navigation";
+
+/** ?aufgabe=<uuid> selects the task; anything else shows the library. */
+function LearningRoute({ family }: { family: LiveFamily }) {
+  const a = useSearchParams().get("aufgabe");
+  return <LearningCoach family={family} taskId={a && /^[0-9a-f-]{36}$/.test(a) ? a : null} />;
+}
 
 const PIN_EVENT = "familyos:pin";
 const subscribePin = (fn: () => void) => { window.addEventListener(PIN_EVENT, fn); return () => window.removeEventListener(PIN_EVENT, fn); };
@@ -105,6 +114,7 @@ function ChildView({ family }: { family: LiveFamily }) {
   if (path.endsWith("/schule")) return <ChildSchool family={family} />;
   if (path.endsWith("/projekt")) return <ChildProjects family={family} />;
   if (path.endsWith("/profil")) return <ChildProfile family={family} />;
+  if (path.endsWith("/lernen")) return <Suspense fallback={null}><LearningRoute family={family} /></Suspense>;
   return <ChildToday family={family} />;
 }
 
@@ -138,7 +148,7 @@ function ChildToday({ family }: { family: LiveFamily }) {
     <div className="fo-live">
       <section className="fo-kid-takt" aria-labelledby="kid-hello">
         <div className="fo-kid-takt__top">
-          <p className="fo-home-date">{dayLabel(range.day)}{!ev.loading && todays.length > 0 ? ` · ${todays.slice(0, 2).map(e => `${e.allDay ? "" : `${timeOf(e.startsAt!)} `}${e.title}`).join(" · ")}` : ""}</p>
+          <p className="fo-home-date"><Link href="/explore/kalender" className="fo-home-date__link">{dayLabel(range.day)}</Link>{!ev.loading && todays.length > 0 ? ` · ${todays.slice(0, 2).map(e => `${e.allDay ? "" : `${timeOf(e.startsAt!)} `}${e.title}`).join(" · ")}` : ""}</p>
           <TaktKnot size={64} label="Familien-Takt: dein Teil leuchtet" mutedOthers={me.personId}
             parts={family.members.map(m => m.personId === me.personId
               ? { id: m.personId, name: m.name, color: myColor, done: plan.doneCount, total: plan.total }
