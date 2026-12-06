@@ -156,7 +156,7 @@
   --fo-font-hand: "Fredoka Variable", "Fredoka", var(--fo-font);
   --fo-radius-lg: 24px;
 }
-[data-fo-theme="light"], [data-fo-theme="light"][data-fo-role="parent"] {
+[data-fo-theme="light"], [data-fo-theme="light"][data-fo-role="parent"], [data-fo-theme="light"][data-fo-look="explorer"] {
   --fo-interactive: #243B50;
   --fo-interactive-ink: #FFFFFF;
   --fo-interactive-tint: #E1E8F2;
