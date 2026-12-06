@@ -392,7 +392,7 @@ function PhotoTasks({ me, onDone }: { me: string; onDone: (text: string) => void
       if (!i.keep || !i.title.trim()) continue;
       const m = matchAt(state.items, k);
       if (m.kind === "exam") { const r = await addExamTopic(m.eventId, m.topic); if (r.ok) topics++; else failed ??= r.message; continue; }
-      const r = await addTaskByChild(me, i.title.trim(), i.dueOn); if (r.ok) ok++; else failed ??= r.message;
+      const r = await addTaskByChild(me, i.title.trim(), i.dueOn, i.details?.trim() || null); if (r.ok) ok++; else failed ??= r.message;
     }
     setSaving(false); announceChange();
     if (failed) { setState({ kind: "error", text: `${ok} eingetragen. ${failed}` }); return; }
@@ -424,6 +424,10 @@ function PhotoTasks({ me, onDone }: { me: string; onDone: (text: string) => void
                   <span>
                     <input value={it.title} maxLength={200} aria-label="Aufgabe" onChange={e => edit(k, { title: e.target.value })} />
                     {m.kind !== "exam" && <input type="date" value={it.dueOn ?? ""} aria-label="Bis wann" min={today()} onChange={e => edit(k, { dueOn: e.target.value || null })} />}
+                    {it.details !== undefined && it.details !== null && (
+                      <textarea className="fo-kid-review__details" value={it.details} maxLength={2000} rows={Math.min(8, Math.max(2, Math.ceil(it.details.length / 40)))}
+                        aria-label="Ganzer Text aus dem Heft" onChange={e => edit(k, { details: e.target.value })} />
+                    )}
                     <small className="fo-kid-review__match">{m.kind === "exam" ? `Gehört zum ${m.subject}-Test am ${dayLabel(m.testDay)} – das Thema kommt in deinen Lernplan.`
                       : m.kind === "duplicate" ? `Steht schon da: „${m.title}“` : "Neu"}</small>
                   </span>
@@ -603,7 +607,7 @@ function NewProject({ me, onCreated, onCancel }: { me: string; onCreated: (t: Ta
       setBusy(false);
       if (!r.ok) { setErr(r.message); return; }
       announceChange();
-      onCreated({ id: r.id, childId: me, title: title.trim(), dueOn: date, done: false, seriesId: null, recurrence: null, createdBy: me, byChild: true, planEventId: null, subject: null, parentTaskId: null, source: "child", kind: null, doneAt: null });
+      onCreated({ id: r.id, childId: me, title: title.trim(), dueOn: date, done: false, seriesId: null, recurrence: null, createdBy: me, byChild: true, planEventId: null, subject: null, parentTaskId: null, source: "child", kind: null, doneAt: null, details: null });
     });
   };
   return (

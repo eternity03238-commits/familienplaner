@@ -6,7 +6,7 @@
  *   → nicht noch einmal ("duplicate").
  * - Sonst → neue Aufgabe ("new").
  */
-export interface Proposal { title: string; dueOn: string | null }
+export interface Proposal { title: string; dueOn: string | null; details?: string | null }
 export interface ExistingTask { id: string; title: string; dueOn: string | null; done: boolean; subject?: string | null; planEventId?: string | null; source?: string }
 export interface ExamPlan { eventId: string; subject: string; testDay: string }
 export type Match =
@@ -51,7 +51,8 @@ export function matchProposal(p: Proposal, tasks: ExistingTask[], exams: ExamPla
   const subj = subjectOf(p.title);
   if (EXAM_WORDS.test(p.title)) {
     const exam = exams.find(e => subjectOf(e.subject) === subj && subj !== null && (p.dueOn === null || Math.abs(dayDiff(e.testDay, p.dueOn)) <= 1));
-    if (exam) return { kind: "exam", eventId: exam.eventId, subject: exam.subject, testDay: exam.testDay, topic: topicOf(p.title) };
+    // The full diary text wins over what fits in the heading.
+    if (exam) return { kind: "exam", eventId: exam.eventId, subject: exam.subject, testDay: exam.testDay, topic: (p.details?.trim() || topicOf(p.title)).slice(0, 2000) };
   }
   const near = (d: string | null) => p.dueOn === null || d === null || Math.abs(dayDiff(d, p.dueOn)) <= 1;
   const same = tasks.find(t => !t.planEventId && near(t.dueOn) && (subjectOf(t.subject ?? t.title) ?? subjectOf(t.title)) === subj && similarity(t.title, p.title) >= 0.5);

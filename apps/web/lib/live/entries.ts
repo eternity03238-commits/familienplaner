@@ -88,8 +88,8 @@ export const deleteTask = (id: string) => rpc("delete_task", { p_task: id });
 export const deleteEventSeries = (series: string) => rpc("delete_event_series", { p_series: series });
 export const deleteTaskSeries = (series: string) => rpc("delete_task_series", { p_series: series });
 /** A child enters a task for itself (e.g. homework) or asks a parent (p_for = parent). */
-export const addTaskByChild = (forPerson: string, title: string, dueOn: string | null) =>
-  rpc("add_task_by_child", { p_for: forPerson, p_title: title, p_due_on: dueOn });
+export const addTaskByChild = (forPerson: string, title: string, dueOn: string | null, details?: string | null) =>
+  rpc("add_task_by_child", { p_for: forPerson, p_title: title, p_due_on: dueOn, ...(details ? { p_details: details } : {}) });
 export const planProject = (task: string, steps: { title: string; dueOn: string }[]) =>
   rpc("plan_project", { p_task: task, p_steps: steps.map(s => ({ title: s.title, due_on: s.dueOn })) });
 /** A diary line that belongs to a test adds its topic; the learning plan is rebuilt (0025). */
@@ -112,7 +112,9 @@ export interface Task { id: string; childId: string; title: string; dueOn: strin
   /** Where it came from: manual, child, beste_schule, learning_plan, project_step, photo … */
   source: string;
   /** 'school' | 'routine' set by parents (0018), else null; and when it was ticked off. */
-  kind: string | null; doneAt: string | null }
+  kind: string | null; doneAt: string | null;
+  /** The full text from the homework diary (0028), shown below the short title. */
+  details: string | null }
 export function useTasks() {
   const [state, setState] = useState<{ loading: boolean; tasks: Task[] }>({ loading: true, tasks: [] });
   const [tick, setTick] = useState(0);
@@ -127,7 +129,7 @@ export function useTasks() {
       const { data } = await sb.from("tasks").select("*").neq("status", "cancelled").order("due_on", { ascending: true, nullsFirst: false }).limit(300);
       if (alive) setState({ loading: false, tasks: (data ?? []).map(t => ({ id: t.id, childId: t.child_person_id, title: t.title, dueOn: t.due_on, done: t.status === "done",
         seriesId: t.series_id ?? null, recurrence: t.recurrence ?? null, createdBy: t.created_by_person_id ?? null, byChild: t.provenance === "child",
-        planEventId: t.plan_event_id ?? null, subject: t.subject ?? null, parentTaskId: t.parent_task_id ?? null, source: t.provenance ?? "manual", kind: t.kind ?? null, doneAt: t.done_at ?? null })) });
+        planEventId: t.plan_event_id ?? null, subject: t.subject ?? null, parentTaskId: t.parent_task_id ?? null, source: t.provenance ?? "manual", kind: t.kind ?? null, doneAt: t.done_at ?? null, details: t.details ?? null })) });
     })();
     return () => { alive = false; };
   }, [tick]);

@@ -729,3 +729,18 @@ test("0027: beste.schule never overwrites the diary text; a fuller second photo 
     await as(w.dev); assert.ok((await topic()).includes("LB 2 Brüche") && (await topic()).includes("Terme"), "a new school topic is added, the diary text stays");
   });
 });
+
+test("0028: a child's task keeps the long diary text; the same task again with more text keeps the longer text", async () => {
+  await tx(async (q, as, fails) => {
+    const w = await world(q, as);
+    const day = async (n: number) => (await q("select ((now() at time zone 'Europe/Berlin')::date + $1::int)::text d", [n]))[0].d as string;
+    await as(w.dev);
+    const long = "Lesen S. 50–54, Fragen 1–6 schriftlich beantworten, unbekannte Wörter markieren und im Wörterbuch nachschlagen, ".repeat(3);
+    const id = (await q("select public.add_task_by_child($1, 'Deutsch: Lesen', $2::date, 'Lesen S. 50–54') id", [w.a, await day(2)]))[0].id;
+    const again = (await q("select public.add_task_by_child($1, 'Deutsch: Lesen', $2::date, $3) id", [w.a, await day(2), long]))[0].id;
+    assert.equal(again, id, "same task");
+    assert.ok(String((await q("select details from public.tasks where id = $1", [id]))[0].details).length > 200, "longer text kept");
+    assert.equal(await fails("update public.tasks set title = 'x' where id = $1", [id]), "42501", "the title is still the parents' to change");
+    await as(w.p1); assert.ok((await q("select details from public.tasks where id = $1", [id]))[0].details, "parents see the text");
+  });
+});

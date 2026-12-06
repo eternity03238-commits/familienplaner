@@ -17,6 +17,7 @@ export const HomeworkRequest = z.object({
 export const ModelOutput = z.object({
   tasks: z.array(z.object({
     title: z.string(),
+    details: z.string().nullish(),
     subject: z.string().nullish(),
     due_on: z.string().nullish()
   })).max(40),
@@ -24,7 +25,7 @@ export const ModelOutput = z.object({
 });
 export type ModelOutput = z.infer<typeof ModelOutput>;
 
-export interface Proposal { title: string; dueOn: string | null }
+export interface Proposal { title: string; dueOn: string | null; details?: string | null }
 
 /** JSON schema of the tool the model has to call (kept in sync with ModelOutput by the test). */
 export const TOOL = {
@@ -38,7 +39,8 @@ export const TOOL = {
         items: {
           type: "object",
           properties: {
-            title: { type: "string", description: "Kurz und klar, wie ein Kind es sagen würde, z. B. „Mathe: Buch S. 34 Nr. 2“." },
+            title: { type: "string", description: "Kurze Überschrift mit Fach, wie ein Kind es sagen würde, z. B. „Mathe: Buch S. 34 Nr. 2“ oder „Geo: Test lernen“ (höchstens etwa 80 Zeichen)." },
+            details: { type: ["string", "null"], description: "Der vollständige Text dieses Eintrags aus dem Heft, Wort für Wort und ohne zu kürzen – z. B. alle Themen eines Tests. Null, wenn die Überschrift schon alles sagt." },
             subject: { type: ["string", "null"], description: "Fach, falls erkennbar." },
             due_on: { type: ["string", "null"], description: "Fälligkeit als YYYY-MM-DD, falls erkennbar, sonst null." }
           },
@@ -56,7 +58,7 @@ export function prompt(today: string, weekday: string): string {
   return [
     `Heute ist ${weekday}, der ${today} (Zeitzone Europe/Berlin). Das Foto zeigt eine Seite aus dem Hausaufgabenheft oder eine Tafel eines Kindes der 5. Klasse.`,
     "Lies die Hausaufgaben ab und gib jede Aufgabe einzeln zurück.",
-    "Regeln: Erfinde nichts. Nur was auf dem Foto steht. Titel kurz, mit Fach vorne, wenn erkennbar (z. B. „Englisch: Vokabeln Unit 3 lernen“).",
+    "Regeln: Erfinde nichts. Nur was auf dem Foto steht. Titel kurz, mit Fach vorne, wenn erkennbar (z. B. „Englisch: Vokabeln Unit 3 lernen“). Steht zu einem Eintrag mehr im Heft (z. B. alle Themen eines Tests), schreib den vollständigen Text Wort für Wort in details – nichts weglassen.",
     "Datum: Steht ein Wochentag oder Datum dabei, rechne es in YYYY-MM-DD um (der nächste passende Tag ab heute). „bis morgen“ = morgen. Sonst null.",
     "Ignoriere Namen, Unterschriften, Noten und Bemerkungen von Lehrkräften.",
     "Antworte ausschließlich über das Werkzeug save_homework."
@@ -77,7 +79,10 @@ export function normalise(raw: unknown, today: string): { proposals: Proposal[];
     seen.add(title.toLowerCase());
     const d = t.due_on && /^\d{4}-\d{2}-\d{2}$/.test(t.due_on) && !Number.isNaN(Date.parse(`${t.due_on}T12:00:00Z`)) ? t.due_on : null;
     const dueOn = d && d >= addDays(today, -1) && d <= addDays(today, 365) ? d : null;
-    proposals.push({ title, dueOn });
+    // The full text from the diary (0026: up to 2000 characters), only when it says more than the heading.
+    const raw = t.details?.replace(/\s+/g, " ").trim().slice(0, 2000) || null;
+    const details = raw && raw.toLowerCase() !== title.toLowerCase() ? raw : null;
+    proposals.push({ title, dueOn, details });
     if (proposals.length >= MAX_PROPOSALS) break;
   }
   const note = parsed.data.note?.trim().slice(0, 200) || null;

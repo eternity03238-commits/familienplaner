@@ -73,6 +73,7 @@ function TaskSheet({ task, today, onClose }: { task: Task; today: string; onClos
       </div>
       <p className="fo-live-small">{task.done ? "Schon erledigt ✓" : `Fällig ${dueHint(task.dueOn, today)}`}{task.subject ? ` · ${task.subject}` : ""}</p>
       {task.planEventId && <StepTopic eventId={task.planEventId} />}
+      {task.details && <div className="fo-topic"><p className="fo-topic__head">Aus deinem Heft</p><p>{task.details}</p></div>}
       <section aria-labelledby="sheet-how" className="fo-sheet__how">
         <h3 id="sheet-how">So gehst du vor <small>· {tips.method}</small></h3>
         <ol>{tips.steps.map(s => <li key={s}>{s}</li>)}</ol>

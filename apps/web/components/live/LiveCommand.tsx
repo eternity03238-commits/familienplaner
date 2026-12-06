@@ -441,7 +441,8 @@ function TaskList({ tasks, family }: { tasks: Task[]; family: LiveFamily }) {
         <li key={t.id} data-done={t.done}>
           <label>
             <input type="checkbox" checked={t.done} onChange={e => void setTaskDone(t.id, e.target.checked).then(announceChange)} />
-            <span><strong>{t.title}</strong><small>{taskWho(t, family)} · {t.done ? "erledigt" : dueText(t, today)}{t.recurrence ? ` · ${REPEAT_LABEL[t.recurrence as Repeat].toLowerCase()}` : ""}</small></span>
+            <span><strong>{t.title}</strong><small>{taskWho(t, family)} · {t.done ? "erledigt" : dueText(t, today)}{t.recurrence ? ` · ${REPEAT_LABEL[t.recurrence as Repeat].toLowerCase()}` : ""}</small>
+              {t.details && <span className="fo-task-details">{t.details}</span>}</span>
           </label>
           <span className="fo-live-actions">
             {family.members.some(m => m.personId === t.childId && m.role === "child") && <EditTaskButton task={t} />}
