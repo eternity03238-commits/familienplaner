@@ -1,5 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import "@fontsource-variable/dm-sans";
+import "@fontsource/patrick-hand/latin-400.css";
+import "@fontsource/patrick-hand/latin-ext-400.css";
+import "@fontsource-variable/bricolage-grotesque";
 import "./tokens.css";
 import "./styles.css";
 import "./art-v3.css";

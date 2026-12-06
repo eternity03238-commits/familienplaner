@@ -24,7 +24,7 @@ export function dueHint(dueOn: string | null, today: string): string {
 }
 
 /** Missions: check on the left ticks off (with a short sparkle), the rest of the row opens the task sheet. */
-export function MissionList({ tasks, today }: { tasks: Task[]; today: string }) {
+export function MissionList({ tasks, today, school = false }: { tasks: Task[]; today: string; school?: boolean }) {
   const [party, setParty] = useState<string | null>(null);
   const [open, setOpen] = useState<Task | null>(null);
   const { timer } = useTimer();
@@ -34,7 +34,7 @@ export function MissionList({ tasks, today }: { tasks: Task[]; today: string }) 
   };
   return (
     <>
-      <ul className="fo-kid-missions fo-kid-missions--v2">
+      <ul className={`fo-kid-missions fo-kid-missions--v2${school ? " fo-kid-missions--school" : ""}`}>
         {tasks.map(t => {
           const done = t.done || party === t.id;
           return (

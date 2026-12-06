@@ -27,6 +27,32 @@ export function RewardPic({ art, size = 48, big = false }: { art: RewardArt; siz
   return <img className="fo-reward-pic" src={rewardArtUrl(art, big ? 480 : 192)} width={size} height={size} alt="" aria-hidden="true" loading="lazy" decoding="async" />;
 }
 
+/** Star count chip for the child's greeting. */
+export function KidStarChip({ me }: { me: string }) {
+  const stars = useStars(me);
+  return <span className="fo-kid-stars" aria-label={`${stars?.total ?? 0} Sterne`}><RewardPic art={stars?.total ? "star" : "star-empty"} size={30} />{stars?.total ?? 0}</span>;
+}
+
+/** The first active wish goal, big, on top of the child's start page (Entwurf D). */
+export function KidGoalHero() {
+  const { goals } = useGoals();
+  const g = (goals ?? []).find(x => ["active", "redeem_requested"].includes(x.status));
+  if (!g) return null;
+  const reached = g.target !== null && g.progress >= g.target;
+  const p = g.target ? Math.min(100, Math.round((g.progress / g.target) * 100)) : 0;
+  return (
+    <a className="fo-goal-hero" href="#kid-rewards">
+      <RewardPic art={goalArt(g.title, !g.child_person_id, reached)} size={84} big={reached} />
+      <span className="fo-goal-hero__body">
+        <small>{g.child_person_id ? "Mein Wunschziel" : "Unser Familienziel"}</small>
+        <strong>{g.title}</strong>
+        <span className="fo-goal-hero__bar" role="img" aria-label={`${Math.min(g.progress, g.target ?? 0)} von ${g.target} ${unit(g)}`}><span style={{ inlineSize: `${p}%` }} /></span>
+        <small>{g.status === "redeem_requested" ? "Wartet auf Mama oder Papa" : reached ? "Geschafft – du kannst es einlösen!" : `noch ${Math.max(0, (g.target ?? 0) - g.progress)} ${unit(g)}`}</small>
+      </span>
+    </a>
+  );
+}
+
 export function KidRewards({ me, tasks = [] }: { me: string; tasks?: BadgeTask[] }) {
   const uid = useId();
   const stars = useStars(me);
@@ -38,7 +64,7 @@ export function KidRewards({ me, tasks = [] }: { me: string; tasks?: BadgeTask[]
   const run = async (p: Promise<{ ok: boolean; message?: string }>, ok: string) => { setBusy(true); const r = await p; setBusy(false); setMsg(r.ok ? ok : r.message ?? null); if (r.ok) announceChange(); };
   const propose = (e: FormEvent) => { e.preventDefault(); if (wish.trim()) void run(proposeWish(wish.trim()), "Dein Wunsch ist bei Mama und Papa.").then(() => setWish("")); };
   return (
-    <section className="fo-kid-plan fo-rewards" aria-labelledby={`${uid}-h`}>
+    <section className="fo-kid-plan fo-rewards" id="kid-rewards" aria-labelledby={`${uid}-h`}>
       <p className="fo-kid-plan__head" id={`${uid}-h`}><RewardPic art={stars?.total ? "star" : "star-empty"} size={32} /><strong>Meine Sterne</strong><span className="fo-rewards__count">{stars?.total ?? 0}</span></p>
       {stars && stars.week > 0 && <p className="fo-live-small">Diese Woche {stars.week} Sterne – du bleibst dran.</p>}
       {active.map(g => {

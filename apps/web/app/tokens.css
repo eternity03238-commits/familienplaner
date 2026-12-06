@@ -63,16 +63,17 @@
 }
 
 [data-fo-theme="light"] {
-  /* „Gemeinsamer Takt“ (Sprint 2, Design 2): Porzellan, weiße Flächen, Farbe nur über Personen. */
+  /* „Skizzenbuch“ (Dez. 2026, Entwurf D): Papiergrund, weiße Karten, Pastell-Streifen, Tinte statt Schwarz.
+     Personenfarben und der Familien-Takt bleiben; Kontraste: tests/design-tokens.test.ts. */
   color-scheme: light;
-  --fo-canvas: #F4F5F9;
+  --fo-canvas: #F3ECDF;
   --fo-surface: #FFFFFF;
   --fo-surface-raised: #FFFFFF;
-  --fo-surface-hover: #EEF0F6;
-  --fo-ink: #17151F;
-  --fo-ink-muted: #4E4A5E;
-  --fo-ink-subtle: #615D70;
-  --fo-stroke: #D9DCE6;
+  --fo-surface-hover: #F6EFE3;
+  --fo-ink: #233046;
+  --fo-ink-muted: #4B5263;
+  --fo-ink-subtle: #5A6072;
+  --fo-stroke: #E2D7C5;
   --fo-interactive: #5B3CC4;
   --fo-interactive-ink: #FFFFFF;
   --fo-interactive-tint: #ECE7FB;
@@ -88,8 +89,13 @@
   --fo-accent-school: #5B3CC4;
   --fo-accent-sport: #16735F;
   --fo-accent-family: #8A5414;
-  --fo-hatch: #EEF0F6;
-  --fo-shadow-soft: 0 8px 24px rgba(40, 30, 80, .08);
+  --fo-hatch: #F6EFE3;
+  --fo-shadow-soft: 0 2px 0 rgba(35, 48, 70, .08);
+  /* Pastell-Papiere (Flächen hinter Tinte, nie Textfarbe) */
+  --fo-paper-blue: #C9D1F2; --fo-paper-sky: #DDE3F7; --fo-paper-peach: #F6D7CD; --fo-paper-sand: #FBE6B3;
+  --fo-paper-butter: #F2C35E; --fo-paper-orange: #F0A45B; --fo-paper-mint: #D5EDE2;
+  --fo-font-display: "Bricolage Grotesque Variable", var(--fo-font);
+  --fo-font-hand: "Patrick Hand", "Comic Sans MS", var(--fo-font);
 }
 
 /* Personenfarben des Familien-Takts (Formen des 3D-Icons): hell + tief für das Ton-Material. */
@@ -112,14 +118,14 @@
 
 /* Explore "Tech" look: same grammar, cooler accent (display preference). */
 [data-fo-look="tech"] { --fo-interactive: #7FD6E8; --fo-interactive-ink: #08222A; --fo-interactive-tint: #16343E; }
-[data-fo-look="tech"][data-fo-theme="light"] { --fo-interactive: #0F6577; --fo-interactive-ink: #FFFFFF; --fo-interactive-tint: #DFF3F1; --fo-canvas: #F2F8F8; }
+[data-fo-look="tech"][data-fo-theme="light"] { --fo-interactive: #0F6577; --fo-interactive-ink: #FFFFFF; --fo-interactive-tint: #DFF3F1; --fo-canvas: #EAF1EC; }
 
-[data-fo-look="explorer"][data-fo-theme="light"] { --fo-interactive: #7E44BF; --fo-interactive-ink: #FFFFFF; --fo-interactive-tint: #F3E8FC; --fo-canvas: #F8F4FC; }
+[data-fo-look="explorer"][data-fo-theme="light"] { --fo-interactive: #7E44BF; --fo-interactive-ink: #FFFFFF; --fo-interactive-tint: #F3E8FC; --fo-canvas: #F0E9EE; }
 /* Sprint 2 (A4): more looks per child. Display preference only. */
 [data-fo-look="forest"] { --fo-interactive: #8FD99B; --fo-interactive-ink: #0B2410; --fo-interactive-tint: #17331C; }
-[data-fo-look="forest"][data-fo-theme="light"] { --fo-interactive: #2F7A3B; --fo-interactive-ink: #FFFFFF; --fo-interactive-tint: #E3F4E4; --fo-canvas: #F3F8F3; }
+[data-fo-look="forest"][data-fo-theme="light"] { --fo-interactive: #2F7A3B; --fo-interactive-ink: #FFFFFF; --fo-interactive-tint: #E3F4E4; --fo-canvas: #ECEFE1; }
 [data-fo-look="sunset"] { --fo-interactive: #FFB38A; --fo-interactive-ink: #2E1406; --fo-interactive-tint: #3D2215; }
-[data-fo-look="sunset"][data-fo-theme="light"] { --fo-interactive: #C23A39; --fo-interactive-ink: #FFFFFF; --fo-interactive-tint: #FFE3E0; --fo-canvas: #FFF4F2; }
+[data-fo-look="sunset"][data-fo-theme="light"] { --fo-interactive: #C23A39; --fo-interactive-ink: #FFFFFF; --fo-interactive-tint: #FFE3E0; --fo-canvas: #F6E6DC; }
 
 @media (prefers-reduced-motion: reduce) {
   :root { --fo-motion-fast: 0ms; --fo-motion-normal: 0ms; }

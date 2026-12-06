@@ -858,3 +858,58 @@ li.fo-agenda__row--task { display: grid; grid-template-columns: 4.2em 10px 1fr; 
 .fo-badges li[data-earned="false"] .fo-reward-pic { filter: grayscale(1); opacity: .4; }
 button.fo-live-link { border: 0; background: none; padding: 0; font: inherit; font-weight: 700; color: var(--fo-interactive); cursor: pointer; }
 button.fo-live-link:disabled { opacity: .5; cursor: default; }
+/* ── Skizzenbuch (helles Thema): gemalte Farbflecken, Handschrift für Datum/Hinweise, kräftige Überschriften. ── */
+[data-fo-theme="light"] body::before, [data-fo-theme="light"] body::after { content: ""; position: fixed; z-index: -1; pointer-events: none; }
+[data-fo-theme="light"] body::before { inset-inline-start: -110px; inset-block-start: -90px; inline-size: 320px; block-size: 270px; background: var(--fo-paper-blue); border-radius: 58% 42% 61% 39% / 47% 55% 45% 53%; opacity: .75; }
+[data-fo-theme="light"] body::after { inset-inline-end: -120px; inset-block-end: 40px; inline-size: 300px; block-size: 250px; background: var(--fo-paper-butter); border-radius: 42% 58% 39% 61% / 55% 45% 55% 45%; opacity: .55; }
+[data-fo-theme="light"] h1, [data-fo-theme="light"] h2, [data-fo-theme="light"] .fo-tile__title, [data-fo-theme="light"] .fo-live-subhead { font-family: var(--fo-font-display); letter-spacing: -.02em; }
+[data-fo-theme="light"] .fo-viewhead h1, [data-fo-theme="light"] .fo-kid-takt h1, [data-fo-theme="light"] .fo-home h1 { letter-spacing: -.025em; }
+[data-fo-theme="light"] .fo-home-date, [data-fo-theme="light"] .fo-viewhead .fo-eyebrow, [data-fo-theme="light"] .fo-takt-hint, [data-fo-theme="light"] .fo-soon__text small, [data-fo-theme="light"] .fo-kid-open small { font-family: var(--fo-font-hand); font-size: 1.125rem; letter-spacing: 0; text-transform: none; font-weight: 400; }
+[data-fo-theme="light"] .fo-viewhead .fo-eyebrow { color: var(--fo-ink); }
+/* Kinder-Aufgaben als Pastellstreifen mit Handschrift */
+[data-fo-theme="light"] .fo-kid-missions--v2 li { border-radius: 22px; background: var(--fo-paper-sand); border: 0; }
+[data-fo-theme="light"] .fo-kid-missions--school li { background: var(--fo-paper-sky); }
+[data-fo-theme="light"] .fo-kid-missions--v2 li[data-done="true"] { background: var(--fo-paper-peach); }
+[data-fo-theme="light"] .fo-kid-missions--v2 .fo-kid-check { color: var(--fo-ink); }
+[data-fo-theme="light"] .fo-kid-missions--v2 .fo-kid-open strong { font-family: var(--fo-font-hand); font-size: 1.375rem; font-weight: 400; line-height: 1.1; }
+[data-fo-theme="light"] .fo-kid-missions--v2 li[data-done="true"] .fo-kid-open strong { color: var(--fo-ink); text-decoration-thickness: 2px; }
+/* Wunschziel oben auf der Kinder-Startseite */
+.fo-goal-hero { display: grid; grid-template-columns: auto 1fr; gap: var(--fo-space-3); align-items: center; padding: var(--fo-space-3) var(--fo-space-4); border-radius: 26px; background: var(--fo-surface); box-shadow: var(--fo-shadow-soft, none); color: inherit; text-decoration: none; }
+.fo-goal-hero__body { display: grid; gap: 6px; min-inline-size: 0; }
+.fo-goal-hero__body small { font-family: var(--fo-font-hand, inherit); font-size: 1.0625rem; color: var(--fo-ink-muted); }
+.fo-goal-hero__body strong { font-family: var(--fo-font-display, inherit); font-size: 1.375rem; line-height: 1.05; }
+.fo-goal-hero__bar { block-size: 14px; border-radius: 999px; border: 2.5px solid var(--fo-ink); overflow: hidden; }
+.fo-goal-hero__bar span { display: block; block-size: 100%; background: var(--fo-paper-orange, var(--fo-person-tangerine)); }
+.fo-kid-stars { display: inline-flex; align-items: center; gap: 4px; padding: 4px 12px 4px 4px; border-radius: 999px; background: var(--fo-surface); font-family: var(--fo-font-hand, inherit); font-size: 1.25rem; color: var(--fo-ink); }
+.fo-kid-hello { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--fo-space-2); }
+.fo-kid-hello h1 { margin: 0; }
+.fo-kid-hello__sub { margin: 0; font-family: var(--fo-font-hand, inherit); font-size: 1.375rem; line-height: 1.15; }
+/* Statistik (Eltern) */
+.fo-tile--half { min-block-size: 0; }
+.fo-stat-card { display: grid; gap: var(--fo-space-2); padding: var(--fo-space-4); border-radius: var(--fo-radius-lg); background: var(--fo-surface); box-shadow: var(--fo-shadow-soft, none); }
+.fo-stat-card h2 { margin: 0; font-size: 1.1875rem; }
+.fo-stat-big { margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--fo-space-2); }
+.fo-stat-big strong { font-family: var(--fo-font-display, inherit); font-size: 2.25rem; line-height: 1; }
+.fo-stat-big span { font-family: var(--fo-font-hand, inherit); font-size: 1.1875rem; }
+.fo-stat-bar { block-size: 16px; border-radius: 999px; border: 2.5px solid var(--fo-ink); overflow: hidden; }
+.fo-stat-bar span { display: block; block-size: 100%; background: var(--fo-success); }
+.fo-stat-week { inline-size: 100%; border-collapse: collapse; table-layout: fixed; }
+.fo-stat-week th { font-family: var(--fo-font-hand, inherit); font-weight: 400; font-size: 1.0625rem; padding: 4px 0; text-align: center; }
+.fo-stat-week thead th:first-child, .fo-stat-week tbody th { inline-size: 31%; text-align: start; }
+.fo-stat-week tbody th a { color: var(--fo-ink); text-decoration: none; font-size: 1.1875rem; }
+.fo-stat-week td { text-align: center; padding: 4px 0; }
+.fo-stat-dot { display: inline-block; vertical-align: middle; inline-size: 24px; block-size: 24px; border-radius: 50%; box-sizing: border-box; border: 2.5px solid var(--fo-ink); background: transparent; }
+.fo-stat-dot[data-state="done"] { background: var(--c, var(--fo-ink)); }
+.fo-stat-dot[data-state="missed"] { border-style: dashed; }
+.fo-stat-dot[data-state="free"], .fo-stat-dot[data-state="future"] { border-color: var(--fo-stroke); }
+.fo-stat-legend { margin: 0; display: flex; flex-wrap: wrap; gap: var(--fo-space-3); font-family: var(--fo-font-hand, inherit); font-size: 1rem; color: var(--fo-ink-muted); }
+.fo-stat-legend > span { display: inline-flex; align-items: center; gap: 6px; }
+.fo-stat-legend .fo-stat-dot { inline-size: 16px; block-size: 16px; border-width: 2px; }
+.fo-stat-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--fo-space-2); }
+.fo-stat-head span { font-family: var(--fo-font-hand, inherit); font-size: 1.125rem; }
+.fo-stat-bars { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); align-items: end; gap: 4px; min-block-size: 140px; }
+.fo-stat-bars li { display: grid; justify-items: center; gap: 4px; }
+.fo-stat-bars small { font-size: .75rem; color: var(--fo-ink-muted); }
+.fo-stat-bars li > span[aria-hidden] { inline-size: 28px; border-radius: 10px 10px 4px 4px; border: 2.5px solid var(--fo-ink); box-sizing: border-box; background: var(--fo-paper-blue, var(--fo-interactive-tint)); }
+.fo-stat-bars li[data-best="true"] > span[aria-hidden] { background: var(--fo-paper-orange, var(--fo-person-tangerine)); }
+.fo-stat-bars b { font-family: var(--fo-font-hand, inherit); font-weight: 400; font-size: 1.0625rem; }

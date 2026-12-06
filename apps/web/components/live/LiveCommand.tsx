@@ -5,12 +5,13 @@
  */
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Bell, Smile, CalendarDays, Check, ChevronRight, Copy, Gift, Share2, CalendarPlus, LogOut, MapPin, Plug, RefreshCw, Repeat2, Trash2, Unplug, UserPlus, Users, X } from "lucide-react";
+import { BarChart3, Bell, Smile, CalendarDays, Check, ChevronRight, Copy, Gift, Share2, CalendarPlus, LogOut, MapPin, Plug, RefreshCw, Repeat2, Trash2, Unplug, UserPlus, Users, X } from "lucide-react";
 import { QuickAdd } from "./QuickAdd.tsx";
 import { DeviceTickets } from "./DeviceTickets.tsx";
 import { ChildShares } from "./ChildShares.tsx";
 import { RewardsAdmin, RewardsNudge } from "./Rewards.tsx";
 import { MoodTrends } from "./MoodTrends.tsx";
+import { FamilyStats } from "./FamilyStats.tsx";
 import { usePeopleLooks } from "../../lib/live/look-client.ts";
 import { TaktKnot, TaktLegend, type TaktPart } from "./TaktKnot.tsx";
 import { familyColors, taktStreak, type PersonColor } from "../../lib/live/takt.ts";
@@ -66,6 +67,7 @@ export function LiveCommand({ state, signOut }: { state: LiveState; signOut: () 
   const view = path.endsWith("/kalender") ? <LiveCalendar family={family} />
     : path.endsWith("/planung") ? <LivePlanning family={family} />
     : path.endsWith("/stimmung") ? <MoodTrends family={family} />
+    : path.endsWith("/statistik") ? <FamilyStats family={family} />
     : path.endsWith("/profil") || path.endsWith("/verbindungen") ? <LiveProfile family={family} email={email} signOut={signOut} />
     : <LiveHome family={family} />;
   return <>{view}<QuickAdd family={family} /><AutoBeste /></>;
@@ -182,10 +184,15 @@ function LiveHome({ family }: { family: LiveFamily }) {
             </ul>
           </section>
         )}
-        <Link href="/command/stimmung" className="fo-tile fo-tile--mood">
+        <Link href="/command/statistik" className="fo-tile fo-tile--half">
+          <span className="fo-tile__label"><BarChart3 size={16} aria-hidden="true" />Statistik</span>
+          <span className="fo-tile__title">Wie läuft es?</span>
+          <span className="fo-tile__meta">Woche und Wochentage</span>
+        </Link>
+        <Link href="/command/stimmung" className="fo-tile fo-tile--half">
           <span className="fo-tile__label"><Smile size={16} aria-hidden="true" />Stimmung</span>
           <span className="fo-tile__title">Verlauf der Kinder</span>
-          <span className="fo-tile__meta">Gesichter der letzten Wochen im Vergleich</span>
+          <span className="fo-tile__meta">Gesichter im Vergleich</span>
         </Link>
         <section className="fo-tile fo-tile--mine" aria-labelledby="tile-mine">
           <span className="fo-tile__label" id="tile-mine"><Check size={16} aria-hidden="true" />Meine Aufgaben</span>

@@ -22,7 +22,7 @@ import type { LiveFamily } from "../../lib/live/session.ts";
 import { PinPad } from "./PinPad.tsx";
 import { MissionList, TimerDock, dueHint } from "./KidTasks.tsx";
 import { MoodCard } from "./MoodCard.tsx";
-import { KidRewards } from "./Rewards.tsx";
+import { KidGoalHero, KidRewards, KidStarChip } from "./Rewards.tsx";
 import { TaktKnot } from "./TaktKnot.tsx";
 import { familyColors, taktStreak } from "../../lib/live/takt.ts";
 import { createContext, useContext, useEffect } from "react";
@@ -138,7 +138,9 @@ function ChildToday({ family }: { family: LiveFamily }) {
             parts={[{ id: "a1", name: "", color: "violet", done: 1, total: 1 }, { id: "a2", name: "", color: "tangerine", done: 1, total: 1 },
               { id: me.personId, name: me.name, color: myColor, done: plan.doneCount, total: plan.total }, { id: "a3", name: "", color: myColor === "lilac" ? "coral" : "lilac", done: 1, total: 1 }]} />
         </div>
-        <h1 id="kid-hello">{loading ? `Hallo ${me.name}!` : plan.total === 0 ? `Hallo ${me.name}! Heute ist frei.` : plan.allDone ? "Geschafft! Für heute ist alles erledigt." : `Noch ${plan.today.length} ${plan.today.length === 1 ? "Aufgabe" : "Aufgaben"} für heute.`}</h1>
+        <div className="fo-kid-hello"><h1 id="kid-hello">Hallo {me.name}</h1><KidStarChip me={me.personId} /></div>
+        <p className="fo-kid-hello__sub">{loading ? "" : plan.total === 0 ? "Heute ist frei." : plan.allDone ? "Geschafft! Für heute ist alles erledigt." : `Noch ${plan.today.length} ${plan.today.length === 1 ? "Aufgabe" : "Aufgaben"} für heute.`}</p>
+        <KidGoalHero />
         <div className="fo-kid-takt__bar" style={{ ["--c" as string]: `var(--fo-person-${myColor})`, ["--cd" as string]: `var(--fo-person-${myColor}-deep)`, ["--p" as string]: `${plan.total ? Math.round((plan.doneCount / plan.total) * 100) : 100}%` } as React.CSSProperties}
           role="img" aria-label={`${plan.doneCount} von ${plan.total} geschafft`}>
           <span>{plan.total ? `${plan.doneCount}/${plan.total}` : "frei"}</span>
@@ -158,8 +160,8 @@ function ChildToday({ family }: { family: LiveFamily }) {
           {plan.allDone
             ? <p className="fo-kid-cheer">{plan.total > 0 ? "Alles für heute geschafft! 🌟" : "Für heute steht nichts an. 🌟"}</p>
             : <>
-                {school.length > 0 && <><h3 className="fo-live-subhead">📚 Schule</h3><MissionList tasks={school} today={range.day} /></>}
-                {missions.length > 0 && <><h3 className="fo-live-subhead">⭐ Missionen</h3><MissionList tasks={missions} today={range.day} /></>}
+                {school.length > 0 && <><h3 className="fo-live-subhead">Schule</h3><MissionList tasks={school} today={range.day} school /></>}
+                {missions.length > 0 && <><h3 className="fo-live-subhead">Jeden Tag</h3><MissionList tasks={missions} today={range.day} /></>}
               </>}
         </>}
       </section>
