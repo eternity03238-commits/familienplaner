@@ -13,6 +13,7 @@ import { dayLabel } from "../../lib/live/google-client.ts";
 import { tipsFor } from "../../lib/live/task-tips.ts";
 import { RULE_LABEL } from "../../lib/live/parent-tasks.ts";
 import { addMinutes, chime, formatLeft, pauseTimer, resumeTimer, startTimer, stopTimer, suggestMinutes, useTimer, type TimerState } from "../../lib/live/timer.ts";
+import { topicParts, useExamTopics } from "../../lib/live/exam-topics.ts";
 
 const addDays = (ymd: string, n: number) => new Date(Date.parse(`${ymd}T12:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
 export function dueHint(dueOn: string | null, today: string): string {
@@ -71,6 +72,7 @@ function TaskSheet({ task, today, onClose }: { task: Task; today: string; onClos
         <button type="button" className="fo-live-icon" aria-label="Schließen" onClick={() => ref.current?.close()}><X size={20} aria-hidden="true" /></button>
       </div>
       <p className="fo-live-small">{task.done ? "Schon erledigt ✓" : `Fällig ${dueHint(task.dueOn, today)}`}{task.subject ? ` · ${task.subject}` : ""}</p>
+      {task.planEventId && <StepTopic eventId={task.planEventId} />}
       <section aria-labelledby="sheet-how" className="fo-sheet__how">
         <h3 id="sheet-how">So gehst du vor <small>· {tips.method}</small></h3>
         <ol>{tips.steps.map(s => <li key={s}>{s}</li>)}</ol>
@@ -172,6 +174,19 @@ function Dock({ timer, left, over, onOpen }: { timer: TimerState; left: number; 
       {!over && <button type="button" className="fo-live-icon" aria-label={timer.pausedLeftMs !== null ? "Weiter" : "Pause"} onClick={() => (timer.pausedLeftMs !== null ? resumeTimer(timer) : pauseTimer(timer))}>
         {timer.pausedLeftMs !== null ? <Play size={20} aria-hidden="true" /> : <Pause size={20} aria-hidden="true" />}</button>}
       <button type="button" className="fo-live-icon" aria-label="Timer beenden" onClick={stopTimer}><X size={20} aria-hidden="true" /></button>
+    </div>
+  );
+}
+
+/** In a learning step: the full topic of its test under the short title. */
+function StepTopic({ eventId }: { eventId: string }) {
+  const topic = useExamTopics([eventId])[eventId];
+  if (!topic) return null;
+  const parts = topicParts(topic);
+  return (
+    <div className="fo-topic">
+      <p className="fo-topic__head">Was drankommt</p>
+      {parts.length > 1 ? <ul>{parts.map((p, i) => <li key={i}>{p}</li>)}</ul> : <p>{topic}</p>}
     </div>
   );
 }

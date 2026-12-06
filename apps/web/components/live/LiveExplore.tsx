@@ -9,6 +9,7 @@ import { Bell, BookOpen, Camera, CheckCircle2, ChevronRight, Eye, Loader2, Lock,
 import { useCallback, useId, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
 import { readHomeworkPhoto, type Proposal } from "../../lib/live/homework-client.ts";
 import { matchProposal } from "../../lib/live/homework-match.ts";
+import { topicParts, useExamTopics } from "../../lib/live/exam-topics.ts";
 import { notifyRequest } from "../../lib/live/push-client.ts";
 import { isSchool, planKidDay, schoolList, stepLabel, studyPlans } from "../../lib/live/kid-plan.ts";
 import { childProjects, KIND_LABEL, projectKind, suggestSteps, type ProjectKind, type StepDraft } from "../../lib/live/projects.ts";
@@ -235,13 +236,16 @@ function Progress({ done, total }: { done: number; total: number }) {
 
 /** One class test: progress over its study steps, the next step up front, all steps foldable to tick off early. */
 function StudyPlanCard({ plan, today }: { plan: ReturnType<typeof studyPlans<Task>>[number]; today: string }) {
+  const topic = useExamTopics([plan.eventId])[plan.eventId];
+  const kind = plan.steps.some(s => s.title.includes("-Test: ")) ? "Test" : "Arbeit";
   const total = plan.steps.length, left = plan.testDay === today ? "heute" : plan.testDay === addDays(today, 1) ? "morgen" : `am ${dayLabel(plan.testDay)}`;
   return (
     <article className="fo-kid-plan" aria-label={`Lernplan ${plan.subject}`}>
-      <p className="fo-kid-plan__head"><BookOpen size={20} aria-hidden="true" /><strong>{plan.subject}-Arbeit {left}</strong><span>{plan.done} von {total} ✓</span></p>
+      <p className="fo-kid-plan__head"><BookOpen size={20} aria-hidden="true" /><strong>{plan.subject}-{kind} {left}</strong><span>{plan.done} von {total} ✓</span></p>
       <div className="fo-kid-progress" role="img" aria-label={`${plan.done} von ${total} Lernschritten geschafft`}>
         <span style={{ inlineSize: `${(plan.done / total) * 100}%` }} />
       </div>
+      {topic && <TopicText topic={topic} />}
       <p className="fo-live-small">{plan.next
         ? <>Als Nächstes: <strong>{stepLabel(plan.next.title)}</strong> ({dueHint(plan.next.dueOn, today)})</>
         : "Alles gelernt – du bist bereit! 💪"}</p>
@@ -250,6 +254,17 @@ function StudyPlanCard({ plan, today }: { plan: ReturnType<typeof studyPlans<Tas
         <MissionList tasks={plan.steps.map(s => ({ ...s, title: stepLabel(s.title) }))} today={today} />
       </details>
     </article>
+  );
+}
+
+/** "Was drankommt": the full text from beste.schule and the homework diary, one line per part. */
+export function TopicText({ topic }: { topic: string }) {
+  const parts = topicParts(topic);
+  return (
+    <div className="fo-topic">
+      <p className="fo-topic__head">Was drankommt</p>
+      {parts.length > 1 ? <ul>{parts.map((p, i) => <li key={i}>{p}</li>)}</ul> : <p>{topic}</p>}
+    </div>
   );
 }
 

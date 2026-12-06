@@ -44,7 +44,7 @@ export function topicOf(title: string): string {
   const afterSubject = title.includes(":") ? title.slice(title.indexOf(":") + 1) : title;
   const dash = afterSubject.search(/\s[–-]\s|:\s/);
   const t = (dash >= 0 ? afterSubject.slice(dash).replace(/^\s*[–:-]\s*/, "") : afterSubject.replace(EXAM_WORDS, "").replace(/\blernen\b/i, "")).trim();
-  return t.replace(/\s+/g, " ").slice(0, 300);
+  return t.replace(/\s+/g, " ").slice(0, 2000);
 }
 
 export function matchProposal(p: Proposal, tasks: ExistingTask[], exams: ExamPlan[], earlier: Proposal[] = []): Match {

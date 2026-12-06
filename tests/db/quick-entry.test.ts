@@ -698,5 +698,11 @@ test("0026: long topics are cut at a word; the same child entry for the same day
     assert.equal((await q("select 1 from public.tasks where title like 'Mathe%S. 34%'")).length, 1);
     const other = (await q("select public.add_task_by_child($1, 'Mathe S. 34 Nr. 2', $2::date) id", [w.a, await day(3)]))[0].id;
     assert.notEqual(other, first, "another day is another task");
+    // The full diary text is kept (up to 2000 characters), only the step titles are short.
+    const ev = (await q("select id from public.calendar_events where source = 'beste_schule'"))[0].id as string;
+    const long = "Teilbarkeitsregeln bis 10 ohne 7, schriftlich rechnen, Potenzieren, Quadratzahlen bis 40, ".repeat(12);
+    await q("select public.add_exam_topic($1, $2)", [ev, long]);
+    assert.ok(String((await q("select topic from public.calendar_events where id = $1", [ev]))[0].topic).length > 1000, "long text kept");
+    assert.ok((await q("select title from public.tasks where plan_event_id = $1", [ev])).every(r => String(r.title).length <= 120), "titles stay short");
   });
 });

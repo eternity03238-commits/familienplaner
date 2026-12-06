@@ -12,6 +12,7 @@ import { ChildShares } from "./ChildShares.tsx";
 import { RewardsAdmin, RewardsNudge } from "./Rewards.tsx";
 import { MoodTrends } from "./MoodTrends.tsx";
 import { FamilyStats } from "./FamilyStats.tsx";
+import { useExamTopics } from "../../lib/live/exam-topics.ts";
 import { FamilyTaktColors } from "./TaktColors.tsx";
 import { useTaktColors } from "../../lib/live/look-client.ts";
 import { TaktKnot, TaktLegend, type TaktPart } from "./TaktKnot.tsx";
@@ -133,6 +134,7 @@ function LiveHome({ family }: { family: LiveFamily }) {
   const streak = taktStreak(tasks.filter(t => children.some(c => c.personId === t.childId)), range.day);
   const soon = children.flatMap(c => studyPlans(tasks.filter(t => t.childId === c.personId), range.day).map(p => ({ ...p, who: c.name })))
     .sort((x, y) => x.testDay.localeCompare(y.testDay)).slice(0, 3);
+  const topics = useExamTopics(soon.map(p => p.eventId));
   const headline = loading ? " " : open.length === 0 ? "Alle im Takt." : open.length === 1 ? "Fast im Takt." : "Heute im Takt bleiben.";
   const sub = loading ? "" : open.length === 0 ? "Euer Tag ist geschlossen. Genießt die Zeit." :
     `${open.map(p => `${p.name === "Du" ? "Dir" : p.name} fehlen noch ${p.total - p.done}`).join(", ")} – dann schließt sich euer Tag.`;
@@ -175,7 +177,8 @@ function LiveHome({ family }: { family: LiveFamily }) {
                 return (
                   <li key={p.eventId}>
                     <span className="fo-soon__date" aria-hidden="true"><small>{new Intl.DateTimeFormat("de-DE", { weekday: "short", timeZone: "UTC" }).format(d).replace(".", "")}</small><strong>{d.getUTCDate()}</strong></span>
-                    <span className="fo-soon__text"><strong>{p.subject}-{p.steps[0]?.title.includes("-Test") ? "Test" : "Arbeit"}</strong><small>{p.who} · Lernplan {p.done} von {p.steps.length}</small></span>
+                    <span className="fo-soon__text"><strong>{p.subject}-{p.steps[0]?.title.includes("-Test") ? "Test" : "Arbeit"}</strong><small>{p.who} · Lernplan {p.done} von {p.steps.length}</small>
+                      {topics[p.eventId] && <details className="fo-soon__topic"><summary>Was drankommt</summary><p>{topics[p.eventId]}</p></details>}</span>
                     <span className="fo-soon__steps" role="img" aria-label={`${p.done} von ${p.steps.length} Lernschritten`} style={{ ["--c" as string]: `var(--fo-person-${color})` } as React.CSSProperties}>
                       {p.steps.map((st, i) => <span key={i} data-done={st.done} />)}
                     </span>

@@ -24,10 +24,10 @@ const TEST = /^sonstige leistung/i;
 const ymd = (s: string) => s.slice(0, 10);
 /** Lines that look like a grade or points are never taken (an exam note can be edited after it was marked). */
 const GRADE = /\b(note|noten|zensur|punkte?|bewertung|ergebnis|durchschnitt)\b|\b[1-6]\s?[+-]?\s*$/i;
-/** The announced topic of a test or Klassenarbeit: every line of the note except grade-like ones, one line, ≤ 300 chars. */
+/** The announced topic of a test or Klassenarbeit: every line of the note except grade-like ones, one line, ≤ 2000 chars (0026). */
 export function examTopic(description?: string | null): string | null {
   const lines = (description ?? "").split(/\r?\n/).map(x => x.replace(/\s+/g, " ").trim()).filter(x => x && !GRADE.test(x));
-  const t = lines.join(" · ").replace(/^(thema|themen|inhalt|stoff)\s*:\s*/i, "").slice(0, 300).trim();
+  const t = lines.join(" · ").replace(/^(thema|themen|inhalt|stoff)\s*:\s*/i, "").slice(0, 2000).trim();
   return t || null;
 }
 const firstLine = (s?: string | null) => (s ?? "").split(/\r?\n/).map(x => x.trim()).find(Boolean)?.replace(/\s+/g, " ") ?? "";
