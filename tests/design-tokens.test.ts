@@ -69,3 +69,18 @@ test("no hard-coded hex colours in component CSS outside the scenic art blocks",
   const allowed = /fo-hero|fo-project-hero|fo-nextmove__arrow|art:/;
   assert.deepEqual(lines.filter(l => !allowed.test(l)), []);
 });
+
+test("Collage-Look (6.12.2026): ink, buttons, links and pastel fields keep WCAG contrast", () => {
+  const start = css.indexOf("Collage-Look");
+  const tail = css.slice(start);
+  const read = (sel: string) => { const i = tail.indexOf(sel); const body = tail.slice(tail.indexOf("{", i) + 1, tail.indexOf("}", i));
+    return Object.fromEntries([...body.matchAll(/--([\w-]+):\s*(#[0-9A-Fa-f]{6})/g)].map(m => [m[1], m[2].toUpperCase()])); };
+  const c = { ...read('[data-fo-theme="light"], [data-fo-theme="light"][data-fo-role], [data-fo-theme="light"][data-fo-look]'), ...read('[data-fo-theme="light"], [data-fo-theme="light"][data-fo-role="parent"]') };
+  for (const bg of ["fo-canvas", "fo-surface", "fo-surface-raised", "fo-surface-hover"]) {
+    for (const fg of ["fo-ink", "fo-ink-muted", "fo-ink-subtle", "fo-accent-school"]) assert.ok(ratio(c[fg], c[bg]) >= TEXT, `${fg} on ${bg}: ${ratio(c[fg], c[bg]).toFixed(2)}`);
+    assert.ok(ratio(c["fo-focus"], c[bg]) >= UI, `focus ring on ${bg}`);
+  }
+  assert.ok(ratio(c["fo-interactive-ink"], c["fo-interactive"]) >= TEXT, "button text on navy");
+  for (const p of ["fo-paper-lavender", "fo-paper-sand", "fo-paper-coral", "fo-paper-mint", "fo-paper-sky", "fo-paper-peach", "fo-paper-butter", "fo-paper-blue"])
+    for (const fg of ["fo-ink", "fo-ink-muted"]) assert.ok(ratio(c[fg], c[p]) >= TEXT, `${fg} on ${p}: ${ratio(c[fg], c[p]).toFixed(2)}`);
+});
