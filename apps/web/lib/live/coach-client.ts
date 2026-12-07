@@ -4,6 +4,7 @@
  * the AI is optional – every call may fail and the caller then uses prepared help.
  */
 import { useCallback, useEffect, useState } from "react";
+import { useViewAs } from "./view-as.ts";
 import { learning } from "@familyos/planning";
 import { getSupabase } from "../supabase/browser.ts";
 
@@ -15,6 +16,18 @@ function load(taskId: string): Journey | null {
   try { const j = JSON.parse(localStorage.getItem(KEY(taskId)) ?? "null") as Journey | null; return j && j.v === 1 && j.taskId === taskId ? j : null; } catch { return null; }
 }
 function save(j: Journey) { try { localStorage.setItem(KEY(j.taskId), JSON.stringify(j)); } catch { /* storage full or blocked: the journey still runs in memory */ } queueSync(j); }
+
+/* Kinderansicht für Eltern (view-as.ts): der Lernstand kommt aus learning_overview (Elternrecht, ohne Selbsteinschätzung),
+   nie aus dem Gerät der Eltern, und es wird nichts gespeichert. */
+interface OverviewRow { child_person_id: string; task_id: string; method_id: string; state: string; steps_total: number; steps_done: number; steps_skipped: number;
+  checked_correct: number; checked_total: number; asked_parent: boolean; active_minutes: number; updated_at: string }
+async function overviewOf(child: string): Promise<ServerRow[] | null> {
+  const sb = getSupabase(); if (!sb) return null;
+  const { data, error } = await sb.rpc("learning_overview");
+  if (error || !Array.isArray(data)) return null;
+  return (data as OverviewRow[]).filter(r => r.child_person_id === child)
+    .map(r => ({ ...r, self_before: null, self_after: null, client_updated_at: r.updated_at }));
+}
 
 /* ---- Server copy (migration 0030). The device stays primary; the server gets a compact snapshot when online.
    Snapshots are stamped with the journey's own updatedAt, so a late or repeated send never overwrites newer data. */
@@ -88,10 +101,22 @@ export function journeyFromServer(r: ServerRow, special: string | null): Journey
 /** Local, offline-first journey for one task. `start(method, steps)` begins (or restarts with another method).
  *  `specialFor` tells which special path a method takes for this task (needed to rebuild from the server copy). */
 export function useJourney(taskId: string, specialFor: (methodId: string) => string | null = () => null) {
-  const [j, setJ] = useState<Journey | null>(() => (typeof localStorage === "undefined" ? null : load(taskId)));
+  const viewAs = useViewAs();
+  const [j, setJ] = useState<Journey | null>(() => (viewAs || typeof localStorage === "undefined" ? null : load(taskId)));
   const [checked, setChecked] = useState<string | null>(null);
   useEffect(() => {
-    if (j || checked === taskId || !UUID.test(taskId)) return;
+    if (!viewAs || checked === taskId || !UUID.test(taskId)) return;
+    let alive = true;
+    void overviewOf(viewAs).then(rows => {
+      if (!alive) return;
+      setChecked(taskId);
+      const row = rows?.find(r => r.task_id === taskId);
+      setJ(row ? journeyFromServer(row, specialFor(row.method_id)) : null);
+    });
+    return () => { alive = false; };
+  }, [viewAs, checked, taskId, specialFor]);
+  useEffect(() => {
+    if (viewAs || j || checked === taskId || !UUID.test(taskId)) return;
     let alive = true;
     void (async () => {
       const sb = getSupabase(); if (!sb || (typeof navigator !== "undefined" && navigator.onLine === false)) return;
@@ -103,21 +128,22 @@ export function useJourney(taskId: string, specialFor: (methodId: string) => str
       if (rebuilt && !load(taskId)) { try { localStorage.setItem(KEY(taskId), JSON.stringify(rebuilt)); } catch { /* memory only */ } setJ(rebuilt); }
     })();
     return () => { alive = false; };
-  }, [j, checked, taskId, specialFor]);
+  }, [viewAs, j, checked, taskId, specialFor]);
   // Another task: reload its saved journey (state update during render, not in an effect).
   const [forTask, setForTask] = useState(taskId);
-  if (forTask !== taskId) { setForTask(taskId); setJ(typeof localStorage === "undefined" ? null : load(taskId)); }
+  if (forTask !== taskId) { setForTask(taskId); setJ(viewAs || typeof localStorage === "undefined" ? null : load(taskId)); }
   const dispatch = useCallback((e: learning.JourneyAction) => setJ(cur => {
-    if (!cur) return cur;
+    if (!cur || viewAs) return cur;
     const next = learning.reduce(cur, { ...e, now: Date.now() } as JourneyEvent);
     save(next); return next;
-  }), []);
+  }), [viewAs]);
   const start = useCallback((methodId: string, stepIds: string[], special: string | null) => {
+    if (viewAs) return;
     const now = Date.now();
     const fresh = learning.reduce(learning.newJourney(`${taskId}:${now}`, taskId, methodId, stepIds, special, now), { t: "start", now });
     save(fresh); setJ(fresh);
-  }, [taskId]);
-  const reset = useCallback(() => { clearJourney(taskId); setJ(null); }, [taskId]);
+  }, [taskId, viewAs]);
+  const reset = useCallback(() => { if (viewAs) return; clearJourney(taskId); setJ(null); }, [taskId, viewAs]);
   return { journey: j, dispatch, start, reset };
 }
 
@@ -180,15 +206,17 @@ export function mergeRecords(local: learning.JourneyRecord[], server: ServerJour
 }
 
 export function useLearningRecords() {
-  const [records, setRecords] = useState<learning.JourneyRecord[]>(() => localRecords());
+  const viewAs = useViewAs();
+  const [records, setRecords] = useState<learning.JourneyRecord[]>(() => (viewAs ? [] : localRecords()));
   useEffect(() => {
     let alive = true;
+    if (viewAs) { void overviewOf(viewAs).then(rows => { if (alive && rows) setRecords(mergeRecords([], rows)); }); return () => { alive = false; }; }
     void (async () => {
       const sb = getSupabase(); if (!sb || (typeof navigator !== "undefined" && navigator.onLine === false)) return;
       const { data, error } = await sb.rpc("my_learning_journeys");
       if (alive && !error && Array.isArray(data)) setRecords(mergeRecords(localRecords(), data as ServerJourney[]));
     })();
     return () => { alive = false; };
-  }, []);
+  }, [viewAs]);
   return records;
 }

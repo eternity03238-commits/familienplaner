@@ -223,3 +223,17 @@ html[data-fo-theme="light"] .fo-lc .fo-live-subhead { font-family: var(--fo-font
 html[data-fo-theme="light"] .fo-lc .fo-kid-missions--v2 .fo-kid-open { display: grid; grid-template-columns: minmax(0, 1fr); grid-auto-flow: row; justify-items: start; gap: 2px; }
 html[data-fo-theme="light"] .fo-lc .fo-kid-missions--v2 .fo-kid-open small { font-family: var(--fo-font); font-size: .875rem; text-align: start; }
 html[data-fo-theme="light"] .fo-lc .fo-kid-missions--v2 .fo-kid-check { color: var(--fo-ink); }
+
+/* Kinderansicht für Eltern: Kind wählen, Hinweis „nur zum Anschauen“. */
+html[data-fo-theme="light"] .fo-viewas-pick { display: flex; gap: var(--fo-space-2, 8px); margin-block-end: var(--fo-space-3, 12px); }
+html[data-fo-theme="light"] .fo-viewas-pick button {
+  flex: 1; min-block-size: 44px; border-radius: 999px; border: 2px solid var(--fo-ink); background: var(--fo-paper-sand, #F3E7CF);
+  color: var(--fo-ink); font: inherit; font-weight: 600; font-family: var(--fo-font-display); cursor: pointer;
+}
+html[data-fo-theme="light"] .fo-viewas-pick button[aria-pressed="true"] { background: var(--fo-ink); color: var(--fo-canvas); }
+html[data-fo-theme="light"] .fo-viewas-pick button:focus-visible { outline: 3px solid var(--fo-accent-school); outline-offset: 2px; }
+html[data-fo-theme="light"] .fo-viewas-note {
+  margin: 0 0 var(--fo-space-3, 12px); padding: 10px 14px; border-radius: 14px; background: var(--fo-paper-butter, #FBEFB8);
+  color: var(--fo-ink); font-size: 0.95rem; line-height: 1.35;
+}
+.fo-viewas-pick button { min-block-size: 44px; }

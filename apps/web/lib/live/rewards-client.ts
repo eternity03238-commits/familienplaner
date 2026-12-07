@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { getSupabase } from "../supabase/browser.ts";
 import { explain } from "../setup/backend.ts";
 import { useOnChange } from "./entries.ts";
+import { useViewAs } from "./view-as.ts";
 
 export interface Goal { id: string; child_person_id: string | null; title: string; kind: "stars" | "takt_days"; target: number | null; status: string; progress: number; proposed: boolean }
 export interface Stars { total: number; week: number; today: number }
@@ -17,12 +18,14 @@ async function rpc<T>(name: string, args: Record<string, unknown> = {}): Promise
 }
 
 export function useGoals() {
+  const viewAs = useViewAs();
   const [goals, setGoals] = useState<Goal[] | null>(null);
   const [tick, setTick] = useState(0);
   const reload = useCallback(() => setTick(t => t + 1), []);
   useOnChange(reload);
   useEffect(() => { let alive = true; void rpc<Goal[]>("my_reward_goals").then(r => { if (alive) setGoals(r.ok ? r.data : []); }); return () => { alive = false; }; }, [tick]);
-  return { goals, reload };
+  // Kinderansicht für Eltern: nur die Ziele dieses Kindes und die der ganzen Familie.
+  return { goals: viewAs && goals ? goals.filter(g => !g.child_person_id || g.child_person_id === viewAs) : goals, reload };
 }
 export function useStars(child: string) {
   const [stars, setStars] = useState<Stars | null>(null);
