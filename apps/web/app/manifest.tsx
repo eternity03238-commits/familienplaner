@@ -12,8 +12,8 @@ export default function manifest(): MetadataRoute.Manifest {
     start_url: ".",
     scope: ".",
     display: "standalone",
-    background_color: "#F4F5F9",
-    theme_color: "#F4F5F9",
+    background_color: "#F6F1E7",
+    theme_color: "#F6F1E7",
     // Versioned folder: iPhones cache icons per address; a new folder (v3, …) forces the new icon. Relative paths
     // keep the GitHub Pages subpath working.
     icons: [

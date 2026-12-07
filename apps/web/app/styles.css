@@ -2,7 +2,8 @@
 
 *, *::before, *::after { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; background: var(--fo-canvas); }
-body { margin: 0; background: var(--fo-canvas); color: var(--fo-ink); font-family: var(--fo-font); font-size: var(--fo-type-body); line-height: 1.5; -webkit-font-smoothing: antialiased; }
+/* iPhone (Home-Bildschirm-App, viewport-fit=cover): nichts unter Uhrzeit, Empfang und Notch. env() ist 0, wo nichts verdeckt wird. */
+body { margin: 0; padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left); background: var(--fo-canvas); color: var(--fo-ink); font-family: var(--fo-font); font-size: var(--fo-type-body); line-height: 1.5; -webkit-font-smoothing: antialiased; }
 h1, h2, h3, h4, p, dl, dd { margin: 0; }
 ul, ol { margin: 0; padding: 0; list-style: none; }
 a { color: var(--fo-interactive); text-underline-offset: .2em; }
@@ -39,7 +40,7 @@ button, input { font: inherit; color: inherit; }
 @media (min-width: 900px) {
   .fo-app { display: flex; flex-direction: column; }
   .fo-app > .fo-demo { order: 0; } .fo-app > .fo-appbar { order: 1; } .fo-app > .fo-tabbar { order: 2; } .fo-app > .fo-view { order: 3; }
-  .fo-tabbar { position: sticky; inset-block: 0 auto; padding: 6px 16px; border-block-start: 0; border-block-end: 1px solid var(--fo-stroke); }
+  .fo-tabbar { position: sticky; inset-block: env(safe-area-inset-top) auto; padding: 6px 16px; border-block-start: 0; border-block-end: 1px solid var(--fo-stroke); }
   .fo-tabbar ul { max-inline-size: 1080px; grid-auto-columns: max-content; justify-content: start; }
   .fo-app--child .fo-tabbar ul { max-inline-size: 560px; }
   .fo-tabbar a { grid-auto-flow: column; align-items: center; min-block-size: var(--fo-touch); padding: 0 var(--fo-space-4); font-size: var(--fo-type-small); }
@@ -413,7 +414,7 @@ button, input { font: inherit; color: inherit; }
 @media (prefers-reduced-motion: no-preference) { .fo-ticket__burst { animation: fo-burst 600ms var(--fo-ease); } }
 @keyframes fo-burst { 0% { transform: scale(.4); opacity: 0; } 70% { transform: scale(1.12); opacity: 1; } 100% { transform: scale(1); } }
 .fo-pair { min-height: 100svh; background: var(--fo-canvas); color: var(--fo-ink); }
-.fo-pair__hero { min-height: 100svh; display: grid; align-content: end; padding: max(24px, env(safe-area-inset-top)) 20px max(28px, env(safe-area-inset-bottom)); }
+.fo-pair__hero { min-height: calc(100svh - env(safe-area-inset-top)); display: grid; align-content: end; padding: 24px 20px max(28px, env(safe-area-inset-bottom)); }
 .fo-pair__card { box-sizing: border-box; overflow-wrap: anywhere; position: relative; display: grid; gap: var(--fo-space-3); max-width: 440px; width: 100%; margin-inline: auto; padding: var(--fo-space-5); border-radius: var(--fo-radius-xl); background: var(--fo-art-scrim); color: var(--fo-on-art); }
 .fo-pair__card h1 { margin: 0; font-size: clamp(30px, 8vw, 40px); line-height: 1.05; }
 .fo-pair__card p { margin: 0; }
@@ -444,7 +445,7 @@ button, input { font: inherit; color: inherit; }
 @keyframes fo-sparkle { 0% { transform: scale(.3) rotate(0); opacity: 0; } 40% { transform: scale(1.3) rotate(25deg); opacity: 1; } 100% { transform: scale(1) rotate(0); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .fo-kid-progress span { transition: none; } }
 /* Pairing screen: the original art fills the whole screen (overrides the Explore hero box from art-v3.css). */
-.fo-art-enabled.fo-hero.fo-pair__hero { aspect-ratio: auto; align-content: end; padding: max(24px, env(safe-area-inset-top)) 20px max(28px, env(safe-area-inset-bottom)); max-block-size: none; min-block-size: 100svh; margin: 0; border-radius: 0; position: relative; isolation: isolate; overflow: hidden; }
+.fo-art-enabled.fo-hero.fo-pair__hero { aspect-ratio: auto; align-content: end; padding: 24px 20px max(28px, env(safe-area-inset-bottom)); max-block-size: none; min-block-size: calc(100svh - env(safe-area-inset-top)); margin: 0; border-radius: 0; position: relative; isolation: isolate; overflow: hidden; }
 .fo-art-enabled.fo-hero.fo-pair__hero::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(0deg, var(--fo-art-scrim) 0%, transparent 70%); pointer-events: none; }
 /* The phone full-bleed rule of art-v3 (negative margins inside the app frame) does not apply on the standalone pairing page. */
 main.fo-pair .fo-art-enabled.fo-hero.fo-pair__hero { margin-inline: 0; inline-size: 100%; box-sizing: border-box; }
