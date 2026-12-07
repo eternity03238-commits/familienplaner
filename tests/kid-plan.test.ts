@@ -68,3 +68,10 @@ test("repeating school tasks: only their own day, last in the list, once on the 
   assert.deepEqual(withHw.today.map(x => x.id), ["hw2", "e3"], "homework first, daily task last");
   assert.deepEqual(schoolList(tasks, today).map(x => x.id), ["hw", "e3"], "series shown once, after homework");
 });
+
+test("the day count is only today's own tasks: overdue is listed but not counted, yesterday's ticks don't count", () => {
+  const p = planKidDay([T("Mathe", TODAY), T("Lesen", TODAY, true), T("Alt", "2026-12-05"), T("Gestern", "2026-12-06", true), T("Plank", TODAY, false, "s1")], TODAY);
+  assert.deepEqual([p.doneCount, p.total, p.open], [1, 3, 2]);
+  assert.deepEqual(p.late.map(t => t.id), ["Alt"]);
+  assert.deepEqual(p.today.map(t => t.id), ["Alt", "Mathe", "Plank"]);
+});

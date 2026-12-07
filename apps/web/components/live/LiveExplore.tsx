@@ -203,7 +203,9 @@ function ChildToday({ family }: { family: LiveFamily }) {
           <KidStarChip me={me.personId} />
         </div>
         <h1 id="kid-hello">Hallo {me.name}!</h1>
-        <p className="fo-lc-claim">{loading ? "" : plan.total === 0 ? "Heute ist frei." : plan.allDone ? "Geschafft! Für heute ist alles erledigt." : `Noch ${plan.today.length} ${plan.today.length === 1 ? "Aufgabe" : "Aufgaben"} für heute.`}</p>
+        <p className="fo-lc-claim">{loading ? "" : plan.allDone ? (plan.total === 0 ? "Heute ist frei." : "Geschafft! Für heute ist alles erledigt.")
+          : plan.open === 0 ? `Heute alles geschafft! Noch ${plan.late.length === 1 ? "eine Sache" : `${plan.late.length} Sachen`} von früher.`
+          : `Noch ${plan.open} ${plan.open === 1 ? "Aufgabe" : "Aufgaben"} für heute.`}</p>
         {!ev.loading && todays.length > 0 && <p className="fo-home-events">{todays.slice(0, 2).map(e => `${e.allDay ? "" : `${timeOf(e.startsAt!)} `}${e.title}`).join(" · ")}</p>}
         <div className="fo-home-takt">
           <TaktKnot size={72} label="Familien-Takt: dein Teil leuchtet" mutedOthers={me.personId}
@@ -211,7 +213,7 @@ function ChildToday({ family }: { family: LiveFamily }) {
               ? { id: m.personId, name: m.name, color: myColor, done: plan.doneCount, total: plan.total }
               : { id: m.personId, name: "", color: famColors[m.personId] ?? "violet", done: 1, total: 1 })} />
           <span>
-            <strong>{plan.total ? `${plan.doneCount} von ${plan.total} geschafft` : "Heute frei"}</strong>
+            <strong>{plan.total ? (plan.doneCount === plan.total ? "Alles für heute geschafft" : `${plan.doneCount} von ${plan.total} geschafft`) : "Heute frei"}</strong>
             <span className="fo-home-bar" style={{ ["--c" as string]: `var(--fo-person-${myColor})`, ["--p" as string]: `${plan.total ? Math.round((plan.doneCount / plan.total) * 100) : 100}%` } as React.CSSProperties}
               role="img" aria-label={`${plan.doneCount} von ${plan.total} geschafft`}><span /></span>
             {streak >= 2 && <small>{streak} Tage in Folge alles geschafft</small>}
