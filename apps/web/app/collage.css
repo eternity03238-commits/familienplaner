@@ -1,0 +1,329 @@
+/*
+ * Collage-Look für die ganze App (Freigabe Katharina 6.12.2026: „für alles“).
+ * Vorlage: docs/learning-coach/design/a_clean_infographic_app_concept_collage_in_a_brigh.png
+ * – cremefarbenes Papier, blaue und gelbe Pinselstriche in den Ecken (public/brand/collage, eigene Vektorzeichnung),
+ * – runde dunkelblaue Überschriften (Fredoka), dunkelblaue Pillen-Knöpfe, weiße Karten mit weichem Schatten,
+ * – Pastellflächen mit kleinem Bild statt großer weißer Kacheln.
+ * Nur im hellen Thema; Farben ausschließlich über Tokens (app/tokens.css).
+ */
+
+/* Papier und Pinselrahmen (ersetzt die gemalten Farbflecken des Skizzenbuchs) */
+html[data-fo-theme="light"] { background: var(--fo-canvas); }
+html[data-fo-theme="light"] body::before, html[data-fo-theme="light"] body::after {
+  inset: 0; inline-size: auto; block-size: auto; border-radius: 0; opacity: 1;
+}
+html[data-fo-theme="light"] body::before {
+  background: url("/brand/collage/brush-tl-blue.svg") left top / 150px no-repeat, url("/brand/collage/brush-tr-yellow.svg") right top / 150px no-repeat;
+}
+html[data-fo-theme="light"] body::after {
+  background: url("/brand/collage/brush-bl-yellow.svg") left bottom 64px / 140px no-repeat, url("/brand/collage/brush-br-blue.svg") right bottom 64px / 140px no-repeat;
+}
+
+/* Schrift: runde Überschriften in Tinte */
+html[data-fo-theme="light"] :is(h1, h2, h3, .fo-viewhead h1, .fo-tile__title, .fo-live-subhead, .fo-coach-pair, .fo-coach-focus__time, .fo-coach-task, .fo-kid-hello h1) {
+  font-family: var(--fo-font-display); font-weight: 600; letter-spacing: -.01em; color: var(--fo-ink);
+}
+html[data-fo-theme="light"] .fo-viewhead h1 { font-size: 2rem; line-height: 1.1; }
+html[data-fo-theme="light"] .fo-eyebrow { text-transform: none; letter-spacing: 0; font-family: var(--fo-font-display); font-weight: 500; font-size: .9375rem; }
+
+/* Knöpfe: dunkelblaue Pillen, runde Schrift */
+html[data-fo-theme="light"] .fo-button { border-radius: 999px; font-family: var(--fo-font-display); font-weight: 600; font-size: 1rem; padding-inline: 20px; }
+html[data-fo-theme="light"] .fo-button--primary { box-shadow: 0 4px 0 color-mix(in srgb, var(--fo-interactive) 70%, black); }
+html[data-fo-theme="light"] .fo-button--secondary, html[data-fo-theme="light"] .fo-button--quiet { background: var(--fo-surface-raised); border: 2px solid var(--fo-stroke); color: var(--fo-ink); }
+html[data-fo-theme="light"] .fo-live-link { font-family: var(--fo-font-display); font-weight: 600; color: var(--fo-accent-school); }
+
+/* Karten: weiß, weich, ohne Rand */
+html[data-fo-theme="light"] :is(.fo-tile, .fo-coach-card, .fo-coach-hero, .fo-stat-card, .fo-settings__group, .fo-agenda, .fo-month, .fo-mood-chart, .fo-mood-weeks, .fo-learn-child, .fo-kid-plan, .fo-kid-peek, .fo-sheet) {
+  background: var(--fo-surface-raised); border: 0; box-shadow: var(--fo-shadow-soft);
+}
+
+/* Tab-Leiste: Papier, aktiver Tab dunkelblau */
+html[data-fo-theme="light"] .fo-tabbar { background: color-mix(in srgb, var(--fo-canvas) 94%, transparent); border-block-start: 0; box-shadow: 0 -6px 18px rgba(36, 59, 80, .06); }
+html[data-fo-theme="light"] .fo-tabbar a { font-family: var(--fo-font-display); font-weight: 500; font-size: 12px; color: var(--fo-ink-muted); }
+html[data-fo-theme="light"] .fo-tabbar a[aria-current="page"] { color: var(--fo-interactive-ink); background: var(--fo-interactive); border-radius: 16px; }
+
+/* Auswahl-Chips: Pillen mit Tinte */
+html[data-fo-theme="light"] .fo-coach-choices button { border-width: 2px; font-family: var(--fo-font-display); font-weight: 500; }
+html[data-fo-theme="light"] .fo-coach-choices button[aria-pressed="true"] { background: var(--fo-interactive); color: var(--fo-interactive-ink); border-color: var(--fo-interactive); }
+
+/* Pastelltöne für Flächen (Kacheln, Zeilen, Bildrahmen) */
+[data-tone="lavender"] { --tone: var(--fo-paper-lavender, var(--fo-surface-hover)); }
+[data-tone="mango"] { --tone: var(--fo-paper-sand, var(--fo-surface-hover)); }
+[data-tone="coral"] { --tone: var(--fo-paper-coral, var(--fo-surface-hover)); }
+[data-tone="mint"] { --tone: var(--fo-paper-mint, var(--fo-surface-hover)); }
+[data-tone="sky"] { --tone: var(--fo-paper-sky, var(--fo-surface-hover)); }
+[data-tone="peach"] { --tone: var(--fo-paper-peach, var(--fo-surface-hover)); }
+
+/* ── Lerncoach nach der Collage ─────────────────────────────────────────────────────────────────── */
+.fo-lc { display: grid; gap: var(--fo-space-3); }
+.fo-lc h1, .fo-lc h2, .fo-lc h3, .fo-lc-h, .fo-lc-h3 { font-family: var(--fo-font-display); font-weight: 600; color: var(--fo-ink); margin: 0; }
+.fo-lc-h { font-size: 1.75rem; text-align: center; line-height: 1.15; }
+.fo-lc-h3 { font-size: 1.25rem; margin-block-start: var(--fo-space-2); }
+.fo-lc-card { display: grid; gap: var(--fo-space-3); padding: var(--fo-space-4); border-radius: 24px; background: var(--fo-surface-raised); box-shadow: var(--fo-shadow-soft); }
+.fo-lc-card > h2 { font-size: 1.375rem; }
+.fo-lc-note { color: var(--fo-ink-muted); text-align: center; }
+
+/* Kopfzeile: Pfeil, Titel mittig, Schrittzahl */
+.fo-lc-bar { display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; min-block-size: 44px; }
+.fo-lc-bar > span { text-align: center; font-family: var(--fo-font-display); font-weight: 600; font-size: 1.375rem; color: var(--fo-ink); overflow-wrap: anywhere; }
+.fo-lc-bar > small { justify-self: end; font-family: var(--fo-font-display); color: var(--fo-ink-muted); font-size: .9375rem; }
+.fo-lc-back { display: grid; place-items: center; inline-size: 44px; block-size: 44px; border-radius: 50%; color: var(--fo-ink); }
+.fo-lc-back:focus-visible { outline: none; box-shadow: var(--fo-ring); }
+
+/* Aufgabenkarte (Ansicht 3: „20 neue Vokabeln“) */
+.fo-lc-task { display: grid; gap: 6px; padding: var(--fo-space-4); border-radius: 24px; background: var(--tone); }
+.fo-lc-task h1 { font-size: 2rem; line-height: 1.15; overflow-wrap: anywhere; }
+.fo-lc-task p { display: flex; align-items: center; gap: 8px; color: var(--fo-ink); }
+
+/* Lernstrategie (Ansicht 3) */
+.fo-lc-strategy { display: grid; grid-template-columns: 96px 1fr; align-items: center; gap: var(--fo-space-3); padding: var(--fo-space-3); border-radius: 20px; background: var(--tone); }
+.fo-lc-strategy .fo-coach-art { inline-size: 96px; border-radius: 14px; mix-blend-mode: darken; background: transparent; }
+.fo-lc-strategy > span { display: grid; gap: 4px; min-inline-size: 0; }
+.fo-lc-strategy strong { font-family: var(--fo-font-display); font-weight: 600; font-size: 1.25rem; }
+.fo-lc-strategy small { font-size: .9375rem; line-height: 1.35; }
+
+/* Dein Lernweg heute (Ansicht 4) */
+.fo-lc-path { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.fo-lc-path li { display: grid; grid-template-columns: 30px 1fr 28px; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 18px; background: var(--tone); color: var(--fo-ink); }
+.fo-lc-path li > span { display: grid; gap: 1px; min-inline-size: 0; }
+.fo-lc-path strong { font-family: var(--fo-font-display); font-weight: 500; font-size: 1.0625rem; overflow-wrap: anywhere; }
+.fo-lc-path small { color: var(--fo-ink-muted); }
+.fo-lc-path li[data-now="true"] { box-shadow: inset 0 0 0 2px var(--fo-ink); }
+.fo-lc-tick { display: grid; place-items: center; inline-size: 26px; block-size: 26px; border-radius: 7px; border: 2px solid var(--fo-ink); background: var(--fo-surface-raised); color: var(--fo-interactive-ink); }
+.fo-lc-tick[data-on="true"] { background: var(--fo-accent-school); border-color: var(--fo-accent-school); }
+
+/* Bild auf Pastellfläche */
+.fo-lc-art { display: grid; place-items: center; padding: var(--fo-space-2); border-radius: 22px; background: var(--tone); }
+.fo-lc-art .fo-coach-art { mix-blend-mode: darken; background: transparent; border-radius: 16px; }
+.fo-lc-art[data-size="hero"] .fo-coach-art { inline-size: 100%; max-inline-size: 300px; }
+html .fo-lc-title { text-align: center; font-size: 1.625rem; }
+.fo-lc-lead { text-align: center; }
+
+/* Segment-Fortschritt (Ansicht 7) */
+html[data-fo-theme="light"] .fo-coach-progress { gap: 8px; }
+html[data-fo-theme="light"] .fo-coach-progress span { flex: 1; block-size: 10px; border-radius: 5px; background: var(--fo-stroke); }
+html[data-fo-theme="light"] .fo-coach-progress span[data-on="true"] { background: var(--fo-accent-school); }
+html[data-fo-theme="light"] .fo-coach-progress span[data-now="true"] { background: var(--fo-ink); }
+
+/* Eselsbrücke (Ansicht 5) */
+html .fo-coach-pair { font-size: 2.25rem !important; text-align: center; }
+.fo-lc-hook { display: grid; grid-template-columns: 24px 1fr; align-items: start; gap: 10px; padding: 12px 14px; border-radius: 16px; border: 2px solid var(--fo-stroke); background: var(--fo-surface-raised); color: var(--fo-ink-muted); }
+.fo-lc-hook textarea { border: 0; background: transparent; font: inherit; color: var(--fo-ink); resize: vertical; min-block-size: 2.5em; }
+.fo-lc-hook:focus-within { box-shadow: var(--fo-ring); }
+.fo-lc-hook textarea:focus { outline: none; }
+
+/* Gedächtnispalast (Ansicht 6): nummerierte Räume auf dem Haus */
+.fo-lc-house { position: relative; margin: 0; }
+.fo-lc-house__n { position: absolute; display: grid; place-items: center; inline-size: 34px; block-size: 34px; border-radius: 50%; background: var(--fo-ink); color: var(--fo-surface-raised); font-family: var(--fo-font-display); font-weight: 600; font-size: 1.125rem; box-shadow: 0 0 0 3px var(--fo-surface-raised); }
+.fo-lc-house__n--0 { inset-inline-start: 26%; inset-block-start: 44%; } .fo-lc-house__n--1 { inset-inline-start: 64%; inset-block-start: 40%; }
+.fo-lc-house__n--2 { inset-inline-start: 26%; inset-block-start: 70%; } .fo-lc-house__n--3 { inset-inline-start: 64%; inset-block-start: 70%; }
+html[data-fo-theme="light"] .fo-coach-stations li { background: transparent; padding-inline: 0; font-family: var(--fo-font-display); font-size: 1.125rem; }
+html[data-fo-theme="light"] .fo-coach-stations .fo-coach-plan__n { background: var(--fo-ink); color: var(--fo-surface-raised); }
+
+/* Mindmap (Ansicht 8): dunkle Mitte, vier Pastell-Äste, geschwungene farbige Linien */
+html[data-fo-theme="light"] .fo-mindmap { background: transparent; padding: var(--fo-space-2) 0; row-gap: 28px; }
+html[data-fo-theme="light"] .fo-mindmap__c { background: var(--fo-ink); color: var(--fo-surface-raised); font-family: var(--fo-font-display); font-weight: 600; font-size: 1.375rem; padding: 14px 28px; }
+html[data-fo-theme="light"] .fo-mindmap__b { border-radius: 22px; padding: 12px; font-family: var(--fo-font-display); }
+html[data-fo-theme="light"] .fo-mindmap__b strong { font-weight: 600; font-size: 1.0625rem; }
+html[data-fo-theme="light"] .fo-mindmap__b--1 { background: var(--fo-paper-sky); } html[data-fo-theme="light"] .fo-mindmap__b--3 { background: var(--fo-paper-coral); }
+.fo-mindmap__lines path { fill: none; stroke-width: 4; vector-effect: non-scaling-stroke; stroke-linecap: round; stroke: var(--fo-ink-muted); }
+html[data-fo-theme="light"] .fo-mindmap__lines path[data-tone="mango"] { stroke: var(--fo-paper-butter); }
+html[data-fo-theme="light"] .fo-mindmap__lines path[data-tone="sky"] { stroke: var(--fo-paper-blue); }
+html[data-fo-theme="light"] .fo-mindmap__lines path[data-tone="mint"] { stroke: color-mix(in srgb, var(--fo-paper-mint) 60%, var(--fo-success)); }
+html[data-fo-theme="light"] .fo-mindmap__lines path[data-tone="coral"] { stroke: var(--fo-paper-orange); }
+.fo-mindmap__lines line { display: none; }
+
+/* Start (Ansichten 1 und 2) */
+.fo-lc-splash { display: grid; justify-items: center; gap: var(--fo-space-2); padding: var(--fo-space-4) var(--fo-space-3) var(--fo-space-2); text-align: center; }
+.fo-lc-brand { font-family: var(--fo-font-display); font-weight: 600; font-size: 3rem; line-height: 1; color: var(--fo-ink); margin: 0; }
+.fo-lc-pill { margin: 0; padding: 6px 20px; border-radius: 999px; background: var(--fo-ink); color: var(--fo-surface-raised); font-family: var(--fo-font-display); font-weight: 600; font-size: 1.5rem; }
+.fo-lc-claim { margin: 0; font-family: var(--fo-font-display); font-weight: 500; font-size: 1.375rem; line-height: 1.25; color: var(--fo-ink); max-inline-size: 18ch; }
+.fo-lc-splash .fo-coach-art--hero { max-inline-size: 280px; background: transparent; }
+.fo-lc-splash--small .fo-lc-claim { font-size: 1.0625rem; max-inline-size: 30ch; color: var(--fo-ink-muted); }
+.fo-lc-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-block-start: var(--fo-space-3); }
+.fo-lc-tiles a { display: grid; justify-items: center; align-content: center; gap: 4px; min-block-size: 150px; padding: 10px 8px; border-radius: 22px; background: var(--tone); color: var(--fo-ink); text-decoration: none; text-align: center; font-family: var(--fo-font-display); font-weight: 600; font-size: 1.25rem; line-height: 1.15; }
+.fo-lc-tiles .fo-coach-art--card { inline-size: 104px; border-radius: 12px; mix-blend-mode: darken; background: transparent; }
+.fo-lc-tile-icon { color: var(--fo-ink); inline-size: 64px; block-size: 64px; margin-block: 6px; }
+.fo-lc-tiles a:focus-visible { outline: none; box-shadow: var(--fo-ring); }
+.fo-lc-rows { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.fo-lc-rows a { display: flex; align-items: center; gap: 12px; padding: 8px 12px; border-radius: 16px; background: var(--tone); color: var(--fo-ink); text-decoration: none; font-family: var(--fo-font-display); font-weight: 500; font-size: 1.0625rem; min-block-size: 56px; }
+.fo-lc-rows .fo-coach-art--thumb { mix-blend-mode: darken; background: transparent; }
+.fo-lc-rows a:focus-visible { outline: none; box-shadow: var(--fo-ring); }
+
+/* Methodenkoffer (Ansicht 9) */
+.fo-lc-skills { list-style: none; margin: 0; padding: 0; display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; }
+.fo-lc-skills li { flex: none; display: grid; justify-items: center; gap: 2px; padding: 8px 10px; border-radius: 16px; background: var(--tone); font-family: var(--fo-font-display); font-size: .8125rem; font-weight: 500; text-align: center; }
+.fo-lc-skills .fo-coach-art--thumb { mix-blend-mode: darken; background: transparent; }
+.fo-lc-kit { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.fo-lc-kit li { display: grid; grid-template-columns: 56px 1fr auto; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 18px; background: var(--fo-surface-raised); box-shadow: 0 2px 8px rgba(36, 59, 80, .06); }
+.fo-lc-kit__icon { display: grid; place-items: center; inline-size: 56px; block-size: 56px; border-radius: 14px; background: var(--tone); }
+.fo-lc-kit__icon .fo-coach-art--thumb { mix-blend-mode: darken; background: transparent; }
+.fo-lc-kit__text { display: grid; gap: 3px; min-inline-size: 0; }
+.fo-lc-kit__text strong { font-family: var(--fo-font-display); font-weight: 600; font-size: 1.0625rem; }
+.fo-lc-kit__text small { color: var(--fo-ink-muted); line-height: 1.3; }
+.fo-lc-kit em { font-style: normal; font-family: var(--fo-font-display); font-weight: 600; color: var(--fo-ink); }
+.fo-lc-bar4 { display: block; block-size: 8px; border-radius: 4px; background: var(--fo-surface-hover); overflow: hidden; }
+.fo-lc-bar4 > span { display: block; block-size: 100%; border-radius: 4px; background: color-mix(in srgb, var(--tone) 35%, var(--fo-accent-school)); }
+
+/* Lernentwicklung (Ansicht 10) */
+.fo-lc-stair { list-style: none; margin: var(--fo-space-4) 0 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); align-items: end; gap: 6px; }
+.fo-lc-stair li { position: relative; display: grid; justify-items: center; align-content: start; gap: 2px; padding: 12px 4px; border-radius: 12px 12px 6px 6px; background: var(--tone); color: var(--fo-ink); text-align: center; opacity: .55; }
+.fo-lc-stair li[data-on="true"] { opacity: 1; }
+.fo-lc-stair li:nth-child(1) { min-block-size: 96px; } .fo-lc-stair li:nth-child(2) { min-block-size: 128px; }
+.fo-lc-stair li:nth-child(3) { min-block-size: 160px; } .fo-lc-stair li:nth-child(4) { min-block-size: 196px; }
+.fo-lc-stair li:nth-child(4) { --tone: var(--fo-paper-blue); } .fo-lc-stair li:nth-child(3) { --tone: var(--fo-paper-butter); }
+.fo-lc-stair strong { font-family: var(--fo-font-display); font-weight: 600; font-size: 2rem; line-height: 1; }
+.fo-lc-stair span { font-family: var(--fo-font-display); font-weight: 500; font-size: .875rem; line-height: 1.15; overflow-wrap: anywhere; hyphens: auto; }
+.fo-lc-stair small { font-size: .75rem; color: var(--fo-ink-muted); }
+.fo-lc-stair__check { position: absolute; inset-block-start: -18px; display: grid; place-items: center; inline-size: 34px; block-size: 34px; border-radius: 50%; background: var(--fo-ink); color: var(--fo-surface-raised); box-shadow: 0 0 0 3px var(--fo-surface-raised); }
+.fo-lc-now { display: grid; grid-template-columns: 56px 1fr; gap: 12px; align-items: center; padding: var(--fo-space-3); border-radius: 18px; background: var(--fo-canvas); }
+.fo-lc-now > span { display: grid; gap: 4px; }
+.fo-lc-now strong { font-family: var(--fo-font-display); font-weight: 600; font-size: 1.25rem; }
+.fo-lc-now .fo-coach-art--thumb { inline-size: 56px; block-size: 42px; mix-blend-mode: darken; background: transparent; }
+.fo-coach-wins .fo-lc-art { padding: 4px; }
+
+/* Mehr-Bereich (Ziel, Selbstcheck, andere Methoden) */
+.fo-lc-more { padding: 4px var(--fo-space-3); border-radius: 18px; background: var(--fo-surface-raised); }
+.fo-lc-more summary { min-block-size: 44px; display: flex; align-items: center; cursor: pointer; font-family: var(--fo-font-display); font-weight: 600; color: var(--fo-accent-school); }
+.fo-lc-more[open] { display: grid; gap: var(--fo-space-3); padding-block-end: var(--fo-space-3); }
+.fo-lc-alts { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.fo-lc-alts .fo-live-link { display: grid; justify-items: start; text-align: start; }
+.fo-lc-alts small { font-weight: 400; color: var(--fo-ink-muted); font-family: var(--fo-font); }
+html[data-fo-theme="light"] .fo-coach-main { font-size: 1.25rem; min-block-size: 56px; }
+.fo-lc-lead { font-size: 1.125rem; line-height: 1.4; }
+html[data-fo-theme="light"] .fo-coach-action { font-family: var(--fo-font-display); font-weight: 400; }
+html .fo-lc-title { font-size: 1.875rem; }
+
+/* ── Kinder-Startseite „Heute“ im Lerncoach-Look ───────────────────────────────────────────────── */
+.fo-home-hero { display: grid; gap: var(--fo-space-2); padding: var(--fo-space-4); border-radius: 26px; background: var(--fo-surface-raised); box-shadow: var(--fo-shadow-soft); }
+.fo-home-hero__top { display: flex; align-items: center; justify-content: space-between; gap: var(--fo-space-2); }
+.fo-home-hero h1 { font-family: var(--fo-font-display); font-weight: 600; font-size: 2.5rem; line-height: 1.05; color: var(--fo-ink); margin: 0; }
+.fo-home-hero .fo-lc-claim { max-inline-size: none; font-size: 1.25rem; }
+html .fo-home-date { font-family: var(--fo-font-display); font-weight: 500; color: var(--fo-ink-muted); margin: 0; }
+.fo-home-events { margin: 0; color: var(--fo-ink-muted); }
+.fo-home-takt { display: grid; grid-template-columns: 72px 1fr; align-items: center; gap: var(--fo-space-3); padding: var(--fo-space-3); border-radius: 20px; background: var(--fo-paper-lavender, var(--fo-surface-hover)); }
+.fo-home-takt > span { display: grid; gap: 6px; min-inline-size: 0; }
+.fo-home-takt strong { font-family: var(--fo-font-display); font-weight: 600; font-size: 1.25rem; color: var(--fo-ink); }
+.fo-home-takt small { color: var(--fo-ink-muted); }
+.fo-home-bar { display: block; block-size: 14px; border-radius: 7px; background: var(--fo-surface-raised); overflow: hidden; }
+.fo-home-bar > span { display: block; block-size: 100%; inline-size: var(--p); border-radius: 7px; background: var(--fo-ink); }
+.fo-takt-help summary { font-family: var(--fo-font-display); font-weight: 500; color: var(--fo-accent-school); min-block-size: 44px; display: flex; align-items: center; cursor: pointer; }
+.fo-home-done { display: grid; justify-items: center; gap: var(--fo-space-2); text-align: center; }
+.fo-home-done .fo-lc-art .fo-coach-art--card { inline-size: 180px; }
+
+/* Aufgabenlisten als Pastell-Zeilen (Heute, Planer) */
+html[data-fo-theme="light"] .fo-lc .fo-kid-missions { display: grid; gap: 8px; }
+html[data-fo-theme="light"] .fo-lc .fo-kid-missions > li { border-radius: 18px; background: var(--fo-paper-sand); border: 0; overflow: hidden; }
+html[data-fo-theme="light"] .fo-lc .fo-kid-missions > li:nth-child(2n) { background: var(--fo-paper-coral); }
+html[data-fo-theme="light"] .fo-lc .fo-kid-missions > li:nth-child(3n) { background: var(--fo-paper-sky); }
+html[data-fo-theme="light"] .fo-lc .fo-kid-missions strong { font-family: var(--fo-font-display); font-weight: 500; font-size: 1.0625rem; }
+html[data-fo-theme="light"] .fo-lc .fo-live-subhead { font-family: var(--fo-font-display); font-weight: 600; font-size: 1.0625rem; color: var(--fo-ink-muted); margin: var(--fo-space-1) 0 0; }
+.fo-plan-proj { text-decoration: none; color: var(--fo-ink); }
+.fo-plan-proj:focus-visible { outline: none; box-shadow: var(--fo-ring); }
+html[data-fo-theme="light"] .fo-lc .fo-kid-missions--v2 .fo-kid-open { display: grid; grid-template-columns: minmax(0, 1fr); grid-auto-flow: row; justify-items: start; gap: 2px; }
+html[data-fo-theme="light"] .fo-lc .fo-kid-missions--v2 .fo-kid-open small { font-family: var(--fo-font); font-size: .875rem; text-align: start; }
+html[data-fo-theme="light"] .fo-lc .fo-kid-missions--v2 .fo-kid-check { color: var(--fo-ink); }
+
+/* Kinderansicht für Eltern: Kind wählen, Hinweis „nur zum Anschauen“. */
+html[data-fo-theme="light"] .fo-viewas-pick { display: flex; gap: var(--fo-space-2, 8px); margin-block-end: var(--fo-space-3, 12px); }
+html[data-fo-theme="light"] .fo-viewas-pick button {
+  flex: 1; min-block-size: 44px; border-radius: 999px; border: 2px solid var(--fo-ink); background: var(--fo-paper-sand, #F3E7CF);
+  color: var(--fo-ink); font: inherit; font-weight: 600; font-family: var(--fo-font-display); cursor: pointer;
+}
+html[data-fo-theme="light"] .fo-viewas-pick button[aria-pressed="true"] { background: var(--fo-ink); color: var(--fo-canvas); }
+html[data-fo-theme="light"] .fo-viewas-pick button:focus-visible { outline: 3px solid var(--fo-accent-school); outline-offset: 2px; }
+html[data-fo-theme="light"] .fo-viewas-note {
+  margin: 0 0 var(--fo-space-3, 12px); padding: 10px 14px; border-radius: 14px; background: var(--fo-paper-butter, #FBEFB8);
+  color: var(--fo-ink); font-size: 0.95rem; line-height: 1.35;
+}
+.fo-viewas-pick button { min-block-size: 44px; }
+
+/* „Rückgängig“ nach Abhaken / Wieder öffnen: über der Tab-Leiste, über dem Timer. */
+.fo-undo {
+  position: fixed; inset-inline: 12px; inset-block-end: calc(80px + env(safe-area-inset-bottom)); z-index: 45;
+  display: flex; align-items: center; gap: 12px; max-inline-size: 536px; margin-inline: auto; padding: 10px 10px 10px 16px;
+  border-radius: 18px; background: var(--fo-ink); color: var(--fo-canvas); box-shadow: 0 10px 28px rgb(36 59 80 / .28);
+  animation: fo-undo-in .22s ease-out;
+}
+.fo-undo span { flex: 1; min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
+.fo-undo button {
+  flex: none; display: inline-flex; align-items: center; gap: 6px; min-block-size: 44px; padding: 0 14px; border: 0; border-radius: 999px;
+  background: var(--fo-paper-butter, #F2C35E); color: #243B50; font: inherit; font-weight: 700; cursor: pointer;
+}
+.fo-undo button:focus-visible { outline: 3px solid var(--fo-paper-butter, #F2C35E); outline-offset: 2px; }
+@keyframes fo-undo-in { from { transform: translateY(12px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .fo-undo { animation: none; } }
+
+/* ---- Eltern-Startseite „Familien-Cockpit“ (7.12.2026): Satz + kleines Takt-Logo, Personenkarten mit Ring,
+   „Braucht dich“, Wochenband. Farben nur über Tokens; die Personenfarbe kommt als --c aus der Takt-Farbe. ---- */
+.fo-cockpit { display: grid; gap: 18px; }
+.fo-cockpit h2 { margin: 0 0 8px; font-family: var(--fo-font-display); font-size: 1.15rem; font-weight: 600; }
+.fo-cockpit-head { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: start; }
+.fo-cockpit-head__meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: var(--fo-ink-muted); font-size: .9rem; }
+.fo-cockpit-chip { padding: 2px 10px; border-radius: 999px; background: var(--fo-paper-sand, var(--fo-surface)); color: var(--fo-ink); font-size: .8rem; font-weight: 600; }
+.fo-cockpit[data-part="evening"] .fo-cockpit-chip { background: var(--fo-ink); color: var(--fo-canvas); }
+.fo-cockpit-head h1 { margin: 6px 0 4px; font-family: var(--fo-font-display); font-size: clamp(1.6rem, 7vw, 2.1rem); line-height: 1.1; font-weight: 600; letter-spacing: -.01em; }
+.fo-cockpit-head p { margin: 0; color: var(--fo-ink-muted); line-height: 1.45; max-inline-size: 36ch; }
+.fo-cockpit-logo { display: grid; justify-items: center; gap: 2px; inline-size: 84px; }
+.fo-cockpit-logo small { font-size: .72rem; color: var(--fo-ink-muted); text-align: center; line-height: 1.2; }
+
+.fo-people { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.fo-person { display: flex; align-items: center; gap: 10px; block-size: 100%; min-block-size: 88px; padding: 12px; border-radius: 20px;
+  background: color-mix(in srgb, var(--c) 20%, var(--fo-surface)); color: var(--fo-ink); text-decoration: none; border: 2px solid transparent; }
+.fo-person:hover { border-color: color-mix(in srgb, var(--c) 55%, transparent); }
+.fo-person:focus-visible { outline: 3px solid var(--fo-accent-school, var(--fo-interactive)); outline-offset: 2px; }
+.fo-person[data-flag="help"] { border-color: var(--fo-ink); }
+.fo-person__ring { position: relative; flex: none; inline-size: 52px; block-size: 52px; display: grid; place-items: center; }
+.fo-person__ring svg { position: absolute; inset: 0; transform: rotate(-90deg); }
+.fo-person__ring circle { fill: none; stroke-width: 6; }
+.fo-person__ring circle:first-child { stroke: var(--fo-surface); }
+.fo-person__ring circle:last-child { stroke: var(--c); stroke-linecap: round; stroke-dasharray: calc(var(--p) * 1) 100; animation: fo-ring-fill .9s cubic-bezier(.2, .8, .2, 1) both; }
+.fo-person__ring > span { position: relative; font-size: .78rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+@keyframes fo-ring-fill { from { stroke-dasharray: 0 100; } }
+.fo-person__text { display: grid; gap: 2px; min-inline-size: 0; }
+.fo-person__text strong { font-family: var(--fo-font-display); font-size: 1.05rem; font-weight: 600; }
+.fo-person__text small { font-size: .85rem; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; hyphens: auto; }
+.fo-person__text em { justify-self: start; margin-block-start: 2px; padding: 1px 8px; border-radius: 999px; background: var(--fo-surface); font-style: normal; font-size: .75rem; font-weight: 600; }
+.fo-person[data-flag="help"] .fo-person__text em { background: var(--fo-ink); color: var(--fo-canvas); }
+
+.fo-needs { padding: 14px 14px 8px; border-radius: 20px; background: var(--fo-surface); }
+.fo-needs ul { list-style: none; margin: 0; padding: 0; }
+.fo-needs li { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-block-start: 1px solid var(--fo-stroke); }
+.fo-needs li:first-child { border-block-start: 0; }
+.fo-needs__icon { flex: none; display: grid; place-items: center; inline-size: 36px; block-size: 36px; border-radius: 12px; background: var(--fo-paper-sky, var(--fo-surface-raised)); }
+.fo-needs li[data-kind="goal"] .fo-needs__icon { background: var(--fo-paper-peach, var(--fo-surface-raised)); }
+.fo-needs li[data-kind="late"] .fo-needs__icon, .fo-needs li[data-kind="evening"] .fo-needs__icon { background: var(--fo-paper-sand, var(--fo-surface-raised)); }
+.fo-needs__text { flex: 1; min-inline-size: 0; display: grid; gap: 2px; line-height: 1.35; }
+.fo-needs__text small { font-size: .82rem; color: var(--fo-ink-muted); }
+.fo-needs__act { flex: none; display: inline-grid; place-items: center; min-block-size: 40px; padding: 0 14px; border-radius: 999px; border: 0;
+  background: var(--fo-ink); color: var(--fo-canvas); font: inherit; font-size: .9rem; font-weight: 600; text-decoration: none; cursor: pointer; }
+.fo-needs__act--quiet { background: transparent; color: var(--fo-ink); box-shadow: inset 0 0 0 2px var(--fo-ink); }
+.fo-needs__act:focus-visible { outline: 3px solid var(--fo-accent-school, var(--fo-interactive)); outline-offset: 2px; }
+
+.fo-weekband__days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.fo-weekband__days button { display: grid; justify-items: center; align-content: start; gap: 1px; min-block-size: 68px; padding: 6px 0; border: 0; border-radius: 14px;
+  background: var(--fo-surface); color: var(--fo-ink); font: inherit; cursor: pointer; }
+.fo-weekband__days button small { font-size: .72rem; color: var(--fo-ink-muted); }
+.fo-weekband__days button strong { font-size: 1.05rem; font-variant-numeric: tabular-nums; }
+.fo-weekband__days button[data-today] { background: var(--fo-ink); color: var(--fo-canvas); }
+.fo-weekband__days button[data-today] small { color: inherit; opacity: .85; }
+.fo-weekband__days button[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--fo-accent-school, var(--fo-interactive)); }
+.fo-weekband__days button[data-today][aria-pressed="true"] { box-shadow: 0 0 0 2px var(--fo-accent-school, var(--fo-interactive)); }
+.fo-weekband__days button:focus-visible { outline: 3px solid var(--fo-accent-school, var(--fo-interactive)); outline-offset: 2px; }
+.fo-weekband__test { font-size: .66rem; font-weight: 700; padding: 0 4px; border-radius: 6px; background: var(--fo-paper-peach, var(--fo-surface-raised)); color: var(--fo-ink); max-inline-size: 100%; overflow: hidden; }
+.fo-weekband__test::before { content: "★ "; }
+.fo-weekband__dots { display: flex; gap: 3px; min-block-size: 10px; align-items: center; }
+.fo-weekband__dots i { inline-size: 5px; block-size: 5px; border-radius: 50%; background: currentColor; opacity: .55; }
+.fo-weekband__detail { margin-block-start: 8px; padding: 12px 14px; border-radius: 16px; background: var(--fo-surface); }
+.fo-weekband__detail ul { margin: 6px 0 0; padding-inline-start: 18px; display: grid; gap: 4px; }
+.fo-weekband__detail li[data-kind="test"] { font-weight: 600; }
+.fo-weekband__next { display: flex; align-items: center; gap: 10px; margin-block-start: 8px; padding: 12px 14px; min-block-size: 48px; border-radius: 16px;
+  background: var(--fo-surface); color: var(--fo-ink); text-decoration: none; }
+.fo-weekband__next > span { flex: 1; min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.fo-cockpit-more { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.fo-cockpit-more a { display: grid; justify-items: center; gap: 4px; padding: 12px 4px; min-block-size: 64px; border-radius: 16px; background: var(--fo-surface);
+  color: var(--fo-ink); text-decoration: none; font-size: .85rem; font-weight: 600; }
+.fo-cockpit-more a:focus-visible, .fo-weekband__next:focus-visible { outline: 3px solid var(--fo-accent-school, var(--fo-interactive)); outline-offset: 2px; }
+@media (max-width: 340px) { .fo-people { grid-template-columns: minmax(0, 1fr); } }
+@media (prefers-reduced-motion: reduce) { .fo-person__ring circle:last-child { animation: none; } }

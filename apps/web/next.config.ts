@@ -20,7 +20,7 @@ const securityHeaders = [
 const shared: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
-  transpilePackages: ["@familyos/domain", "@familyos/planning"]
+  transpilePackages: ["@familyos/ai", "@familyos/domain", "@familyos/planning"]
 };
 
 const pagesConfig: NextConfig = {
