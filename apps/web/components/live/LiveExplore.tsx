@@ -36,6 +36,8 @@ import { savePersonLook, usePersonLook, useTaktColors, type World } from "../../
 import { usePrefs, type Look } from "../Prefs.tsx";
 import { Achievements, coachFor, LearningCoach } from "./LearningCoach.tsx";
 import { ViewAsChild, useViewAs } from "../../lib/live/view-as.ts";
+import { offerUndo } from "../../lib/live/undo.ts";
+import { UndoToast } from "./UndoToast.tsx";
 import { Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 
@@ -60,7 +62,8 @@ export function LiveExplore({ family }: { family: LiveFamily }) {
 /* ---- Kinderansicht für Eltern: genau die Ansicht des gewählten Kindes, nur zum Anschauen. ----
    Daten kommen aus den Abfragen, die Eltern ohnehin sehen dürfen (RLS); Schreiben ist ausgeblendet oder gesperrt.
    Die Sperre ist reine Bedienung – Rechte prüft weiterhin nur der Server. */
-const VIEW_OK = ".fo-week__day, .fo-kid-open, dialog [aria-label='Schließen'], summary";
+// Eltern dürfen abhaken und wieder öffnen (data-tick, mit „Rückgängig“); Eintragen, Lerncoach und Einstellungen nicht.
+const VIEW_OK = ".fo-week__day, .fo-kid-open, dialog [aria-label='Schließen'], summary, [data-tick]";
 export function LiveExploreAs({ family, childId }: { family: LiveFamily; childId: string }) {
   const child = family.members.find(m => m.personId === childId);
   const [hint, setHint] = useState(false);
@@ -76,11 +79,12 @@ export function LiveExploreAs({ family, childId }: { family: LiveFamily; childId
   return (
     <ViewAsChild.Provider value={childId}>
       <p className="fo-viewas-note" role="status">{hint
-        ? `Nur zum Anschauen: Abhaken und Eintragen kann nur ${child.name} auf dem eigenen Gerät.`
-        : `So sieht ${child.name} familyOS. Nur zum Anschauen.`}</p>
+        ? `Eintragen und Lerncoach bleiben bei ${child.name}. Abhaken und wieder öffnen kannst du.`
+        : `So sieht ${child.name} familyOS. Du kannst Aufgaben abhaken oder wieder öffnen.`}</p>
       <div className="fo-viewas" onClickCapture={guard} onSubmitCapture={e => { e.preventDefault(); e.stopPropagation(); setHint(true); }}>
         <ChildViews family={asChild} key={childId} />
       </div>
+      <UndoToast />
     </ViewAsChild.Provider>
   );
 }
@@ -140,7 +144,7 @@ function OwnViews({ family }: { family: LiveFamily }) {
   const me = family.members.find(m => m.isMe)!;
   const look = usePersonLook(me.personId);
   useSchoolRefresh();
-  return <WorldCtx.Provider value={look}><ChildView family={family} /><TimerDock /></WorldCtx.Provider>;
+  return <WorldCtx.Provider value={look}><ChildView family={family} /><TimerDock /><UndoToast /></WorldCtx.Provider>;
 }
 
 function ChildView({ family }: { family: LiveFamily }) {
@@ -190,7 +194,7 @@ function ChildToday({ family }: { family: LiveFamily }) {
   const next = school[0] ?? missions[0] ?? null;
   const nextCoach = next ? coachFor(next, range.day) : null;
   const [busy, setBusy] = useState(false);
-  const tick = (t: Task) => { setBusy(true); void setTaskDone(t.id, true).then(r => { setBusy(false); if (r.ok) announceChange(); }); };
+  const tick = (t: Task) => { setBusy(true); void setTaskDone(t.id, true).then(r => { setBusy(false); if (r.ok) { offerUndo(t.id, t.title, true); announceChange(); } }); };
   return (
     <div className="fo-live fo-lc fo-kid-home">
       <header className="fo-home-hero" aria-labelledby="kid-hello">
@@ -228,7 +232,7 @@ function ChildToday({ family }: { family: LiveFamily }) {
           </div>
           {nextCoach && (nextCoach.primary || nextCoach.special)
             ? <Link className="fo-button fo-button--primary fo-coach-main" href={`/explore/lernen?aufgabe=${next.id}`}>Mit Lerncoach starten</Link>
-            : <button type="button" className="fo-button fo-button--primary fo-coach-main" disabled={busy} onClick={() => tick(next)}>Geschafft</button>}
+            : <button type="button" data-tick className="fo-button fo-button--primary fo-coach-main" disabled={busy} onClick={() => tick(next)}>Geschafft</button>}
         </section>}
         <section className="fo-lc-card" aria-labelledby="kid-missions">
           <h2 id="kid-missions">Heute zu tun</h2>
@@ -338,7 +342,7 @@ function DoneDrawer({ tasks }: { tasks: Task[] }) {
       <ul>
         {tasks.map(t => (
           <li key={t.id}>
-            <button type="button" onClick={() => void setTaskDone(t.id, false).then(r => { if (r.ok) announceChange(); })} aria-label={`„${t.title}“ wieder öffnen`}>
+            <button type="button" data-tick onClick={() => void setTaskDone(t.id, false).then(r => { if (r.ok) { offerUndo(t.id, t.title, false); announceChange(); } })} aria-label={`„${t.title}“ wieder öffnen`}>
               <CheckCircle2 size={20} aria-hidden="true" /><span>{t.title}</span><small>Wieder öffnen</small>
             </button>
           </li>
