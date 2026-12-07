@@ -9,6 +9,7 @@
 import { useEffect, useRef, useState } from "react";
 import { CheckCircle2, ChevronDown, Circle, GraduationCap, Pause, Play, Sparkles, Timer as TimerIcon, X } from "lucide-react";
 import { announceChange, setTaskDone, type Task } from "../../lib/live/entries.ts";
+import { offerUndo } from "../../lib/live/undo.ts";
 import { dayLabel } from "../../lib/live/google-client.ts";
 import { tipsFor } from "../../lib/live/task-tips.ts";
 import { RULE_LABEL } from "../../lib/live/parent-tasks.ts";
@@ -34,7 +35,7 @@ export function MissionList({ tasks, today, school = false, openId }: { tasks: T
   const { timer } = useTimer();
   const toggle = (t: Task) => {
     setParty(t.id);
-    void setTaskDone(t.id, !t.done).then(r => { setTimeout(() => { setParty(null); if (r.ok) announceChange(); }, r.ok && !t.done ? 700 : 0); });
+    void setTaskDone(t.id, !t.done).then(r => { if (r.ok) offerUndo(t.id, t.title, !t.done); setTimeout(() => { setParty(null); if (r.ok) announceChange(); }, r.ok && !t.done ? 700 : 0); });
   };
   return (
     <>
@@ -43,7 +44,7 @@ export function MissionList({ tasks, today, school = false, openId }: { tasks: T
           const done = t.done || party === t.id;
           return (
             <li key={t.id} data-done={done} data-party={party === t.id}>
-              <button type="button" className="fo-kid-check" onClick={() => toggle(t)} aria-pressed={t.done} aria-label={t.done ? `„${t.title}“ wieder öffnen` : `„${t.title}“ abhaken`}>
+              <button type="button" className="fo-kid-check" data-tick onClick={() => toggle(t)} aria-pressed={t.done} aria-label={t.done ? `„${t.title}“ wieder öffnen` : `„${t.title}“ abhaken`}>
                 {done ? <CheckCircle2 size={30} aria-hidden="true" /> : <Circle size={30} aria-hidden="true" />}
                 {party === t.id && <><Sparkles className="fo-kid-sparkle" size={22} aria-hidden="true" />{!t.done && <span className="fo-kid-plusone" aria-hidden="true">+1 ★</span>}</>}
               </button>
@@ -66,7 +67,7 @@ function TaskSheet({ task, today, onClose }: { task: Task; today: string; onClos
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => { const d = ref.current; if (d && !d.open) d.showModal(); }, []);
   const [busy, setBusy] = useState(false);
-  const done = () => { setBusy(true); void setTaskDone(task.id, !task.done).then(r => { setBusy(false); if (r.ok) { announceChange(); onClose(); } }); };
+  const done = () => { setBusy(true); void setTaskDone(task.id, !task.done).then(r => { setBusy(false); if (r.ok) { offerUndo(task.id, task.title, !task.done); announceChange(); onClose(); } }); };
   const pick = suggestMinutes(task.title);
   const coach = coachFor(task, today);
   return (
@@ -96,7 +97,7 @@ function TaskSheet({ task, today, onClose }: { task: Task; today: string; onClos
           </div>
         </section>
       )}
-      <button type="button" className={`fo-button ${task.done ? "fo-button--secondary" : "fo-button--primary"} fo-sheet__done`} disabled={busy} onClick={done}>
+      <button type="button" data-tick className={`fo-button ${task.done ? "fo-button--secondary" : "fo-button--primary"} fo-sheet__done`} disabled={busy} onClick={done}>
         {task.done ? "Wieder öffnen" : <><CheckCircle2 size={20} aria-hidden="true" />Erledigt</>}
       </button>
     </dialog>

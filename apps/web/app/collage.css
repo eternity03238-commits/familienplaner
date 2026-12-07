@@ -237,3 +237,19 @@ html[data-fo-theme="light"] .fo-viewas-note {
   color: var(--fo-ink); font-size: 0.95rem; line-height: 1.35;
 }
 .fo-viewas-pick button { min-block-size: 44px; }
+
+/* „Rückgängig“ nach Abhaken / Wieder öffnen: über der Tab-Leiste, über dem Timer. */
+.fo-undo {
+  position: fixed; inset-inline: 12px; inset-block-end: calc(80px + env(safe-area-inset-bottom)); z-index: 45;
+  display: flex; align-items: center; gap: 12px; max-inline-size: 536px; margin-inline: auto; padding: 10px 10px 10px 16px;
+  border-radius: 18px; background: var(--fo-ink); color: var(--fo-canvas); box-shadow: 0 10px 28px rgb(36 59 80 / .28);
+  animation: fo-undo-in .22s ease-out;
+}
+.fo-undo span { flex: 1; min-inline-size: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
+.fo-undo button {
+  flex: none; display: inline-flex; align-items: center; gap: 6px; min-block-size: 44px; padding: 0 14px; border: 0; border-radius: 999px;
+  background: var(--fo-paper-butter, #F2C35E); color: #243B50; font: inherit; font-weight: 700; cursor: pointer;
+}
+.fo-undo button:focus-visible { outline: 3px solid var(--fo-paper-butter, #F2C35E); outline-offset: 2px; }
+@keyframes fo-undo-in { from { transform: translateY(12px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .fo-undo { animation: none; } }

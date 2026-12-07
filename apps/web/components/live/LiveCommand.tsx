@@ -4,7 +4,7 @@
  * Only what exists is shown; empty areas say what to do next. Nothing claims a connection that does not exist.
  */
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { ArrowRightLeft, BarChart3, GraduationCap, Bell, Palette, Smile, CalendarDays, Check, ChevronRight, Copy, Gift, Share2, CalendarPlus, LogOut, MapPin, Plug, RefreshCw, Repeat2, Trash2, Unplug, UserPlus, Users, X } from "lucide-react";
 import { QuickAdd } from "./QuickAdd.tsx";
 import { DeviceTickets } from "./DeviceTickets.tsx";
@@ -27,11 +27,13 @@ import { disconnectBeste, startBeste, syncBesteNow, useAutoBesteSync, useBesteCo
 import { PushSettings } from "./PushSettings.tsx";
 import { planKidDay, stepLabel, studyPlans } from "../../lib/live/kid-plan.ts";
 import { SwitchToParent } from "./SwitchToParent.tsx";
+import { UndoToast } from "./UndoToast.tsx";
+import { offerUndo } from "../../lib/live/undo.ts";
 import { announceChange, deleteEvent, deleteEventSeries, deleteTask, deleteTaskSeries, reassignTask, setSeriesDays, setTaskDone, setTaskKind, useTasks, type Task } from "../../lib/live/entries.ts";
 import { parentView, RULE_LABEL } from "../../lib/live/parent-tasks.ts";
 import { moodFace, useChildMoods } from "../../lib/live/mood-client.ts";
 import { REPEAT_LABEL, type Repeat } from "../../lib/quick/parse.ts";
-import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { Suspense, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { setCalendarAudience, useCalendars, type Audience, berlinDate, byDay, dayLabel, disconnectGoogle, sinceText, startGoogle, syncGoogle, timeOf, useConnections, useEvents, type CalEvent, type Connection } from "../../lib/live/google-client.ts";
 import { CONNECTIONS, STATUS_LABEL } from "../../lib/live/connections.ts";
 import { inviteLink, setupBackend } from "../../lib/setup/backend.ts";
@@ -71,13 +73,13 @@ export function LiveCommand({ state, signOut }: { state: LiveState; signOut: () 
   }
   // "Verbindungen" moved into "Familie"; the old address stays because Google/beste.schule return there after sign-in.
   const view = path.endsWith("/kalender") ? <LiveCalendar family={family} />
-    : path.endsWith("/planung") ? <LivePlanning family={family} />
+    : path.endsWith("/planung") ? <Suspense fallback={null}><LivePlanning family={family} /></Suspense>
     : path.endsWith("/stimmung") ? <MoodTrends family={family} />
     : path.endsWith("/statistik") ? <FamilyStats family={family} />
     : path.endsWith("/lernen") ? <LearningOverview family={family} />
     : path.endsWith("/profil") || path.endsWith("/verbindungen") ? <LiveProfile family={family} email={email} signOut={signOut} />
     : <LiveHome family={family} />;
-  return <>{view}<QuickAdd family={family} /><AutoBeste /></>;
+  return <>{view}<QuickAdd family={family} /><AutoBeste /><UndoToast /></>;
 }
 
 /** Background refresh of school data (beste.schule) when parents open the app; renders nothing. */
@@ -223,7 +225,7 @@ function LiveHome({ family }: { family: LiveFamily }) {
           {loading ? <Skeleton lines={1} label="Wird geladen" /> : myTasks.length ? (
             <ul className="fo-tile__checks">
               {myTasks.slice(0, 3).map(t => (
-                <li key={t.id} className="fo-tile__checkrow"><button type="button" onClick={() => void setTaskDone(t.id, true).then(r => { if (r.ok) announceChange(); })}>
+                <li key={t.id} className="fo-tile__checkrow"><button type="button" onClick={() => void setTaskDone(t.id, true).then(r => { if (r.ok) { offerUndo(t.id, t.title, true); announceChange(); } })}>
                   <span className="fo-tile__box" aria-hidden="true" /><span>{t.title}{t.byChild && <small> · Bitte von {family.members.find(m => m.personId === t.createdBy)?.name ?? "einem Kind"}</small>}
                     {t.byChild && t.title.startsWith("Hilfe bei: ") && <small className="fo-coach-tip"> {parentTip(t.title.slice(11))}</small>}</span>
                 </button>{t.byChild && <PassOn task={t} family={family} />}</li>
@@ -467,7 +469,7 @@ function TaskList({ tasks, family }: { tasks: Task[]; family: LiveFamily }) {
       {tasks.map(t => (
         <li key={t.id} data-done={t.done}>
           <label>
-            <input type="checkbox" checked={t.done} onChange={e => void setTaskDone(t.id, e.target.checked).then(announceChange)} />
+            <input type="checkbox" checked={t.done} onChange={e => { const d = e.target.checked; void setTaskDone(t.id, d).then(r => { if (r.ok) offerUndo(t.id, t.title, d); announceChange(); }); }} />
             <span><strong>{t.title}</strong><small>{taskWho(t, family)} · {t.done ? "erledigt" : dueText(t, today)}{t.recurrence ? ` · ${REPEAT_LABEL[t.recurrence as Repeat].toLowerCase()}` : ""}</small>
               {t.details && <span className="fo-task-details">{t.details}</span>}</span>
           </label>
@@ -646,7 +648,11 @@ function LivePlanning({ family }: { family: LiveFamily }) {
   // Children first, then the adults (own tasks and family tasks, migration 0023).
   const children = [...kids(family), ...adults(family).map(a => ({ ...a, name: a.isMe ? "Du" : a.name }))];
   const { loading, tasks } = useTasks();
-  const [picked, setPicked] = useState<string | null>(() => (typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("kind")));
+  // ?kind=<person> comes from a name on the start page; it must win on every visit (the page can stay mounted).
+  const asked = useSearchParams().get("kind");
+  const [picked, setPicked] = useState<string | null>(asked);
+  const [seen, setSeen] = useState(asked);
+  if (asked !== seen) { setSeen(asked); setPicked(asked); }
   const child = children.find(c => c.personId === picked) ?? children[0];
   const day = berlinDate(new Date());
   if (!children.length) return (
