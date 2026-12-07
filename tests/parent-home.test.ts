@@ -44,7 +44,7 @@ test("parent home: needs only hold things with an action; late homework per chil
   assert.equal(h.needs[0].text, "Kind A braucht Hilfe bei Teilbarkeitsregeln");
   assert.equal(h.needs[3].text, "Kind A: 1 Aufgabe überfällig");
   assert.match(h.sub, /Kind B ist fertig\. Kind A braucht dich\./);
-  assert.match(h.headline, /^Noch \d+ Aufgaben heute\.$/);
+  assert.match(h.headline, /^Noch \d+ Aufgaben? heute\.$/);
 });
 
 test("parent home: week band of 7 days with tests and due homework; evening check", () => {

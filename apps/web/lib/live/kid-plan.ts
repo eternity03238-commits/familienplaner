@@ -18,13 +18,17 @@ export function planKidDay<T extends KidTask>(tasks: T[], today: string) {
   // Routines (series copies) count only on their own day – a missed "Dehnübungen" is not carried over, it comes
   // back tomorrow anyway. Homework and study steps stay until they are done.
   const todayOpen = open.filter(t => t.dueOn !== null && (t.dueOn === today || (t.dueOn < today && !isRoutineCopy(t)))).sort((a, b) => Number(!!a.seriesId) - Number(!!b.seriesId) || a.dueOn!.localeCompare(b.dueOn!) || a.title.localeCompare(b.title));
-  const doneToday = tasks.filter(t => t.done && t.dueOn !== null && t.dueOn <= today && t.dueOn >= addDays(today, -1));
+  // The count ("3 von 5 geschafft") is only today's own tasks – overdue ones are listed but never inflate the
+  // number, and yesterday's ticks don't count again. A child should see a day it can finish (7.12.2026).
+  const doneToday = tasks.filter(t => t.done && t.dueOn === today);
+  const openToday = todayOpen.filter(t => t.dueOn === today);
+  const late = todayOpen.filter(t => t.dueOn! < today);
   // Study and project steps are shown on their own cards, not again here.
   const ahead = open.filter(t => t.seriesId === null && !t.planEventId && !t.parentTaskId && (t.dueOn === null || t.dueOn > today))
     .sort((a, b) => (a.dueOn ?? "9999").localeCompare(b.dueOn ?? "9999")).slice(0, 5);
   const done = tasks.filter(t => t.done && (t.dueOn === null || t.dueOn >= addDays(today, -7)))
     .sort((a, b) => (b.dueOn ?? "").localeCompare(a.dueOn ?? "")).slice(0, 20);
-  return { today: todayOpen, total: todayOpen.length + doneToday.length, doneCount: doneToday.length, ahead, done, allDone: todayOpen.length === 0 };
+  return { today: todayOpen, open: openToday.length, late, total: openToday.length + doneToday.length, doneCount: doneToday.length, ahead, done, allDone: todayOpen.length === 0 };
 }
 
 /**
