@@ -16,7 +16,7 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false }, // demo build: never indexed
   appleWebApp: { capable: true, title: "familyOS", statusBarStyle: "default" }
 };
-export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", themeColor: "#F4F5F9" };
+export const viewport: Viewport = { width: "device-width", initialScale: 1, viewportFit: "cover", themeColor: "#F6F1E7" };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return <html lang="de" data-fo-theme="light"><body><PrefsProvider>{children}</PrefsProvider></body></html>;
