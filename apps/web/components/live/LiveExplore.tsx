@@ -35,6 +35,7 @@ import { createContext, useContext, useEffect } from "react";
 import { savePersonLook, usePersonLook, useTaktColors, type World } from "../../lib/live/look-client.ts";
 import { usePrefs, type Look } from "../Prefs.tsx";
 import { Achievements, coachFor, LearningCoach } from "./LearningCoach.tsx";
+import { ViewAsChild, useViewAs } from "../../lib/live/view-as.ts";
 import { Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 
@@ -54,6 +55,34 @@ export function LiveExplore({ family }: { family: LiveFamily }) {
   const me = family.members.find(m => m.isMe)!;
   if (state !== "open") return <PinGate name={me.name} mode={state} />;
   return <ChildViews family={family} />;
+}
+
+/* ---- Kinderansicht für Eltern: genau die Ansicht des gewählten Kindes, nur zum Anschauen. ----
+   Daten kommen aus den Abfragen, die Eltern ohnehin sehen dürfen (RLS); Schreiben ist ausgeblendet oder gesperrt.
+   Die Sperre ist reine Bedienung – Rechte prüft weiterhin nur der Server. */
+const VIEW_OK = ".fo-week__day, .fo-kid-open, dialog [aria-label='Schließen'], summary";
+export function LiveExploreAs({ family, childId }: { family: LiveFamily; childId: string }) {
+  const child = family.members.find(m => m.personId === childId);
+  const [hint, setHint] = useState(false);
+  if (!child) return null;
+  const asChild: LiveFamily = { ...family, members: family.members.map(m => ({ ...m, isMe: m.personId === childId })) };
+  // Clicks on anything that would change data are stopped here (capture phase), with a short explanation.
+  const guard = (e: React.SyntheticEvent) => {
+    const el = (e.target as HTMLElement).closest("button, input, select, textarea, label, a[href^='http']");
+    if (!el || el.closest(VIEW_OK)) return;
+    if (el.matches("input[type='text'], input[type='search'], input:not([type]), textarea") && e.type === "click") return;
+    e.preventDefault(); e.stopPropagation(); setHint(true);
+  };
+  return (
+    <ViewAsChild.Provider value={childId}>
+      <p className="fo-viewas-note" role="status">{hint
+        ? `Nur zum Anschauen: Abhaken und Eintragen kann nur ${child.name} auf dem eigenen Gerät.`
+        : `So sieht ${child.name} familyOS. Nur zum Anschauen.`}</p>
+      <div className="fo-viewas" onClickCapture={guard} onSubmitCapture={e => { e.preventDefault(); e.stopPropagation(); setHint(true); }}>
+        <ChildViews family={asChild} key={childId} />
+      </div>
+    </ViewAsChild.Provider>
+  );
 }
 
 function PinGate({ name, mode }: { name: string; mode: "none" | "locked" }) {
@@ -103,6 +132,11 @@ function useSchoolRefresh() {
 const WorldCtx = createContext<{ world: World; setWorld: (w: World) => void }>({ world: "observatory", setWorld: () => {} });
 
 function ChildViews({ family }: { family: LiveFamily }) {
+  const viewAs = useViewAs();
+  return viewAs ? <ChildView family={family} /> : <OwnViews family={family} />;
+}
+/** Only on the child's own device: its look, fresh school data and the timer. */
+function OwnViews({ family }: { family: LiveFamily }) {
   const me = family.members.find(m => m.isMe)!;
   const look = usePersonLook(me.personId);
   useSchoolRefresh();
@@ -138,6 +172,7 @@ const rangeFor = (days: number) => {
  */
 function ChildToday({ family }: { family: LiveFamily }) {
   const me = family.members.find(m => m.isMe)!;
+  const viewAs = useViewAs();
   const returnTo = useReturnTask();
   const [range] = useState(() => rangeFor(1));
   const ev = useEvents(range.from, range.to);
@@ -209,7 +244,7 @@ function ChildToday({ family }: { family: LiveFamily }) {
         {plan.done.length > 0 && <DoneDrawer tasks={plan.done} />}
       </>}
       <KidRewards me={me.personId} tasks={mine} />
-      <MoodCard />
+      {!viewAs && <MoodCard />}
       {asks.length > 0 && <Requests tasks={asks} family={family} />}
     </div>
   );
@@ -218,6 +253,7 @@ function ChildToday({ family }: { family: LiveFamily }) {
 /** Schule: open homework by day, learning plans, projects (A2). */
 function ChildSchool({ family }: { family: LiveFamily }) {
   const me = family.members.find(m => m.isMe)!;
+  const viewOnly = !!useViewAs();
   const { loading, tasks } = useTasks();
   const day = today();
   const mine = tasks.filter(t => t.childId === me.personId);
@@ -242,7 +278,7 @@ function ChildSchool({ family }: { family: LiveFamily }) {
           <h3 className="fo-live-subhead">{peek === day ? "Heute fällig" : `Fällig ${dayLabel(peek)}`}</h3>
           {peekTasks.length ? <MissionList tasks={peekTasks} today={day} openId={returnTo} /> : <p className="fo-live-small">An dem Tag ist nichts fällig.</p>}
         </section>
-        <section className="fo-lc-card" aria-labelledby="plan-add"><h2 id="plan-add">Eintragen</h2><KidAdd family={family} /></section>
+        {!viewOnly && <section className="fo-lc-card" aria-labelledby="plan-add"><h2 id="plan-add">Eintragen</h2><KidAdd family={family} /></section>}
         {plans.length > 0 && <section className="fo-lc-card" aria-labelledby="plan-tests"><h2 id="plan-tests">Tests und Lernpläne</h2>
           {plans.map(p => <StudyPlanCard key={p.eventId} plan={p} today={day} />)}</section>}
         <section className="fo-lc-card" aria-labelledby="plan-proj"><h2 id="plan-proj">Projekte</h2>
@@ -346,6 +382,7 @@ function ChildCalendar() {
 
 function ChildMissions({ family }: { family: LiveFamily }) {
   const me = family.members.find(m => m.isMe)!;
+  const viewOnly = !!useViewAs();
   const { loading, tasks } = useTasks();
   const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Berlin" }).format(new Date());
   const mine = tasks.filter(t => t.childId === me.personId);
@@ -359,7 +396,7 @@ function ChildMissions({ family }: { family: LiveFamily }) {
   return (
     <div className="fo-live">
       <header className="fo-viewhead"><h1>Missionen</h1><p>Routinen und Extras – Schulsachen findest du unter Schule.</p></header>
-      <KidAdd family={family} />
+      {!viewOnly && <KidAdd family={family} />}
       {loading ? <Skeleton lines={3} label="Missionen werden geladen" /> : open.length ? <MissionList tasks={open} today={today} /> : <p className="fo-kid-cheer">Keine offenen Missionen. 🌟</p>}
       {!loading && done.length > 0 && <DoneDrawer tasks={done} />}
       {asks.length > 0 && <Requests tasks={asks} family={family} />}
@@ -702,6 +739,7 @@ function ProjectPlanner({ task, kind, steps: initial, today: day, onDone }: { ta
 
 function ChildProfile({ family }: { family: LiveFamily }) {
   const me = family.members.find(m => m.isMe)!;
+  const viewOnly = !!useViewAs();
   const { colors } = useTaktColors(family.members);
   const { setLook } = usePrefs();
   const { world } = useContext(WorldCtx);
@@ -716,9 +754,9 @@ function ChildProfile({ family }: { family: LiveFamily }) {
       </header>
       <section className="fo-kid-plan" aria-labelledby="kp-color">
         <h2 id="kp-color" className="fo-kid-plan__head">Meine Farbe im Familien-Takt</h2>
-        <TaktColorPicker family={family} personId={me.personId} editable onPicked={tint} />
+        <TaktColorPicker family={family} personId={me.personId} editable={!viewOnly} onPicked={tint} />
       </section>
-      <div className="fo-settings">
+      {!viewOnly && <div className="fo-settings">
         <details className="fo-settings__group">
           <summary><span className="fo-settings__icon"><Bell size={20} aria-hidden="true" /></span>
             <span className="fo-settings__text"><strong>Mitteilungen</strong><small>Erinnerungen und Timer-Alarm</small></span><ChevronRight className="fo-settings__chev" size={18} aria-hidden="true" /></summary>
@@ -734,7 +772,7 @@ function ChildProfile({ family }: { family: LiveFamily }) {
             <span className="fo-settings__text"><strong>Was sehen Mama und Papa?</strong><small>Kurz erklärt</small></span><ChevronRight className="fo-settings__chev" size={18} aria-hidden="true" /></summary>
           <div className="fo-settings__body"><p className="fo-live-small">Welche Aufgaben du geschafft hast und was du selbst eingetragen hast. Deine Gedanken im Gefühlsbarometer nur, wenn du sie teilst.</p></div>
         </details>
-      </div>
+      </div>}
       <Link className="fo-live-link" href="/explore">Zurück zu meinem Tag</Link>
     </div>
   );
