@@ -327,3 +327,29 @@ html[data-fo-theme="light"] .fo-viewas-note {
 .fo-cockpit-more a:focus-visible, .fo-weekband__next:focus-visible { outline: 3px solid var(--fo-accent-school, var(--fo-interactive)); outline-offset: 2px; }
 @media (max-width: 340px) { .fo-people { grid-template-columns: minmax(0, 1fr); } }
 @media (prefers-reduced-motion: reduce) { .fo-person__ring circle:last-child { animation: none; } }
+
+/* Mitteilungen für Eltern: Glocke oben neben „Kinderansicht“, Fenster als Blatt. */
+.fo-appbar__end { display: inline-flex; align-items: center; gap: 8px; }
+.fo-appbar__actions:empty { display: none; }
+.fo-inbox-bell { position: relative; display: inline-grid; place-items: center; inline-size: 44px; block-size: 44px; border-radius: 50%;
+  border: 1px solid var(--fo-stroke); background: transparent; color: var(--fo-ink); cursor: pointer; }
+.fo-inbox-bell[data-new] { background: var(--fo-paper-butter, var(--fo-surface)); border-color: transparent; }
+.fo-inbox-bell[data-new] svg { animation: fo-bell 1.2s ease-in-out 2; transform-origin: 50% 10%; }
+.fo-inbox-bell > span { position: absolute; inset-block-start: -2px; inset-inline-end: -2px; min-inline-size: 20px; block-size: 20px; padding: 0 5px;
+  border-radius: 999px; background: var(--fo-ink); color: var(--fo-canvas); font-size: .72rem; font-weight: 700; line-height: 20px; text-align: center; }
+.fo-inbox-bell:focus-visible { outline: 3px solid var(--fo-accent-school, var(--fo-interactive)); outline-offset: 2px; }
+@keyframes fo-bell { 0%, 100% { transform: rotate(0); } 20% { transform: rotate(14deg); } 40% { transform: rotate(-12deg); } 60% { transform: rotate(8deg); } 80% { transform: rotate(-4deg); } }
+.fo-inbox__list { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 8px; }
+.fo-inbox__list li { display: flex; gap: 12px; padding: 12px; border-radius: 18px; background: var(--fo-surface); border: 2px solid transparent; }
+.fo-inbox__list li[data-new] { border-color: var(--fo-ink); }
+.fo-inbox__list li[data-kind="mood"] { background: color-mix(in srgb, var(--fo-paper-sky, var(--fo-surface)) 70%, var(--fo-surface)); }
+.fo-inbox__list li[data-low] { background: color-mix(in srgb, var(--fo-paper-coral, var(--fo-surface)) 70%, var(--fo-surface)); }
+.fo-inbox__list li[data-kind="wish"], .fo-inbox__list li[data-kind="redeem"] { background: color-mix(in srgb, var(--fo-paper-butter, var(--fo-surface)) 55%, var(--fo-surface)); }
+.fo-inbox__pic { flex: none; display: grid; place-items: center; inline-size: 44px; block-size: 44px; border-radius: 14px; background: var(--fo-canvas); font-size: 1.6rem; line-height: 1; }
+.fo-inbox__text { flex: 1; min-inline-size: 0; display: grid; gap: 4px; }
+.fo-inbox__text strong { font-weight: 600; line-height: 1.3; }
+.fo-inbox__text small { font-size: .88rem; color: var(--fo-ink-muted); line-height: 1.4; overflow-wrap: anywhere; }
+.fo-inbox__new { margin-inline-start: 6px; padding: 0 7px; border-radius: 999px; background: var(--fo-ink); color: var(--fo-canvas); font-style: normal; font-size: .7rem; vertical-align: 2px; }
+.fo-inbox__acts { display: flex; flex-wrap: wrap; gap: 8px; margin-block-start: 4px; }
+.fo-inbox__ok { inline-size: 100%; }
+@media (prefers-reduced-motion: reduce) { .fo-inbox-bell[data-new] svg { animation: none; } }
