@@ -31,9 +31,13 @@ export function AppFrame({ role, nav, children, hideSwitch = false, demoNote = "
         <Link href="/" className="fo-logo">
           <BrandLogo /><span className="fo-sr-only">familyOS</span> <span className="fo-logo__mode">{role === "child" ? "Explore" : "Command"}</span><span className="fo-sr-only">, zur Startseite</span>
         </Link>
+        <span className="fo-appbar__end">
+        {/* Slot for live actions (e.g. the parents' bell, ParentInbox) – filled by a portal, empty in the demo. */}
+        <span id="fo-appbar-actions" className="fo-appbar__actions" />
         {!hideSwitch && <Link className="fo-appbar__switch" href={role === "child" ? "/command" : "/explore"}>
           <ArrowLeftRight size={15} aria-hidden="true" />{role === "child" ? "Elternansicht" : "Kinderansicht"}
         </Link>}
+        </span>
       </header>
       <main id="inhalt" className="fo-view" tabIndex={-1}>{children}</main>
       <nav className="fo-tabbar" aria-label={role === "child" ? "Explore-Navigation" : "Command-Navigation"}>

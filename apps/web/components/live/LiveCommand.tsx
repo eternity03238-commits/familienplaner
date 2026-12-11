@@ -28,6 +28,7 @@ import { PushSettings } from "./PushSettings.tsx";
 import { stepLabel } from "../../lib/live/kid-plan.ts";
 import { SwitchToParent } from "./SwitchToParent.tsx";
 import { UndoToast } from "./UndoToast.tsx";
+import { ParentInbox } from "./ParentInbox.tsx";
 import { offerUndo } from "../../lib/live/undo.ts";
 import { announceChange, deleteEvent, deleteEventSeries, deleteTask, deleteTaskSeries, reassignTask, setSeriesDays, setTaskDone, setTaskKind, useTasks, type Task } from "../../lib/live/entries.ts";
 import { parentView, RULE_LABEL } from "../../lib/live/parent-tasks.ts";
@@ -79,7 +80,7 @@ export function LiveCommand({ state, signOut }: { state: LiveState; signOut: () 
     : path.endsWith("/lernen") ? <LearningOverview family={family} />
     : path.endsWith("/profil") || path.endsWith("/verbindungen") ? <LiveProfile family={family} email={email} signOut={signOut} />
     : <LiveHome family={family} />;
-  return <>{view}<QuickAdd family={family} /><AutoBeste /><UndoToast /></>;
+  return <>{view}<QuickAdd family={family} /><AutoBeste /><UndoToast /><ParentInbox family={family} /></>;
 }
 
 /** Background refresh of school data (beste.schule) when parents open the app; renders nothing. */
