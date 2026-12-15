@@ -52,3 +52,4 @@ export function planStudySessions(input: ScheduleRequest): ScheduleResult {
   return { sessions: scheduled, unscheduledMinutes: remaining,
     warnings: remaining > 0 ? [`${remaining} Minuten passen nicht in die verfügbaren Zeitfenster.`] : [] };
 }
+export * as learning from "./learning/index.ts";

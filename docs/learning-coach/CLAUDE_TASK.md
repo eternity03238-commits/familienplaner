@@ -1,0 +1,10 @@
+# Claude Code – nächster Auftrag: Learning Coach
+Lies zuerst SPEC.md im selben Verzeichnis. Dieses Paket ist freigegebene Produktabsicht, noch keine freigegebene Implementierung. Aktiven Integrationsbranch ermitteln (main ist Bootstrap), bestehende docs/lernmethoden und Design-Branches vergleichen, auf aktuellem Integrationsstand separaten Implementierungsbranch anlegen. Diese Spezifikation gezielt übernehmen; nicht blind ältere Branches mergen.
+1. Inventar: bestehende Routen, Aufgabenmodelle, RLS, Planung, UI-Tokens, Assets, CLAUDE.md, Testbefehle dokumentieren. Konflikte mit vorhandenen Methoden auflösen; keine Funktionen entfernen.
+2. Implementiere typisierte Methodenregistry mit Quellenstatus und deterministischer Zuordnung anhand Lernziel, nicht nur Fach. Tests für Matrix und unbekannte Fälle. Research-only niemals empfehlen.
+3. Baue kinderfreundliche Heute-/Aufgabendetail-/Lernweg-Oberfläche mit Hauptaktion und direkter Alternative, Methodenkarten, Fortschritt, Hilfeleiter, Pausen/Resume. Bestehende Navigation erhalten, falls Anpassung nötig dokumentieren.
+4. Implementiere Karteikarten mit Abruf, 5-Schritt-Lesen, Mindmap mit Listenalternative, Worked Example, Fokus und Projektplanung. Papierarbeit ermöglichen. Speichere Lernartefakte und Sessions mit bestehenden Berechtigungen.
+5. Baue Wiederholungsvorschläge, Frist-/Kapazitätsprüfung, Freigabe und deduplizierte Jobs. Elternansicht mit aggregierten Daten und expliziter Hilfeanfrage. Keine privaten Reflexionen offenlegen.
+6. Integriere Loci, Kettenmethode, Schlüsselwort, Körperliste, Lernzettel, Cluster und Korrekturassistent. Spezialmethoden nur nach redaktioneller Freigabe.
+7. Assets: ASSETS.md ist verbindliches Briefing. Nur tatsächlich vorhandene Originaldateien verwenden; fehlende Bilder melden, keine erfundenen Pfade oder externen Hotlinks. SVGs als eigenständige Vektorillustrationen zulässig; gerenderte 3D-Premiumbilder sind separate Freigabe.
+8. Tests gemäß SPEC, responsive Screenshots für Kind/Eltern, Light/Dark, reduzierte Bewegung, Offline, RLS. Berichte echte Ergebnisse, Restlücken und Commit. Kein Produktionsdeploy ohne Freigabe.

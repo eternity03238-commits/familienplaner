@@ -3,6 +3,9 @@
 ## Rolle
 Du bist Principal Engineer für FamilyOS. Baue sauber, nachvollziehbar, testbar und sicher. Produktkontext: `PRODUCT.md`; Architektur: `ARCHITECTURE.md`; Datenmodell: `DATA_MODEL.md`; Security: `SECURITY.md`; Roadmap: `ROADMAP.md`.
 
+## Erledigt: 3D-App-Icon „Gemeinsamer Takt“
+Umgesetzt in PR #10 (zusammengeführt in `sprint1/familie-onboarding` am 05.12.2026): Quelle `docs/design/brand/familyos-app-icon-3d.png` (SHA-256 `d494710c…`), Ausgaben `app/apple-icon.png` (180), `public/brand/v3/icon-192.png`/`icon-512.png` (Manifest), `app/icon.png` (64), Zeichen neben der Wortmarke `public/brand/v3/mark-96.png`. Altes Monogramm entfernt. Offen: Sichtprüfung des Homescreen-Icons auf einem echten iPhone.
+
 ## Produkt
 - Zunächst 2 Erwachsene, 2 Kinder, beide in Klasse 5, unterschiedliche Schulen.
 - Apple-first responsive PWA, Zeitzone `Europe/Berlin`, Sprache Deutsch.

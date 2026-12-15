@@ -9,6 +9,11 @@
  */
 :root {
   color-scheme: dark;
+  /* (+) Text and scrim on top of the scenic original art; identical in both themes because the art is always dark at the text edge. */
+  --fo-on-art: #FFFFFF;
+  /* (+) Dark text on white surfaces that stay white in both themes (e.g. the Google sign-in button). */
+  --fo-art-ink: #1F1F1F;
+  --fo-art-scrim: #0B0E1DF0;
   --fo-canvas: #0B0E1D;
   --fo-surface: #181D33;
   --fo-surface-raised: #222741;
@@ -58,18 +63,20 @@
 }
 
 [data-fo-theme="light"] {
+  /* „Skizzenbuch“ (Dez. 2026, Entwurf D): Papiergrund, weiße Karten, Pastell-Streifen, Tinte statt Schwarz.
+     Personenfarben und der Familien-Takt bleiben; Kontraste: tests/design-tokens.test.ts. */
   color-scheme: light;
-  --fo-canvas: #F5F3F0;
+  --fo-canvas: #F3ECDF;
   --fo-surface: #FFFFFF;
-  --fo-surface-raised: #ECEAF2;
-  --fo-surface-hover: #E5E1EF;
-  --fo-ink: #191A2A;
-  --fo-ink-muted: #4A5064;
-  --fo-ink-subtle: #626B80;
-  --fo-stroke: #BCC2D0;
-  --fo-interactive: #6345B4;
+  --fo-surface-raised: #FFFFFF;
+  --fo-surface-hover: #F6EFE3;
+  --fo-ink: #233046;
+  --fo-ink-muted: #4B5263;
+  --fo-ink-subtle: #5A6072;
+  --fo-stroke: #E2D7C5;
+  --fo-interactive: #5B3CC4;
   --fo-interactive-ink: #FFFFFF;
-  --fo-interactive-tint: #ECE6FA;
+  --fo-interactive-tint: #ECE7FB;
   --fo-success: #1B735B;
   --fo-success-ink: #FFFFFF;
   --fo-success-tint: #E2F2EC;
@@ -78,22 +85,79 @@
   --fo-warning-tint: #F8EBDA;
   --fo-danger: #B82B47;
   --fo-danger-ink: #FFFFFF;
-  --fo-focus: #6D4BC7;
-  --fo-accent-school: #6E4FC7;     /* (+) light counterparts, ≥4.8:1 */
+  --fo-focus: #5B3CC4;
+  --fo-accent-school: #5B3CC4;
   --fo-accent-sport: #16735F;
   --fo-accent-family: #8A5414;
-  --fo-hatch: #E5E1EF;
+  --fo-hatch: #F6EFE3;
+  --fo-shadow-soft: 0 2px 0 rgba(35, 48, 70, .08);
+  /* Pastell-Papiere (Flächen hinter Tinte, nie Textfarbe) */
+  --fo-paper-blue: #C9D1F2; --fo-paper-sky: #DDE3F7; --fo-paper-peach: #F6D7CD; --fo-paper-sand: #FBE6B3;
+  --fo-paper-butter: #F2C35E; --fo-paper-orange: #F0A45B; --fo-paper-mint: #D5EDE2;
+  --fo-font-display: "Bricolage Grotesque Variable", var(--fo-font);
+  --fo-font-hand: "Patrick Hand", "Comic Sans MS", var(--fo-font);
+}
+
+/* Personenfarben des Familien-Takts (Formen des 3D-Icons): hell + tief für das Ton-Material. */
+:root {
+  /* Linien in Diagrammen: dunklere Töne der Personenfarben, geprüft (dataviz-Validator: CVD ΔE 19, Kontrast ≥ 3:1 auf Weiß) */
+  --fo-chart-coral: #D23F4E; --fo-chart-lilac: #9B4FC2; --fo-chart-violet: #5B3CC4; --fo-chart-tangerine: #B8650F;
+  /* gemessen am Original-Icon (Mittelton / Schattenton jeder Form) */
+  --fo-person-violet: #792DB9; --fo-person-violet-deep: #491080;
+  --fo-person-tangerine: #FDB046; --fo-person-tangerine-deep: #E16F28;
+  --fo-person-coral: #F66571; --fo-person-coral-deep: #AA2B47;
+  --fo-person-lilac: #D884E1; --fo-person-lilac-deep: #AC53A9;
+  --fo-person-teal: #5CCFC0; --fo-person-teal-deep: #1F8E80;
+  --fo-person-green: #8BD48F; --fo-person-green-deep: #3E9B4F;
 }
 
 [data-fo-role="parent"] { --fo-radius-lg: 16px; --fo-interactive: #B9A0ED; }
-[data-fo-role="parent"][data-fo-theme="light"] { --fo-interactive: #6345B4; }
+[data-fo-role="parent"][data-fo-theme="light"] { --fo-interactive: #5B3CC4; --fo-radius-lg: 28px; }
+[data-fo-role="child"][data-fo-theme="light"] { --fo-radius-lg: 28px; }
 [data-fo-role="child"] { --fo-radius-lg: 20px; }
 
 /* Explore "Tech" look: same grammar, cooler accent (display preference). */
 [data-fo-look="tech"] { --fo-interactive: #7FD6E8; --fo-interactive-ink: #08222A; --fo-interactive-tint: #16343E; }
-[data-fo-look="tech"][data-fo-theme="light"] { --fo-interactive: #0F6577; --fo-interactive-ink: #FFFFFF; --fo-interactive-tint: #E0F1F4; }
+[data-fo-look="tech"][data-fo-theme="light"] { --fo-interactive: #0F6577; --fo-interactive-ink: #FFFFFF; --fo-interactive-tint: #DFF3F1; --fo-canvas: #EAF1EC; }
+
+[data-fo-look="explorer"][data-fo-theme="light"] { --fo-interactive: #7E44BF; --fo-interactive-ink: #FFFFFF; --fo-interactive-tint: #F3E8FC; --fo-canvas: #F0E9EE; }
+/* Sprint 2 (A4): more looks per child. Display preference only. */
+[data-fo-look="forest"] { --fo-interactive: #8FD99B; --fo-interactive-ink: #0B2410; --fo-interactive-tint: #17331C; }
+[data-fo-look="forest"][data-fo-theme="light"] { --fo-interactive: #2F7A3B; --fo-interactive-ink: #FFFFFF; --fo-interactive-tint: #E3F4E4; --fo-canvas: #ECEFE1; }
+[data-fo-look="sunset"] { --fo-interactive: #FFB38A; --fo-interactive-ink: #2E1406; --fo-interactive-tint: #3D2215; }
+[data-fo-look="sunset"][data-fo-theme="light"] { --fo-interactive: #C23A39; --fo-interactive-ink: #FFFFFF; --fo-interactive-tint: #FFE3E0; --fo-canvas: #F6E6DC; }
 
 @media (prefers-reduced-motion: reduce) {
   :root { --fo-motion-fast: 0ms; --fo-motion-normal: 0ms; }
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+}
+
+/* ── Collage-Look (Lerncoach-Konzept, Freigabe 6.12.2026: „für alles“) ───────────────────────────────────────
+   Quelle: docs/learning-coach/design/a_clean_infographic_app_concept_collage_in_a_brigh.png und SPEC.md
+   (Ivory, Ink, Mango, Ocean, Coral, Mint, Lavender). Cremefarbenes Papier, dunkelblaue Tinte und Knöpfe,
+   Pastellflächen hinter Tinte, runde Überschriften (Fredoka, SIL OFL). Gilt im hellen Thema für Kinder und Eltern;
+   die Kinder-Looks behalten ihre Akzentfarbe, aber nicht mehr eigenes Papier. Kontraste: tests/design-tokens.test.ts. */
+[data-fo-theme="light"], [data-fo-theme="light"][data-fo-role], [data-fo-theme="light"][data-fo-look] {
+  --fo-canvas: #F6F1E7;
+  --fo-surface: #FFFDF9;
+  --fo-surface-raised: #FFFFFF;
+  --fo-surface-hover: #F3ECDF;
+  --fo-ink: #243B50;
+  --fo-ink-muted: #3E4B5A;
+  --fo-ink-subtle: #56606E;
+  --fo-stroke: #E6DCCB;
+  --fo-focus: #2B6CB0;
+  --fo-accent-school: #2B6CB0;
+  --fo-shadow-soft: 0 6px 18px rgba(36, 59, 80, .08);
+  --fo-paper-blue: #A7C1EF; --fo-paper-sky: #DCE8F8; --fo-paper-peach: #F9DCD2; --fo-paper-sand: #FCE7B6;
+  --fo-paper-butter: #F5C55C; --fo-paper-orange: #F6B07A; --fo-paper-mint: #D3EFE2;
+  --fo-paper-lavender: #E3E1F7; --fo-paper-coral: #F9D5D2;
+  --fo-font-display: "Fredoka Variable", "Fredoka", var(--fo-font);
+  --fo-font-hand: "Fredoka Variable", "Fredoka", var(--fo-font);
+  --fo-radius-lg: 24px;
+}
+[data-fo-theme="light"], [data-fo-theme="light"][data-fo-role="parent"], [data-fo-theme="light"][data-fo-look="explorer"] {
+  --fo-interactive: #243B50;
+  --fo-interactive-ink: #FFFFFF;
+  --fo-interactive-tint: #E1E8F2;
 }
