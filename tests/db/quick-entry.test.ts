@@ -802,3 +802,38 @@ test("learning journeys (0030): child saves its own; parents see the outline onl
     assert.equal((await q("select count(*)::int n from public.learning_journeys where id = $1", [j]))[0].n, 0, "journey goes with its task");
   });
 });
+
+test("0031: the tick calls the app only when there is work; failed beste.schule backs off, reauth stops", async () => {
+  await tx(async (q, as, fails) => {
+    const w = await world(q, as);
+    await as("super");
+    // No other test data may make the gate true: work only on this world's rows, at a quiet night time.
+    await q("delete from public.timer_alarms"); await q("update public.integration_connections set revoked_at = now() where provider = 'beste_schule'");
+    const night = "2026-12-15T03:00:00+01:00";
+    const gate = async (at = night) => (await q("select app_private.tick_has_work($1::timestamptz) ok", [at]))[0].ok;
+    assert.equal(await gate(), false, "nothing to do at night: no call to the app");
+    await q("insert into public.timer_alarms(person_id, title, fires_at) values ($1, 'Mathe', $2::timestamptz - interval '1 minute')", [w.me1, night]);
+    assert.equal(await gate(), true, "due timer alarm");
+    await q("delete from public.timer_alarms");
+    assert.equal(await gate("2026-12-15T17:35:00+01:00"), true, "evening overview window");
+    await q("insert into app_private.push_digest_runs(day) values ('2026-12-16') on conflict do nothing");
+    assert.equal(await gate("2026-12-15T17:35:00+01:00"), false, "overview already sent");
+    assert.equal(await gate("2026-12-15T20:35:00+01:00"), true, "missed-tasks window");
+    await q("insert into app_private.missed_runs(day) values ('2026-12-15') on conflict do nothing");
+    assert.equal(await gate("2026-12-15T20:35:00+01:00"), false, "missed tasks already sent");
+
+    await as("service");
+    const con = (await q("select public.srv_save_beste_connection($1, $2, 'eltern', '{\"access_token\":\"a\"}'::jsonb) id", [w.me1, w.a]))[0].id as string;
+    await as("super"); await q("update public.integration_connections set last_synced_at = now() - interval '1 hour', sync_requested_at = now() where id = $1", [con]);
+    assert.equal(await gate(), true, "asked-for school import");
+    await as("service"); assert.deepEqual((await q("select connection_id from public.srv_beste_due(3)")).map(r => r.connection_id), [con]);
+    await q("select public.srv_mark_sync_failed($1, 'http_500', false)", [con]);
+    assert.equal((await q("select 1 from public.srv_beste_due(3)")).length, 0, "after a failure: no retry within 30 minutes");
+    await as("super"); assert.equal(await gate(), false);
+    await q("update public.sync_runs set started_at = now() - interval '31 minutes', ended_at = now() - interval '31 minutes' where connection_id = $1", [con]);
+    assert.equal(await gate(), true, "retried after 30 minutes");
+    await q("update public.integration_connections set status = 'reauth_required' where id = $1", [con]);
+    assert.equal(await gate(), false, "needs a new sign-in: no more retries");
+    await as("service"); assert.equal(await fails("select app_private.tick_has_work()"), "42501", "gate is internal");
+  });
+});
