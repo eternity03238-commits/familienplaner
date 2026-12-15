@@ -25,3 +25,10 @@
   - Code: `apps/web/lib/live/offline-cache.ts`.
 - **Ohne Netz:** Die App zeigt einen Hinweis. Abhaken und Eintragen funktionieren erst wieder mit Netz.
 - **Tests:** `tests/offline.test.ts` (Kopie und Regeln des Service Workers) und ein Browsertest mit echtem Offline-Modus (Seite und Skript aus dem Speicher, Daten nicht).
+
+## Nachtrag 15.12.2026: Server-Takt nur bei Arbeit (Migration 0031)
+Der Minuten-Takt aus 0019 rief die App rund um die Uhr jede Minute auf (~1.440 Vercel-Aufrufe am Tag, fast alle ohne
+Arbeit) und versuchte eine fehlschlagende beste.schule-Verbindung tagsüber jede Minute neu. Seit 0031 fragt pg_cron
+zuerst `app_private.tick_has_work()` (fälliger Timer-Alarm, fälliges beste.schule, 17:30-/20:30-Fenster noch offen) und
+ruft die App nur dann auf. Nach einem Fehlschlag wartet beste.schule 30 Minuten; bei `reauth_required` gar nicht mehr,
+bis die Eltern neu verbinden. Timer-Alarme kommen weiterhin spätestens in der nächsten Minute.
